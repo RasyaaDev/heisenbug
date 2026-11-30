@@ -4,7 +4,9 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "src/app.ts"
+      "entrypoint": "src/app.ts",
+      "buildCommand": "npm run typecheck",
+      "outputDirectory": "."
     },
     "frontend": {
       "root": "frontend",
