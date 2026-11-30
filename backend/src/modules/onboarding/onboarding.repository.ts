@@ -1,5 +1,4 @@
-import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
-import { pool } from '../../db/pool.js';
+import { pool, type DbClient, type Queryable } from '../../db/pool.js';
 import {
   DEFAULT_DURATION_MULTIPLIERS,
   DEFAULT_FACTOR_WEIGHTS,
@@ -11,30 +10,26 @@ import {
 } from './onboarding.mapper.js';
 import type { UpsertOnboardingInput } from './onboarding.schema.js';
 
-type Queryable = typeof pool | PoolConnection;
-
-interface JoinedWorkProfilePacket extends RowDataPacket, JoinedWorkProfileRow {}
-
 export class OnboardingRepository {
   async findProfileByUserId(
     userId: string,
     conn: Queryable = pool,
   ): Promise<InternalWorkProfile | null> {
-    const [rows] = await conn.execute<JoinedWorkProfilePacket[]>(
+    const { rows } = await conn.query<JoinedWorkProfileRow>(
       `SELECT
          u.id AS user_id,
          u.timezone,
          u.role,
          u.nudges_enabled,
-         TIME_FORMAT(p.work_start, '%H:%i') AS work_start,
-         TIME_FORMAT(p.work_end, '%H:%i') AS work_end,
+         TO_CHAR(p.work_start, 'HH24:MI') AS work_start,
+         TO_CHAR(p.work_end, 'HH24:MI') AS work_end,
          p.breaks_json,
          p.factor_weights_json,
          p.duration_multiplier_json,
          p.onboarding_completed_at
        FROM users u
        LEFT JOIN user_work_profiles p ON p.user_id = u.id
-       WHERE u.id = ?
+       WHERE u.id = $1
        LIMIT 1`,
       [userId],
     );
@@ -44,35 +39,36 @@ export class OnboardingRepository {
   }
 
   async upsertWorkProfile(
-    conn: PoolConnection,
+    conn: DbClient,
     userId: string,
     input: UpsertOnboardingInput,
   ): Promise<void> {
     const userUpdates: string[] = [];
-    const userParams: Array<string | number | null> = [];
+    const userParams: Array<string | boolean | null> = [];
 
     if (input.role !== undefined) {
-      userUpdates.push('role = ?');
       userParams.push(input.role);
+      userUpdates.push(`role = $${userParams.length}`);
     }
     if (input.timezone !== undefined) {
-      userUpdates.push('timezone = ?');
       userParams.push(input.timezone);
+      userUpdates.push(`timezone = $${userParams.length}`);
     }
     if (input.nudges_enabled !== undefined) {
-      userUpdates.push('nudges_enabled = ?');
-      userParams.push(input.nudges_enabled ? 1 : 0);
+      userParams.push(input.nudges_enabled);
+      userUpdates.push(`nudges_enabled = $${userParams.length}`);
     }
 
     if (userUpdates.length > 0) {
+      userUpdates.push('updated_at = NOW()');
       userParams.push(userId);
-      await conn.execute(
-        `UPDATE users SET ${userUpdates.join(', ')} WHERE id = ?`,
+      await conn.query(
+        `UPDATE users SET ${userUpdates.join(', ')} WHERE id = $${userParams.length}`,
         userParams,
       );
     }
 
-    await conn.execute(
+    await conn.query(
       `INSERT INTO user_work_profiles (
          user_id,
          work_start,
@@ -82,12 +78,13 @@ export class OnboardingRepository {
          duration_multiplier_json,
          onboarding_completed_at
        )
-       VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))
-       ON DUPLICATE KEY UPDATE
-         work_start = VALUES(work_start),
-         work_end = VALUES(work_end),
-         breaks_json = VALUES(breaks_json),
-         onboarding_completed_at = COALESCE(onboarding_completed_at, UTC_TIMESTAMP(3))`,
+       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, NOW())
+       ON CONFLICT (user_id) DO UPDATE SET
+         work_start = EXCLUDED.work_start,
+         work_end = EXCLUDED.work_end,
+         breaks_json = EXCLUDED.breaks_json,
+         onboarding_completed_at = COALESCE(user_work_profiles.onboarding_completed_at, NOW()),
+         updated_at = NOW()`,
       [
         userId,
         `${input.work_start}:00`,

@@ -34,7 +34,9 @@ export async function runMigrations(): Promise<void> {
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   runMigrations()
     .then(async () => {
-      const [rows] = await pool.query('SHOW TABLES');
+      const { rows } = await pool.query<{ tablename: string }>(
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
+      );
       console.log('Migration complete. Tables in DB:', rows);
       await pool.end();
     })

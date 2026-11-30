@@ -99,8 +99,8 @@ export class AuthService {
         refresh_token: rawRefreshToken,
       };
     } catch (err: unknown) {
-      const mysqlErr = err as { code?: string } | null;
-      if (mysqlErr?.code === 'ER_DUP_ENTRY') {
+      const dbErr = err as { code?: string } | null;
+      if (dbErr?.code === '23505') {
         throw new ConflictError('Email atau username sudah terdaftar.', 'DUPLICATE_ACCOUNT');
       }
       throw err;

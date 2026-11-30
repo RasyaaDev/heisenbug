@@ -1,6 +1,4 @@
-import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '../../db/pool.js';
-import { toMysqlDateTime } from '../../utils/dates.js';
+import { pool, type DbClient, type Queryable } from '../../db/pool.js';
 import type { AiExtractionLogMeta } from '../ai/extractor.js';
 import type { CapacityStatus } from './engine/capacity.js';
 import type { TaskType } from './engine/priority.js';
@@ -13,11 +11,6 @@ import type {
   TaskSource,
   TaskStatus,
 } from './planner.mapper.js';
-
-type Queryable = typeof pool | PoolConnection;
-
-interface DailyPlanPacket extends RowDataPacket, DailyPlanRow {}
-interface PlanTaskPacket extends RowDataPacket, PlanTaskRow {}
 
 export interface InsertPlanInput {
   id: string;
@@ -88,7 +81,7 @@ export interface UpdateTaskFields {
 const PLAN_SELECT_COLUMNS = `
   id,
   user_id,
-  DATE_FORMAT(plan_date, '%Y-%m-%d') AS plan_date,
+  TO_CHAR(plan_date, 'YYYY-MM-DD') AS plan_date,
   raw_dump,
   ai_status,
   ai_summary,
@@ -129,11 +122,11 @@ const TASK_SELECT_COLUMNS = `
   is_mental_load_overridden,
   is_duration_overridden,
   is_type_overridden,
-  TIME_FORMAT(hint_fixed_start, '%H:%i') AS hint_fixed_start,
-  TIME_FORMAT(hint_deadline, '%H:%i') AS hint_deadline,
+  TO_CHAR(hint_fixed_start, 'HH24:MI') AS hint_fixed_start,
+  TO_CHAR(hint_deadline, 'HH24:MI') AS hint_deadline,
   outside_work_hours,
-  TIME_FORMAT(scheduled_start, '%H:%i') AS scheduled_start,
-  TIME_FORMAT(scheduled_end, '%H:%i') AS scheduled_end,
+  TO_CHAR(scheduled_start, 'HH24:MI') AS scheduled_start,
+  TO_CHAR(scheduled_end, 'HH24:MI') AS scheduled_end,
   source_quote,
   ai_confidence,
   status,
@@ -154,10 +147,10 @@ export class PlannerRepository {
     forUpdate = false,
   ): Promise<DailyPlanRow | null> {
     const lockClause = forUpdate ? 'FOR UPDATE' : '';
-    const [rows] = await conn.execute<DailyPlanPacket[]>(
+    const { rows } = await conn.query<DailyPlanRow>(
       `SELECT ${PLAN_SELECT_COLUMNS}
        FROM daily_plans
-       WHERE user_id = ? AND plan_date = ?
+       WHERE user_id = $1 AND plan_date = $2
        LIMIT 1 ${lockClause}`,
       [userId, planDate],
     );
@@ -171,10 +164,10 @@ export class PlannerRepository {
     forUpdate = false,
   ): Promise<DailyPlanRow | null> {
     const lockClause = forUpdate ? 'FOR UPDATE' : '';
-    const [rows] = await conn.execute<DailyPlanPacket[]>(
+    const { rows } = await conn.query<DailyPlanRow>(
       `SELECT ${PLAN_SELECT_COLUMNS}
        FROM daily_plans
-       WHERE id = ? AND user_id = ?
+       WHERE id = $1 AND user_id = $2
        LIMIT 1 ${lockClause}`,
       [planId, userId],
     );
@@ -187,11 +180,11 @@ export class PlannerRepository {
     forUpdate = false,
   ): Promise<PlanTaskRow[]> {
     const lockClause = forUpdate ? 'FOR UPDATE' : '';
-    const [rows] = await conn.execute<PlanTaskPacket[]>(
+    const { rows } = await conn.query<PlanTaskRow>(
       `SELECT ${TASK_SELECT_COLUMNS}
        FROM plan_tasks
-       WHERE plan_id = ?
-       ORDER BY FIELD(task_type, 'main', 'side'), priority_rank ASC, created_at ASC ${lockClause}`,
+       WHERE plan_id = $1
+       ORDER BY CASE task_type WHEN 'main' THEN 1 ELSE 2 END, priority_rank ASC, created_at ASC ${lockClause}`,
       [planId],
     );
     return rows;
@@ -204,24 +197,24 @@ export class PlannerRepository {
     forUpdate = false,
   ): Promise<PlanTaskRow | null> {
     const lockClause = forUpdate ? 'FOR UPDATE' : '';
-    const [rows] = await conn.execute<PlanTaskPacket[]>(
+    const { rows } = await conn.query<PlanTaskRow>(
       `SELECT ${TASK_SELECT_COLUMNS}
        FROM plan_tasks
-       WHERE id = ? AND user_id = ?
+       WHERE id = $1 AND user_id = $2
        LIMIT 1 ${lockClause}`,
       [taskId, userId],
     );
     return rows[0] ?? null;
   }
 
-  async insertPlan(conn: PoolConnection, data: InsertPlanInput): Promise<void> {
-    await conn.execute(
+  async insertPlan(conn: DbClient, data: InsertPlanInput): Promise<void> {
+    await conn.query(
       `INSERT INTO daily_plans (
          id, user_id, plan_date, raw_dump, ai_status, ai_summary,
          clarifying_questions_json, available_work_minutes, total_estimated_minutes,
          daily_stress_score, capacity_status, llm_provider, llm_model, prompt_version
        )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14)`,
       [
         data.id,
         data.userId,
@@ -241,21 +234,22 @@ export class PlannerRepository {
     );
   }
 
-  async replacePlanContent(conn: PoolConnection, data: Omit<InsertPlanInput, 'userId' | 'planDate'>): Promise<void> {
-    await conn.execute(
+  async replacePlanContent(conn: DbClient, data: Omit<InsertPlanInput, 'userId' | 'planDate'>): Promise<void> {
+    await conn.query(
       `UPDATE daily_plans
-       SET raw_dump = ?,
-           ai_status = ?,
-           ai_summary = ?,
-           clarifying_questions_json = ?,
-           available_work_minutes = ?,
-           total_estimated_minutes = ?,
-           daily_stress_score = ?,
-           capacity_status = ?,
-           llm_provider = ?,
-           llm_model = ?,
-           prompt_version = ?
-       WHERE id = ?`,
+       SET raw_dump = $1,
+           ai_status = $2,
+           ai_summary = $3,
+           clarifying_questions_json = $4::jsonb,
+           available_work_minutes = $5,
+           total_estimated_minutes = $6,
+           daily_stress_score = $7,
+           capacity_status = $8,
+           llm_provider = $9,
+           llm_model = $10,
+           prompt_version = $11,
+           updated_at = NOW()
+       WHERE id = $12`,
       [
         data.rawDump,
         data.aiStatus,
@@ -272,11 +266,11 @@ export class PlannerRepository {
       ],
     );
 
-    await conn.execute('DELETE FROM plan_tasks WHERE plan_id = ?', [data.id]);
+    await conn.query('DELETE FROM plan_tasks WHERE plan_id = $1', [data.id]);
   }
 
-  async insertTask(conn: PoolConnection, data: InsertTaskInput): Promise<void> {
-    await conn.execute(
+  async insertTask(conn: DbClient, data: InsertTaskInput): Promise<void> {
+    await conn.query(
       `INSERT INTO plan_tasks (
          id, plan_id, user_id, source, title,
          suggested_type, task_type, priority_score, priority_rank, user_emphasis,
@@ -285,7 +279,7 @@ export class PlannerRepository {
          hint_fixed_start, hint_deadline, outside_work_hours, scheduled_start, scheduled_end,
          source_quote, ai_confidence
        )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)`,
       [
         data.id,
         data.planId,
@@ -310,7 +304,7 @@ export class PlannerRepository {
         data.estimatedMinutes,
         toSqlTime(data.hintFixedStart),
         toSqlTime(data.hintDeadline),
-        data.outsideWorkHours ? 1 : 0,
+        data.outsideWorkHours,
         toSqlTime(data.scheduledStart),
         toSqlTime(data.scheduledEnd),
         data.sourceQuote,
@@ -319,56 +313,57 @@ export class PlannerRepository {
     );
   }
 
-  async updateTask(conn: PoolConnection, taskId: string, fields: UpdateTaskFields): Promise<void> {
-    await conn.execute(
+  async updateTask(conn: DbClient, taskId: string, fields: UpdateTaskFields): Promise<void> {
+    await conn.query(
       `UPDATE plan_tasks
-       SET title = ?,
-           task_type = ?,
-           priority_rank = ?,
-           mental_load = ?,
-           estimated_minutes = ?,
-           is_mental_load_overridden = ?,
-           is_duration_overridden = ?,
-           is_type_overridden = ?,
-           outside_work_hours = ?,
-           hint_fixed_start = ?,
-           hint_deadline = ?,
-           scheduled_start = ?,
-           scheduled_end = ?,
-           status = ?,
-           completed_at = ?
-       WHERE id = ?`,
+       SET title = $1,
+           task_type = $2,
+           priority_rank = $3,
+           mental_load = $4,
+           estimated_minutes = $5,
+           is_mental_load_overridden = $6,
+           is_duration_overridden = $7,
+           is_type_overridden = $8,
+           outside_work_hours = $9,
+           hint_fixed_start = $10,
+           hint_deadline = $11,
+           scheduled_start = $12,
+           scheduled_end = $13,
+           status = $14,
+           completed_at = $15,
+           updated_at = NOW()
+       WHERE id = $16`,
       [
         fields.title,
         fields.taskType,
         fields.priorityRank,
         fields.mentalLoad,
         fields.estimatedMinutes,
-        fields.isMentalLoadOverridden ? 1 : 0,
-        fields.isDurationOverridden ? 1 : 0,
-        fields.isTypeOverridden ? 1 : 0,
-        fields.outsideWorkHours ? 1 : 0,
+        fields.isMentalLoadOverridden,
+        fields.isDurationOverridden,
+        fields.isTypeOverridden,
+        fields.outsideWorkHours,
         toSqlTime(fields.hintFixedStart),
         toSqlTime(fields.hintDeadline),
         toSqlTime(fields.scheduledStart),
         toSqlTime(fields.scheduledEnd),
         fields.status,
-        fields.completedAt ? toMysqlDateTime(fields.completedAt) : null,
+        fields.completedAt,
         taskId,
       ],
     );
   }
 
-  async deleteTask(conn: PoolConnection, taskId: string, userId: string): Promise<boolean> {
-    const [result] = await conn.execute<ResultSetHeader>(
-      'DELETE FROM plan_tasks WHERE id = ? AND user_id = ?',
+  async deleteTask(conn: DbClient, taskId: string, userId: string): Promise<boolean> {
+    const result = await conn.query(
+      'DELETE FROM plan_tasks WHERE id = $1 AND user_id = $2',
       [taskId, userId],
     );
-    return result.affectedRows === 1;
+    return result.rowCount === 1;
   }
 
   async updatePlanCapacity(
-    conn: PoolConnection,
+    conn: DbClient,
     planId: string,
     summary: {
       totalEstimatedMinutes: number;
@@ -376,12 +371,13 @@ export class PlannerRepository {
       capacityStatus: CapacityStatus;
     },
   ): Promise<void> {
-    await conn.execute(
+    await conn.query(
       `UPDATE daily_plans
-       SET total_estimated_minutes = ?,
-           daily_stress_score = ?,
-           capacity_status = ?
-       WHERE id = ?`,
+       SET total_estimated_minutes = $1,
+           daily_stress_score = $2,
+           capacity_status = $3,
+           updated_at = NOW()
+       WHERE id = $4`,
       [
         summary.totalEstimatedMinutes,
         summary.dailyStressScore,
@@ -400,12 +396,12 @@ export class PlannerRepository {
       meta: AiExtractionLogMeta;
     },
   ): Promise<void> {
-    await conn.execute(
+    await conn.query(
       `INSERT INTO ai_generation_logs (
          id, user_id, plan_id, provider, model, prompt_version,
          status, retry_count, latency_ms, input_tokens, output_tokens, error_code
        )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         data.id,
         data.userId,

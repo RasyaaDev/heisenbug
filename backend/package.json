@@ -1,7 +1,7 @@
 {
   "name": "heisenbug-backend",
   "version": "1.0.0",
-  "description": "Heisenbug v1 Auth REST API (Register, Login, Refresh, Logout) with Express 5 + TypeScript + MySQL",
+  "description": "Heisenbug v1 Auth REST API (Register, Login, Refresh, Logout) with Express 5 + TypeScript + PostgreSQL",
   "private": true,
   "type": "module",
   "engines": {
@@ -26,7 +26,7 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mysql2": "^3.14.0",
+    "pg": "^8.23.1",
     "pino": "^9.6.0",
     "zod": "^4.0.0"
   },
@@ -37,6 +37,7 @@
     "@types/express": "^5.0.1",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^22.13.10",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
   }

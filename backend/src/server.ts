@@ -7,7 +7,7 @@ import { getDummyPasswordHash } from './utils/crypto.js';
 async function bootstrap(): Promise<void> {
   const dbReady = await checkDbHealth();
   if (!dbReady) {
-    logger.fatal('Unable to connect to MySQL on startup');
+    logger.fatal('Unable to connect to PostgreSQL on startup');
     process.exit(1);
   }
 
@@ -30,12 +30,12 @@ async function bootstrap(): Promise<void> {
       }
       try {
         await pool.end();
-        logger.info('MySQL pool closed');
+        logger.info('PostgreSQL pool closed');
         process.exit(closeErr ? 1 : 0);
       } catch (poolErr) {
         logger.error(
           { err: poolErr instanceof Error ? poolErr.message : String(poolErr) },
-          'Error closing MySQL pool',
+          'Error closing PostgreSQL pool',
         );
         process.exit(1);
       }

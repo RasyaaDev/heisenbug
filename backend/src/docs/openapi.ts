@@ -38,7 +38,7 @@ export const openApiDocument = {
     },
   ],
   tags: [
-    { name: 'Health', description: 'Liveness dan readiness probes server & MySQL' },
+    { name: 'Health', description: 'Liveness dan readiness probes server & PostgreSQL' },
     { name: 'Auth', description: 'Register, Login, Refresh rotation, dan Logout' },
     { name: 'Account', description: 'Profil pengguna aktif dan penghapusan akun' },
     { name: 'Onboarding', description: 'Pengaturan jam kerja, istirahat, peran, dan preferensi' },
@@ -497,11 +497,11 @@ export const openApiDocument = {
     '/health/ready': {
       get: {
         tags: ['Health'],
-        summary: 'Readiness probe (cek koneksi MySQL)',
+        summary: 'Readiness probe (cek koneksi PostgreSQL)',
         operationId: 'getReadiness',
         responses: {
           '200': {
-            description: 'Server dan MySQL siap melayani permintaan',
+            description: 'Server dan PostgreSQL siap melayani permintaan',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ReadinessResponse' },
@@ -509,7 +509,7 @@ export const openApiDocument = {
             },
           },
           '503': {
-            description: 'Koneksi MySQL tidak tersedia',
+            description: 'Koneksi PostgreSQL tidak tersedia',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ReadinessResponse' },

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import { after, before, test } from 'node:test';
-import type { RowDataPacket } from 'mysql2/promise';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db/pool.js';
 import { sha256Hex } from '../src/utils/crypto.js';
@@ -11,7 +10,7 @@ let server: http.Server;
 let baseUrl = '';
 const createdUserIds: string[] = [];
 
-interface DbUserRow extends RowDataPacket {
+interface DbUserRow {
   id: string;
   password_hash: string;
   failed_login_attempts: number;
@@ -19,14 +18,14 @@ interface DbUserRow extends RowDataPacket {
   last_login_at: Date | null;
 }
 
-interface DbTokenRow extends RowDataPacket {
+interface DbTokenRow {
   id: string;
   family_id: string;
   revoked_at: Date | null;
   replaced_by: string | null;
 }
 
-interface CountRow extends RowDataPacket {
+interface CountRow {
   cnt: number;
 }
 
@@ -85,8 +84,7 @@ before(async () => {
 
 after(async () => {
   if (createdUserIds.length > 0) {
-    const placeholders = createdUserIds.map(() => '?').join(',');
-    await pool.execute(`DELETE FROM users WHERE id IN (${placeholders})`, createdUserIds);
+    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [createdUserIds]);
   }
   await new Promise<void>((resolve, reject) => {
     server.close((err) => (err ? reject(err) : resolve()));
@@ -166,8 +164,8 @@ test('register, duplicate checks, validation, login, protected /me, refresh rota
   assert.ok(regRes.rawCookie.rawHeader?.includes('Path=/api/v1/auth'));
   assert.ok(regRes.rawCookie.pair && regRes.rawCookie.value);
 
-  const [dbUsers] = await pool.execute<DbUserRow[]>(
-    'SELECT id, password_hash, failed_login_attempts, locked_until, last_login_at FROM users WHERE id = ?',
+  const { rows: dbUsers } = await pool.query<DbUserRow>(
+    'SELECT id, password_hash, failed_login_attempts, locked_until, last_login_at FROM users WHERE id = $1',
     [userId],
   );
   assert.equal(dbUsers.length, 1);
@@ -259,8 +257,8 @@ test('register, duplicate checks, validation, login, protected /me, refresh rota
   assert.ok(refreshed.rawCookie.pair && refreshed.rawCookie.value);
   assert.notEqual(refreshed.rawCookie.pair, oldCookiePair);
 
-  const [oldRows] = await pool.execute<DbTokenRow[]>(
-    'SELECT id, family_id, revoked_at, replaced_by FROM refresh_tokens WHERE token_hash = ?',
+  const { rows: oldRows } = await pool.query<DbTokenRow>(
+    'SELECT id, family_id, revoked_at, replaced_by FROM refresh_tokens WHERE token_hash = $1',
     [oldTokenHash],
   );
   assert.ok(oldRows[0]?.revoked_at);
@@ -320,8 +318,8 @@ test('register, duplicate checks, validation, login, protected /me, refresh rota
   assert.equal(deleteRes.status, 200);
   assert.equal(deleteRes.data.deleted, true);
 
-  const [remaining] = await pool.execute<CountRow[]>(
-    'SELECT COUNT(*) AS cnt FROM users WHERE id = ?',
+  const { rows: remaining } = await pool.query<CountRow>(
+    'SELECT COUNT(*)::int AS cnt FROM users WHERE id = $1',
     [userId],
   );
   assert.equal(remaining[0]?.cnt, 0);

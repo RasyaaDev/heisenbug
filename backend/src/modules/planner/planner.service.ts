@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { PoolConnection } from 'mysql2/promise';
-import { pool, withTransaction } from '../../db/pool.js';
+import { pool, withTransaction, type DbClient } from '../../db/pool.js';
 import {
   BadRequestError,
   ConflictError,
@@ -61,7 +60,7 @@ function validateScheduledPair(start: string | null, end: string | null): void {
 }
 
 async function syncPlanCapacity(
-  conn: PoolConnection,
+  conn: DbClient,
   planId: string,
   availableWorkMinutes: number,
 ): Promise<{ rows: PlanTaskRow[]; capacity: CapacitySummary }> {
@@ -117,7 +116,6 @@ export class PlannerService {
         );
       }
 
-      // Run LLM extraction outside DB transactions to avoid holding locks during network calls.
       const aiOutcome = await aiExtractor.extract({
         planDate: input.plan_date,
         role: profile.role,
@@ -518,7 +516,7 @@ export class PlannerService {
     userId: string,
     target: PlanTaskRow,
     allTasks: readonly PlanTaskRow[],
-    conn: PoolConnection,
+    conn: DbClient,
   ): Promise<ScheduleWarning[]> {
     const profile = await onboardingRepository.findProfileByUserId(userId, conn);
     if (!profile || !profile.work_start || !profile.work_end) {

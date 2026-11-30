@@ -1,34 +1,41 @@
-import mysql, { type Pool, type PoolConnection } from 'mysql2/promise';
+import pg, { type Pool, type PoolClient, type QueryResultRow } from 'pg';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 
-export const pool: Pool = mysql.createPool({
+const { Pool: PgPool } = pg;
+
+export type DbClient = PoolClient;
+export type Queryable = Pool | PoolClient;
+export type { QueryResultRow };
+
+export const pool: Pool = new PgPool({
   host: env.DB_HOST,
   port: env.DB_PORT,
   user: env.DB_USER,
   password: env.DB_PASSWORD,
   database: env.DB_NAME,
-  connectionLimit: env.DB_POOL_LIMIT,
-  waitForConnections: true,
-  queueLimit: 100,
-  enableKeepAlive: true,
-  keepAliveInitialDelay: 10000,
-  timezone: 'Z',
-  multipleStatements: false,
-  charset: 'utf8mb4',
+  max: env.DB_POOL_LIMIT,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000,
+  ssl: env.DB_SSL ? { rejectUnauthorized: false } : undefined,
 });
 
-export async function withTransaction<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
-  const conn = await pool.getConnection();
+pool.on('error', (err: Error) => {
+  logger.error({ err: err.message }, 'Unexpected idle PostgreSQL client error');
+});
+
+export async function withTransaction<T>(fn: (client: DbClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
   try {
-    await conn.beginTransaction();
-    const result = await fn(conn);
-    await conn.commit();
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
     return result;
   } catch (err) {
-    await conn.rollback();
+    await client.query('ROLLBACK').catch(() => undefined);
     throw err;
   } finally {
-    conn.release();
+    client.release();
   }
 }
 

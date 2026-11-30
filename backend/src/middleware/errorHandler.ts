@@ -2,9 +2,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { logger } from '../config/logger.js';
 import { AppError } from '../utils/errors.js';
 
-interface MysqlErrorLike {
+interface DbErrorLike {
   code?: string;
-  errno?: number;
 }
 
 export function notFoundHandler(_req: Request, res: Response): void {
@@ -37,8 +36,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return;
   }
 
-  const dbErr = err as MysqlErrorLike | null;
-  if (dbErr && typeof dbErr === 'object' && dbErr.code === 'ER_DUP_ENTRY') {
+  const dbErr = err as DbErrorLike | null;
+  if (dbErr && typeof dbErr === 'object' && dbErr.code === '23505') {
     res.status(409).json({
       status: 'error',
       code: 'DUPLICATE_RESOURCE',

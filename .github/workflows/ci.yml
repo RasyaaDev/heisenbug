@@ -12,15 +12,16 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:16-alpine
         env:
-          MYSQL_ROOT_PASSWORD: test_root_password
-          MYSQL_DATABASE: heisenbug_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test_root_password
+          POSTGRES_DB: heisenbug_test
         ports:
-          - 3306:3306
+          - 5432:5432
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -uroot -ptest_root_password"
+          --health-cmd="pg_isready -U postgres -d heisenbug_test"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -33,10 +34,11 @@ jobs:
       NODE_ENV: test
       PORT: 4000
       DB_HOST: 127.0.0.1
-      DB_PORT: 3306
-      DB_USER: root
+      DB_PORT: 5432
+      DB_USER: postgres
       DB_PASSWORD: test_root_password
       DB_NAME: heisenbug_test
+      DB_SSL: 'false'
       JWT_ACCESS_SECRET: ci-test-secret-key-minimum-32-characters-long-12345
       LLM_PROVIDER: mock
       LLM_MODEL: mock-v1
