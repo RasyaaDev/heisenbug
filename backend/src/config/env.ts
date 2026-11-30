@@ -38,8 +38,11 @@ const envSchema = z
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   const flat = z.flattenError(parsed.error);
+  const invalidKeys = Object.keys(flat.fieldErrors);
   console.error('Invalid environment configuration:', flat.fieldErrors);
-  process.exit(1);
+  throw new Error(
+    `Invalid environment configuration: ${invalidKeys.length > 0 ? invalidKeys.join(', ') : 'unknown fields'}`,
+  );
 }
 
 const raw = parsed.data;
