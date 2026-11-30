@@ -44,10 +44,24 @@ if (!parsed.success) {
 
 const raw = parsed.data;
 
+const vercelOrigins = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]
+  .map((host) => host?.trim())
+  .filter((host): host is string => Boolean(host))
+  .map((host) => (host.startsWith('http://') || host.startsWith('https://') ? host : `https://${host}`));
+
 export const env = {
   ...raw,
   DOCS_ENABLED: raw.DOCS_ENABLED !== undefined ? raw.DOCS_ENABLED === 'true' : raw.NODE_ENV !== 'production',
-  CORS_ORIGIN_LIST: raw.CORS_ORIGINS.split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0),
+  CORS_ORIGIN_LIST: Array.from(
+    new Set([
+      ...raw.CORS_ORIGINS.split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin.length > 0),
+      ...vercelOrigins,
+    ]),
+  ),
 } as const;
