@@ -51,19 +51,19 @@ Express 5 + TypeScript + MySQL REST API focused on hardened user registration (`
 
 ## Endpoints
 
-| Method | Path | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/docs` | Public | Scalar interactive API reference UI (when `DOCS_ENABLED=true`) |
-| `GET` | `/docs/openapi.json` | Public | OpenAPI 3.1.0 JSON specification |
-| `GET` | `/health` | Public | Liveness probe |
-| `GET` | `/health/ready` | Public | MySQL readiness probe |
-| `POST` | `/api/v1/auth/register` | Public | Register with `nama`, `usn`, `email`, `pw` |
-| `POST` | `/api/v1/auth/login` | Public | Login via `identifier`/`email`/`usn` + `pw` |
-| `POST` | `/api/v1/auth/refresh` | Cookie | Rotate refresh token & issue new access token |
-| `POST` | `/api/v1/auth/logout` | Cookie | Revoke current session and clear cookie |
-| `POST` | `/api/v1/auth/logout-all` | Bearer | Revoke all active sessions for user |
-| `GET` | `/api/v1/auth/me` (`GET /api/v1/me`) | Bearer | Get authenticated user profile |
-| `DELETE` | `/api/v1/auth/me` (`DELETE /api/v1/me`) | Bearer | Permanently delete user account (`{ "confirm": true }`) |
+| Method     | Path                                        | Auth   | Description                                                      |
+| :--------- | :------------------------------------------ | :----- | :--------------------------------------------------------------- |
+| `GET`    | `/docs`                                   | Public | Scalar interactive API reference UI (when `DOCS_ENABLED=true`) |
+| `GET`    | `/docs/openapi.json`                      | Public | OpenAPI 3.1.0 JSON specification                                 |
+| `GET`    | `/health`                                 | Public | Liveness probe                                                   |
+| `GET`    | `/health/ready`                           | Public | MySQL readiness probe                                            |
+| `POST`   | `/api/v1/auth/register`                   | Public | Register with `nama`, `usn`, `email`, `pw`               |
+| `POST`   | `/api/v1/auth/login`                      | Public | Login via `identifier`/`email`/`usn` + `pw`              |
+| `POST`   | `/api/v1/auth/refresh`                    | Cookie | Rotate refresh token & issue new access token                    |
+| `POST`   | `/api/v1/auth/logout`                     | Cookie | Revoke current session and clear cookie                          |
+| `POST`   | `/api/v1/auth/logout-all`                 | Bearer | Revoke all active sessions for user                              |
+| `GET`    | `/api/v1/auth/me` (`GET /api/v1/me`)    | Bearer | Get authenticated user profile                                   |
+| `DELETE` | `/api/v1/auth/me` (`DELETE /api/v1/me`) | Bearer | Permanently delete user account (`{ "confirm": true }`)        |
 
 ### Register Example
 
