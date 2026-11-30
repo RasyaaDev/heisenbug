@@ -13,7 +13,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
-    "test": "tsx --test tests/auth.integration.test.ts"
+    "test:unit": "tsx --test tests/planner.engine.test.ts tests/ai.guardrails.test.ts",
+    "test": "tsx --test tests/planner.engine.test.ts tests/ai.guardrails.test.ts tests/auth.integration.test.ts tests/planner.integration.test.ts"
   },
   "dependencies": {
     "@scalar/express-api-reference": "^0.10.43",

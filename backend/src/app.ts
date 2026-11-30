@@ -14,6 +14,8 @@ import { validate } from './middleware/validate.js';
 import { authController } from './modules/auth/auth.controller.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { deleteAccountBodySchema } from './modules/auth/auth.schema.js';
+import { onboardingRouter } from './modules/onboarding/onboarding.routes.js';
+import { plansRouter, tasksRouter } from './modules/planner/planner.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -90,6 +92,9 @@ export function createApp(): Express {
   }
 
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/onboarding', onboardingRouter);
+  app.use('/api/v1/plans', plansRouter);
+  app.use('/api/v1/tasks', tasksRouter);
 
   app.get('/api/v1/me', requireAuth, (req, res) => authController.getMe(req, res));
   app.delete(

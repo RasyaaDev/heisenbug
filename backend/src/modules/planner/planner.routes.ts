@@ -1,0 +1,50 @@
+import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
+import { aiGenerateLimiter } from '../../middleware/rateLimit.js';
+import { validate } from '../../middleware/validate.js';
+import { plannerController } from './planner.controller.js';
+import {
+  createManualTaskBodySchema,
+  generatePlanBodySchema,
+  planDateParamsSchema,
+  planIdParamsSchema,
+  taskIdParamsSchema,
+  updateTaskBodySchema,
+} from './planner.schema.js';
+
+export const plansRouter = Router();
+export const tasksRouter = Router();
+
+plansRouter.use(requireAuth);
+tasksRouter.use(requireAuth);
+
+plansRouter.post(
+  '/generate',
+  aiGenerateLimiter,
+  validate({ body: generatePlanBodySchema }),
+  (req, res) => plannerController.generatePlan(req, res),
+);
+
+plansRouter.get(
+  '/:date',
+  validate({ params: planDateParamsSchema }),
+  (req, res) => plannerController.getPlanByDate(req, res),
+);
+
+plansRouter.post(
+  '/:planId/tasks',
+  validate({ params: planIdParamsSchema, body: createManualTaskBodySchema }),
+  (req, res) => plannerController.createManualTask(req, res),
+);
+
+tasksRouter.patch(
+  '/:id',
+  validate({ params: taskIdParamsSchema, body: updateTaskBodySchema }),
+  (req, res) => plannerController.updateTask(req, res),
+);
+
+tasksRouter.delete(
+  '/:id',
+  validate({ params: taskIdParamsSchema }),
+  (req, res) => plannerController.deleteTask(req, res),
+);

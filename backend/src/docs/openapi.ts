@@ -22,10 +22,10 @@ function errorResponse(description: string, exampleCode: string, exampleMessage:
 export const openApiDocument = {
   openapi: '3.1.0',
   info: {
-    title: `${env.APP_NAME} Auth API`,
+    title: `${env.APP_NAME} API`,
     version: '1.0.0',
     description:
-      'REST API autentikasi Heisenbug v1 (Register, Login, Refresh Token Rotation, Logout, dan Profil Sesi). Menggunakan Argon2id hashing, short-lived HS256 JWT Bearer access token, HttpOnly rotating refresh cookie dengan reuse detection, account lockout 5x gagal login, serta rate limiting.',
+      'REST API Uwind (Auth, Onboarding jam kerja & istirahat, AI Priority Planner dari curhatan, dan Manajemen Tugas).',
   },
   servers: [
     {
@@ -41,6 +41,9 @@ export const openApiDocument = {
     { name: 'Health', description: 'Liveness dan readiness probes server & MySQL' },
     { name: 'Auth', description: 'Register, Login, Refresh rotation, dan Logout' },
     { name: 'Account', description: 'Profil pengguna aktif dan penghapusan akun' },
+    { name: 'Onboarding', description: 'Pengaturan jam kerja, istirahat, peran, dan preferensi' },
+    { name: 'Plans', description: 'Ekstraksi curhatan menjadi prioritas harian oleh Uwind' },
+    { name: 'Tasks', description: 'Edit nilai, tambah tugas manual, jadwal manual, dan status' },
   ],
   components: {
     securitySchemes: {
@@ -197,6 +200,278 @@ export const openApiDocument = {
           code: { type: 'string', example: 'VALIDATION_ERROR' },
           message: { type: 'string', example: 'Ada data yang belum pas nih. Coba cek lagi ya.' },
           details: { type: 'object', additionalProperties: true },
+        },
+      },
+      WorkBreak: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['start', 'end', 'label'],
+        properties: {
+          start: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', example: '12:00' },
+          end: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', example: '13:00' },
+          label: { type: 'string', minLength: 1, maxLength: 60, example: 'Istirahat siang' },
+        },
+      },
+      UpsertOnboardingRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['work_start', 'work_end'],
+        properties: {
+          work_start: { type: 'string', example: '09:00' },
+          work_end: { type: 'string', example: '17:00' },
+          breaks: {
+            type: 'array',
+            maxItems: 5,
+            items: { $ref: '#/components/schemas/WorkBreak' },
+          },
+          role: { type: ['string', 'null'], enum: ['worker', 'student', null], example: 'worker' },
+          timezone: { type: 'string', example: 'Asia/Jakarta' },
+          nudges_enabled: { type: 'boolean', example: true },
+        },
+      },
+      OnboardingProfileResponse: {
+        type: 'object',
+        required: ['profile'],
+        properties: {
+          profile: {
+            type: 'object',
+            required: [
+              'work_start',
+              'work_end',
+              'breaks',
+              'available_work_minutes',
+              'role',
+              'timezone',
+              'nudges_enabled',
+              'onboarding_completed',
+              'onboarding_completed_at',
+            ],
+            properties: {
+              work_start: { type: ['string', 'null'], example: '09:00' },
+              work_end: { type: ['string', 'null'], example: '17:00' },
+              breaks: { type: 'array', items: { $ref: '#/components/schemas/WorkBreak' } },
+              available_work_minutes: { type: ['integer', 'null'], example: 420 },
+              role: { type: ['string', 'null'], enum: ['worker', 'student', null] },
+              timezone: { type: 'string', example: 'Asia/Jakarta' },
+              nudges_enabled: { type: 'boolean', example: true },
+              onboarding_completed: { type: 'boolean', example: true },
+              onboarding_completed_at: { type: ['string', 'null'], format: 'date-time' },
+            },
+          },
+        },
+      },
+      GeneratePlanRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['plan_date', 'raw_dump'],
+        properties: {
+          plan_date: { type: 'string', format: 'date', example: '2026-11-30' },
+          raw_dump: {
+            type: 'string',
+            minLength: 5,
+            maxLength: 4000,
+            example:
+              'Besok jam 10 ada presentasi ke klien, jujur takut banget soalnya slide belum kelar. Sore pulang kerja mau beli galon.',
+          },
+          force_regenerate: { type: 'boolean', default: false },
+        },
+      },
+      FactorDetail: {
+        type: 'object',
+        required: ['score', 'evidence'],
+        properties: {
+          score: { type: 'integer', minimum: 0, maximum: 2, example: 2 },
+          evidence: { type: 'string', example: 'Presentasi langsung ke klien' },
+        },
+      },
+      TaskFactors: {
+        type: 'object',
+        required: ['cognitive', 'stakes', 'time_pressure', 'social', 'uncertainty', 'emotion'],
+        properties: {
+          cognitive: { $ref: '#/components/schemas/FactorDetail' },
+          stakes: { $ref: '#/components/schemas/FactorDetail' },
+          time_pressure: { $ref: '#/components/schemas/FactorDetail' },
+          social: { $ref: '#/components/schemas/FactorDetail' },
+          uncertainty: { $ref: '#/components/schemas/FactorDetail' },
+          emotion: { $ref: '#/components/schemas/FactorDetail' },
+        },
+      },
+      CapacitySummary: {
+        type: 'object',
+        required: [
+          'available_work_minutes',
+          'total_estimated_minutes',
+          'outside_work_minutes',
+          'utilization_ratio',
+          'daily_stress_score',
+          'stress_threshold',
+          'status',
+          'warning',
+        ],
+        properties: {
+          available_work_minutes: { type: 'integer', example: 420 },
+          total_estimated_minutes: { type: 'integer', example: 105 },
+          outside_work_minutes: { type: 'integer', example: 15 },
+          utilization_ratio: { type: 'number', example: 0.25 },
+          daily_stress_score: { type: 'number', example: 6.75 },
+          stress_threshold: { type: 'number', example: 17.5 },
+          status: { type: 'string', enum: ['safe', 'tight', 'overloaded'], example: 'safe' },
+          warning: { type: ['string', 'null'], example: null },
+        },
+      },
+      PlanTask: {
+        type: 'object',
+        required: [
+          'id',
+          'plan_id',
+          'source',
+          'title',
+          'task_type',
+          'priority_score',
+          'priority_rank',
+          'mental_load',
+          'mental_load_label',
+          'estimated_minutes',
+          'factors',
+          'time_hint',
+          'outside_work_hours',
+          'scheduled_start',
+          'scheduled_end',
+          'source_quote',
+          'ai_confidence',
+          'overrides',
+          'status',
+          'completed_at',
+        ],
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          plan_id: { type: 'string', format: 'uuid' },
+          source: { type: 'string', enum: ['ai', 'manual'] },
+          title: { type: 'string' },
+          task_type: { type: 'string', enum: ['main', 'side'] },
+          priority_score: { type: 'number' },
+          priority_rank: { type: 'integer' },
+          mental_load: { type: 'integer', minimum: 1, maximum: 5 },
+          mental_load_label: { type: 'string' },
+          estimated_minutes: { type: 'integer', minimum: 5, maximum: 480 },
+          factors: {
+            oneOf: [{ $ref: '#/components/schemas/TaskFactors' }, { type: 'null' }],
+          },
+          time_hint: {
+            type: 'object',
+            required: ['fixed_start', 'deadline'],
+            properties: {
+              fixed_start: { type: ['string', 'null'] },
+              deadline: { type: ['string', 'null'] },
+            },
+          },
+          outside_work_hours: { type: 'boolean' },
+          scheduled_start: { type: ['string', 'null'] },
+          scheduled_end: { type: ['string', 'null'] },
+          source_quote: { type: ['string', 'null'] },
+          ai_confidence: { type: ['string', 'null'], enum: ['low', 'medium', 'high', null] },
+          overrides: {
+            type: 'object',
+            required: ['mental_load', 'estimated_minutes', 'task_type'],
+            properties: {
+              mental_load: { type: 'boolean' },
+              estimated_minutes: { type: 'boolean' },
+              task_type: { type: 'boolean' },
+            },
+          },
+          status: { type: 'string', enum: ['todo', 'done', 'skipped'] },
+          completed_at: { type: ['string', 'null'], format: 'date-time' },
+        },
+      },
+      PlanResponse: {
+        type: 'object',
+        required: ['plan'],
+        properties: {
+          plan: {
+            type: 'object',
+            required: [
+              'id',
+              'plan_date',
+              'ai_status',
+              'ai_summary',
+              'clarifying_questions',
+              'capacity',
+              'main_tasks',
+              'side_tasks',
+              'created_at',
+              'updated_at',
+            ],
+            properties: {
+              id: { type: 'string', format: 'uuid' },
+              plan_date: { type: 'string', format: 'date' },
+              ai_status: { type: 'string', enum: ['ok', 'needs_clarification', 'no_tasks', 'safety'] },
+              ai_summary: { type: ['string', 'null'] },
+              clarifying_questions: { type: 'array', items: { type: 'string' } },
+              capacity: { $ref: '#/components/schemas/CapacitySummary' },
+              main_tasks: { type: 'array', items: { $ref: '#/components/schemas/PlanTask' } },
+              side_tasks: { type: 'array', items: { $ref: '#/components/schemas/PlanTask' } },
+              created_at: { type: ['string', 'null'], format: 'date-time' },
+              updated_at: { type: ['string', 'null'], format: 'date-time' },
+            },
+          },
+        },
+      },
+      CreateManualTaskRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title'],
+        properties: {
+          title: { type: 'string', minLength: 2, maxLength: 200, example: 'Review PR tim' },
+          task_type: { type: 'string', enum: ['main', 'side'], default: 'side' },
+          mental_load: { type: 'integer', minimum: 1, maximum: 5, default: 3 },
+          estimated_minutes: { type: 'integer', minimum: 5, maximum: 480, default: 30 },
+          outside_work_hours: { type: 'boolean', default: false },
+          hint_fixed_start: { type: ['string', 'null'] },
+          hint_deadline: { type: ['string', 'null'] },
+          scheduled_start: { type: ['string', 'null'] },
+          scheduled_end: { type: ['string', 'null'] },
+        },
+      },
+      UpdateTaskRequest: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          title: { type: 'string', minLength: 2, maxLength: 200 },
+          task_type: { type: 'string', enum: ['main', 'side'] },
+          mental_load: { type: 'integer', minimum: 1, maximum: 5 },
+          estimated_minutes: { type: 'integer', minimum: 5, maximum: 480 },
+          outside_work_hours: { type: 'boolean' },
+          hint_fixed_start: { type: ['string', 'null'] },
+          hint_deadline: { type: ['string', 'null'] },
+          scheduled_start: { type: ['string', 'null'] },
+          scheduled_end: { type: ['string', 'null'] },
+          status: { type: 'string', enum: ['todo', 'done', 'skipped'] },
+        },
+      },
+      ScheduleWarning: {
+        type: 'object',
+        required: ['code', 'message'],
+        properties: {
+          code: { type: 'string', enum: ['BREAK_CONFLICT', 'OUTSIDE_WORK_HOURS', 'TASK_OVERLAP'] },
+          message: { type: 'string' },
+          related_task_id: { type: 'string', format: 'uuid' },
+        },
+      },
+      TaskMutationResponse: {
+        type: 'object',
+        required: ['task', 'capacity', 'warnings'],
+        properties: {
+          task: { $ref: '#/components/schemas/PlanTask' },
+          capacity: { $ref: '#/components/schemas/CapacitySummary' },
+          warnings: { type: 'array', items: { $ref: '#/components/schemas/ScheduleWarning' } },
+        },
+      },
+      DeleteTaskResponse: {
+        type: 'object',
+        required: ['deleted', 'capacity'],
+        properties: {
+          deleted: { type: 'boolean', example: true },
+          capacity: { $ref: '#/components/schemas/CapacitySummary' },
         },
       },
     },
@@ -506,6 +781,213 @@ export const openApiDocument = {
           '400': errorResponse('Konfirmasi eksplisit { confirm: true } tidak valid', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
           '401': errorResponse('Token tidak ada atau tidak valid', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
           '404': errorResponse('Akun tidak ditemukan', 'NOT_FOUND', 'Akun tidak ditemukan.'),
+        },
+      },
+    },
+    '/api/v1/onboarding': {
+      get: {
+        tags: ['Onboarding'],
+        summary: 'Ambil profil jam kerja, istirahat, dan status onboarding',
+        operationId: 'getOnboardingProfile',
+        security: bearerSecurity,
+        responses: {
+          '200': {
+            description: 'Profil kerja dan status onboarding',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/OnboardingProfileResponse' },
+              },
+            },
+          },
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+        },
+      },
+      put: {
+        tags: ['Onboarding'],
+        summary: 'Simpan atau perbarui jam kerja dan jam istirahat',
+        operationId: 'upsertOnboardingProfile',
+        security: bearerSecurity,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/UpsertOnboardingRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Profil onboarding tersimpan',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/OnboardingProfileResponse' },
+              },
+            },
+          },
+          '400': errorResponse('Validasi jam kerja atau istirahat gagal', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+        },
+      },
+    },
+    '/api/v1/plans/generate': {
+      post: {
+        tags: ['Plans'],
+        summary: 'Ubah curhatan menjadi daftar prioritas harian (maks 3 utama)',
+        operationId: 'generateDailyPlan',
+        security: bearerSecurity,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/GeneratePlanRequest' },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Plan harian berhasil dibuat oleh Uwind',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/PlanResponse' },
+              },
+            },
+          },
+          '400': errorResponse('Input curhatan tidak valid', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+          '409': errorResponse('Plan sudah ada atau sedang diproses', 'PLAN_ALREADY_EXISTS', 'Rencana untuk tanggal ini sudah ada. Aktifkan buat ulang kalau mau menggantinya.'),
+          '422': errorResponse('Onboarding belum selesai', 'ONBOARDING_REQUIRED', 'Atur jam kerja dan istirahatmu dulu sebelum bikin rencana ya.'),
+          '429': errorResponse('Terlalu banyak permintaan AI', 'AI_RATE_LIMITED', 'Uwind lagi butuh jeda sebentar karena banyak permintaan beruntun.'),
+          '503': errorResponse('Layanan AI gagal menghasilkan JSON valid', 'AI_EXTRACTION_FAILED', 'Uwind lagi butuh waktu lebih lama memproses curhatanmu. Coba lagi sebentar ya.'),
+        },
+      },
+    },
+    '/api/v1/plans/{date}': {
+      get: {
+        tags: ['Plans'],
+        summary: 'Ambil plan prioritas untuk tanggal tertentu (YYYY-MM-DD)',
+        operationId: 'getPlanByDate',
+        security: bearerSecurity,
+        parameters: [
+          {
+            name: 'date',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'date' },
+            example: '2026-11-30',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Detail plan harian',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/PlanResponse' },
+              },
+            },
+          },
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+          '404': errorResponse('Plan belum ada', 'PLAN_NOT_FOUND', 'Belum ada rencana untuk tanggal tersebut.'),
+        },
+      },
+    },
+    '/api/v1/plans/{planId}/tasks': {
+      post: {
+        tags: ['Tasks'],
+        summary: 'Tambah tugas manual ke plan',
+        operationId: 'createManualTask',
+        security: bearerSecurity,
+        parameters: [
+          {
+            name: 'planId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateManualTaskRequest' },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Tugas manual berhasil ditambahkan',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/TaskMutationResponse' },
+              },
+            },
+          },
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+          '404': errorResponse('Plan tidak ditemukan', 'PLAN_NOT_FOUND', 'Plan tidak ditemukan.'),
+          '409': errorResponse('Tugas utama sudah mencapai batas 3', 'MAX_MAIN_TASKS_REACHED', 'Maksimal 3 tugas utama ya biar fokusmu nggak pecah.'),
+        },
+      },
+    },
+    '/api/v1/tasks/{id}': {
+      patch: {
+        tags: ['Tasks'],
+        summary: 'Edit durasi, beban mental, tipe prioritas, jadwal manual, atau status tugas',
+        operationId: 'updateTask',
+        security: bearerSecurity,
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/UpdateTaskRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Tugas diperbarui beserta kapasitas terbaru dan peringatan jadwal opsional',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/TaskMutationResponse' },
+              },
+            },
+          },
+          '400': errorResponse('Data edit tidak valid', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+          '404': errorResponse('Tugas tidak ditemukan', 'TASK_NOT_FOUND', 'Tugas tidak ditemukan.'),
+          '409': errorResponse('Tugas utama sudah mencapai batas 3', 'MAX_MAIN_TASKS_REACHED', 'Maksimal 3 tugas utama ya biar fokusmu nggak pecah.'),
+        },
+      },
+      delete: {
+        tags: ['Tasks'],
+        summary: 'Hapus tugas dari plan',
+        operationId: 'deleteTask',
+        security: bearerSecurity,
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Tugas dihapus dan kapasitas dihitung ulang',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/DeleteTaskResponse' },
+              },
+            },
+          },
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+          '404': errorResponse('Tugas tidak ditemukan', 'TASK_NOT_FOUND', 'Tugas tidak ditemukan.'),
         },
       },
     },

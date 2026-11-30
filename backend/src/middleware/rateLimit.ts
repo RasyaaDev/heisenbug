@@ -34,3 +34,21 @@ function createAuthRateLimiter(limit: number) {
 export const registerLimiter = createAuthRateLimiter(15);
 export const loginLimiter = createAuthRateLimiter(15);
 export const refreshLimiter = createAuthRateLimiter(30);
+
+export const aiGenerateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (_req, res) => {
+    const auth = res.locals.auth as { userId?: string } | undefined;
+    return auth?.userId ?? 'anonymous';
+  },
+  handler: (_req, res) => {
+    res.status(429).json({
+      status: 'error',
+      code: 'AI_RATE_LIMITED',
+      message: 'Uwind lagi butuh jeda sebentar karena banyak permintaan beruntun. Tunggu beberapa menit lalu coba lagi ya.',
+    });
+  },
+});
