@@ -3,7 +3,9 @@ import { AppNavIcon } from './AppNavIcon';
 import { PRIMARY_NAV_ITEMS, type AppNavId } from './navItems';
 
 interface AppLeftRailProps {
-  activeNav: AppNavId;
+  activeNav: AppNavId | null;
+  settingsOpen?: boolean;
+  tutupHariActive?: boolean;
   onSelectNav: (nav: AppNavId) => void;
   onOpenSettings: () => void;
   onOpenTutupHari: () => void;
@@ -14,6 +16,8 @@ const uwindMark = '/brand/uwind-mark.png';
 
 export function AppLeftRail({
   activeNav,
+  settingsOpen = false,
+  tutupHariActive = false,
   onSelectNav,
   onOpenSettings,
   onOpenTutupHari,
@@ -36,7 +40,7 @@ export function AppLeftRail({
           className="flex w-[60px] flex-col items-center gap-1 rounded-[32px] border border-[#E3ECE9] bg-white py-[9px]"
         >
           {PRIMARY_NAV_ITEMS.map((item) => {
-            const active = activeNav === item.id;
+            const active = !settingsOpen && activeNav === item.id;
             return (
               <button
                 key={item.id}
@@ -59,10 +63,15 @@ export function AppLeftRail({
       <div className="flex w-[60px] flex-col items-center gap-1 rounded-[32px] border border-[#E3ECE9] bg-white py-[9px]">
         <button
           type="button"
-          title="Atur Jadwal & Ritme"
-          aria-label="Atur Jadwal & Ritme"
+          title="Pengaturan"
+          aria-label="Pengaturan"
+          aria-pressed={settingsOpen}
           onClick={onOpenSettings}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#566562] transition-colors hover:bg-[#F2F7F5]"
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            settingsOpen
+              ? 'bg-[#E5B35C] text-[#1E1608]'
+              : 'text-[#566562] hover:bg-[#F2F7F5]'
+          }`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path
@@ -78,8 +87,13 @@ export function AppLeftRail({
           type="button"
           title="Ritual Tutup Hari"
           aria-label="Ritual Tutup Hari"
+          aria-current={tutupHariActive ? 'page' : undefined}
           onClick={onOpenTutupHari}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#566562] transition-colors hover:bg-[#F2F7F5]"
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            tutupHariActive
+              ? 'bg-[#E5B35C] text-[#1E1608]'
+              : 'text-[#566562] hover:bg-[#F2F7F5]'
+          }`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path

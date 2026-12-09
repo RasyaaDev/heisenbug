@@ -10,6 +10,9 @@ export interface UserRow {
   password_hash: string | null;
   timezone: string;
   role: 'worker' | 'student' | 'hybrid' | null;
+  piko_nickname: string | null;
+  personal_focus: string | null;
+  avatar_id: string | null;
   nudges_enabled: number | boolean;
   failed_login_attempts: number;
   locked_until: Date | string | null;
@@ -52,6 +55,9 @@ export interface PublicUserDto {
   email: string;
   timezone: string;
   role: 'worker' | 'student' | 'hybrid' | null;
+  piko_nickname: string | null;
+  personal_focus: string | null;
+  avatar_id: string | null;
   nudges_enabled: boolean;
   email_verified: boolean;
   email_verified_at: string | null;
@@ -77,6 +83,9 @@ export function serializeUser(row: UserRow): PublicUserDto {
     email: row.email,
     timezone: row.timezone,
     role: row.role,
+    piko_nickname: row.piko_nickname ?? null,
+    personal_focus: row.personal_focus ?? null,
+    avatar_id: row.avatar_id ?? null,
     nudges_enabled: Boolean(row.nudges_enabled),
     email_verified: emailVerifiedAt !== null,
     email_verified_at: emailVerifiedAt,

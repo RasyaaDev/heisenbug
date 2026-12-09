@@ -76,3 +76,19 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-text-scale='small'] {
+  font-size: 14.5px;
+}
+
+html[data-text-scale='large'] {
+  font-size: 17.5px;
+}

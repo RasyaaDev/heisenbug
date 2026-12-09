@@ -8,6 +8,7 @@ import {
   createManualTaskBodySchema,
   generatePlanBodySchema,
   planDateParamsSchema,
+  planHistoryQuerySchema,
   planIdParamsSchema,
   taskIdParamsSchema,
   updateTaskBodySchema,
@@ -18,6 +19,8 @@ export const tasksRouter = Router();
 
 plansRouter.use(requireAuth);
 tasksRouter.use(requireAuth);
+
+plansRouter.delete('/', (req, res) => plannerController.clearAllPlans(req, res));
 
 plansRouter.post(
   '/generate',
@@ -30,6 +33,12 @@ plansRouter.post(
   '/manual',
   validate({ body: createManualPlanBodySchema }),
   (req, res) => plannerController.createManualPlan(req, res),
+);
+
+plansRouter.get(
+  '/history',
+  validate({ query: planHistoryQuerySchema }),
+  (req, res) => plannerController.listPlanHistory(req, res),
 );
 
 plansRouter.get(

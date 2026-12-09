@@ -362,3 +362,110 @@ test('onboarding persists hybrid role, work_days, and stretch_interval_minutes',
   assert.deepEqual(getRes.data.profile.work_days, [1, 2, 3, 4, 5, 6]);
   assert.equal(getRes.data.profile.stretch_interval_minutes, 45);
 });
+
+test('settings APIs: change password, export user data, and clear all plan history', async () => {
+  const userD = await registerTestUser('uwind_d');
+
+  const ob = await jsonRequest('/api/v1/onboarding', {
+    method: 'PUT',
+    token: userD.token,
+    body: {
+      work_start: '09:00',
+      work_end: '17:00',
+      breaks: [{ start: '12:00', end: '13:00', label: 'Istirahat siang' }],
+      work_days: [1, 2, 3, 4, 5],
+      stretch_interval_minutes: 60,
+      role: 'worker',
+      timezone: 'Asia/Jakarta',
+      nudges_enabled: true,
+    },
+  });
+  assert.equal(ob.status, 200);
+
+  const manual = await jsonRequest('/api/v1/plans/manual', {
+    method: 'POST',
+    token: userD.token,
+    body: {
+      plan_date: '2026-12-09',
+      force_regenerate: true,
+      tasks: [{ title: 'Finalisasi laporan', task_type: 'main', mental_load: 3, estimated_minutes: 45 }],
+    },
+  });
+  assert.equal(manual.status, 201);
+
+  const historyRes = await jsonRequest<{
+    items: Array<{ plan_date: string; raw_dump: string; main_tasks: unknown[] }>;
+  }>('/api/v1/plans/history?start=2026-12-01&end=2026-12-31&limit=10', { token: userD.token });
+  assert.equal(historyRes.status, 200);
+  assert.equal(historyRes.data.items.length, 1);
+  assert.equal(historyRes.data.items[0]?.plan_date, '2026-12-09');
+
+  const exportRes = await jsonRequest<{
+    exported_at: string;
+    user: { id: string };
+    onboarding: { work_start: string };
+    plans: Array<{ plan_date: string; main_tasks: unknown[] }>;
+  }>('/api/v1/me/export', { token: userD.token });
+  assert.equal(exportRes.status, 200);
+  assert.equal(exportRes.data.user.id, userD.userId);
+  assert.equal(exportRes.data.onboarding.work_start, '09:00');
+  assert.equal(exportRes.data.plans.length, 1);
+
+  const wrongPw = await jsonRequest('/api/v1/auth/change-password', {
+    method: 'POST',
+    token: userD.token,
+    body: { current_password: 'SalahPassword1', new_password: 'BaruPassword2' },
+  });
+  assert.equal(wrongPw.status, 401);
+
+  const okPw = await jsonRequest<{ changed: boolean; access_token: string }>(
+    '/api/v1/auth/change-password',
+    {
+      method: 'POST',
+      token: userD.token,
+      body: { current_password: 'Rahasia123', new_password: 'BaruPassword2' },
+    },
+  );
+  assert.equal(okPw.status, 200);
+  assert.equal(okPw.data.changed, true);
+
+  const clearRes = await jsonRequest<{ cleared: boolean; deleted_plans: number }>('/api/v1/plans', {
+    method: 'DELETE',
+    token: okPw.data.access_token,
+  });
+  assert.equal(clearRes.status, 200);
+  assert.equal(clearRes.data.cleared, true);
+  assert.equal(clearRes.data.deleted_plans, 1);
+
+  const afterClear = await jsonRequest<{ plans: unknown[] }>('/api/v1/me/export', {
+    token: okPw.data.access_token,
+  });
+  assert.equal(afterClear.status, 200);
+  assert.equal(afterClear.data.plans.length, 0);
+
+  const patchProfile = await jsonRequest<{
+    user: {
+      nama: string;
+      piko_nickname: string | null;
+      personal_focus: string | null;
+      avatar_id: string | null;
+      role: string | null;
+    };
+  }>('/api/v1/me', {
+    method: 'PATCH',
+    token: okPw.data.access_token,
+    body: {
+      nama: 'Raka Pratama',
+      piko_nickname: 'Raka',
+      personal_focus: 'Tutup laptop jam 5 sore.',
+      avatar_id: 'avatar-03',
+      role: 'student',
+    },
+  });
+  assert.equal(patchProfile.status, 200);
+  assert.equal(patchProfile.data.user.nama, 'Raka Pratama');
+  assert.equal(patchProfile.data.user.piko_nickname, 'Raka');
+  assert.equal(patchProfile.data.user.personal_focus, 'Tutup laptop jam 5 sore.');
+  assert.equal(patchProfile.data.user.avatar_id, 'avatar-03');
+  assert.equal(patchProfile.data.user.role, 'student');
+});

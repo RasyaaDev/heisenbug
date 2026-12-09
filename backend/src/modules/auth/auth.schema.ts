@@ -276,3 +276,51 @@ export const deleteAccountBodySchema = z
   .strict();
 
 export type DeleteAccountInput = z.infer<typeof deleteAccountBodySchema>;
+
+export const changePasswordBodySchema = z
+  .object({
+    current_password: z.string().min(1, 'Kata sandi saat ini wajib diisi.').max(128),
+    new_password: passwordField,
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (!/[A-Za-z]/.test(data.new_password) || !/[0-9]/.test(data.new_password)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['new_password'],
+        message: 'Kata sandi baru harus menggabungkan huruf dan angka.',
+      });
+    }
+    if (data.new_password === data.current_password) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['new_password'],
+        message: 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
+      });
+    }
+  });
+
+export type ChangePasswordInput = z.infer<typeof changePasswordBodySchema>;
+
+export const updateProfileBodySchema = z
+  .object({
+    nama: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter.').max(100),
+    piko_nickname: z.string().trim().max(60).nullable().optional(),
+    personal_focus: z.string().trim().max(200).nullable().optional(),
+    avatar_id: z
+      .enum([
+        'avatar-01',
+        'avatar-02',
+        'avatar-03',
+        'avatar-04',
+        'avatar-05',
+        'avatar-06',
+        'avatar-07',
+      ])
+      .nullable()
+      .optional(),
+    role: z.enum(['worker', 'student', 'hybrid']).nullable().optional(),
+  })
+  .strict();
+
+export type UpdateProfileInput = z.infer<typeof updateProfileBodySchema>;

@@ -27,9 +27,11 @@ import { sendPasswordResetEmail, sendVerificationEmail } from '../mail/mailer.js
 import { serializeUser, type AuthTokenPurpose, type PublicUserDto, type UserRow } from './auth.mapper.js';
 import { authRepository } from './auth.repository.js';
 import type {
+  ChangePasswordInput,
   LoginInput,
   RegisterInput,
   ResetPasswordInput,
+  UpdateProfileInput,
   ValidateResetTokenInput,
   VerifyEmailInput,
 } from './auth.schema.js';
@@ -721,6 +723,97 @@ export class AuthService {
       throw new NotFoundError('Akun tidak ditemukan.');
     }
     return { user: serializeUser(userRow) };
+  }
+
+  async updateProfile(
+    userId: string,
+    input: UpdateProfileInput,
+  ): Promise<{ user: PublicUserDto }> {
+    const existing = await authRepository.findById(userId);
+    if (!existing) {
+      throw new NotFoundError('Akun tidak ditemukan.');
+    }
+
+    const pikoNickname =
+      input.piko_nickname !== undefined
+        ? input.piko_nickname && input.piko_nickname.length > 0
+          ? input.piko_nickname
+          : null
+        : existing.piko_nickname;
+
+    const personalFocus =
+      input.personal_focus !== undefined
+        ? input.personal_focus && input.personal_focus.length > 0
+          ? input.personal_focus
+          : null
+        : existing.personal_focus;
+
+    const avatarId = input.avatar_id !== undefined ? input.avatar_id : existing.avatar_id;
+    const role = input.role !== undefined ? input.role : existing.role;
+
+    const updated = await authRepository.updateUserProfile(userId, {
+      nama: input.nama,
+      pikoNickname,
+      personalFocus,
+      avatarId,
+      role,
+    });
+    if (!updated) {
+      throw new NotFoundError('Akun tidak ditemukan.');
+    }
+    return { user: serializeUser(updated) };
+  }
+
+  async changePassword(
+    userId: string,
+    input: ChangePasswordInput,
+    meta: RequestMeta,
+  ): Promise<AuthSessionResult> {
+    const userRow = await authRepository.findById(userId);
+    if (!userRow) {
+      throw new NotFoundError('Akun tidak ditemukan.');
+    }
+
+    if (!userRow.password_hash) {
+      throw new BadRequestError(
+        'Akun ini masuk lewat Google tanpa kata sandi lokal. Gunakan Lupa Sandi untuk membuat kata sandi baru.',
+        undefined,
+        'PASSWORD_NOT_SET',
+      );
+    }
+
+    const valid = await verifyPassword(input.current_password, userRow.password_hash);
+    if (!valid) {
+      throw new UnauthorizedError('Kata sandi saat ini tidak sesuai.', 'INVALID_CURRENT_PASSWORD');
+    }
+
+    const newPasswordHash = await hashPassword(input.new_password);
+    const refresh = await withTransaction(async (conn) => {
+      await authRepository.updatePasswordAfterReset(conn, userId, newPasswordHash);
+      await authRepository.revokeAllForUser(userId, conn);
+      const tokenId = randomUUID();
+      const familyId = randomUUID();
+      const rawToken = generateOpaqueToken();
+      await authRepository.insertRefreshToken(conn, {
+        id: tokenId,
+        userId,
+        familyId,
+        tokenHash: sha256Hex(rawToken),
+        expiresAt: computeRefreshExpiry(),
+        userAgent: meta.userAgent,
+        ipAddress: meta.ipAddress,
+      });
+      return rawToken;
+    });
+
+    const refreshedUser = (await authRepository.findById(userId)) ?? userRow;
+    return {
+      user: serializeUser(refreshedUser),
+      access_token: signAccessToken(refreshedUser.id, refreshedUser.usn),
+      token_type: 'Bearer',
+      expires_in: env.JWT_ACCESS_TTL_SECONDS,
+      refresh_token: refresh,
+    };
   }
 
   async deleteAccount(userId: string): Promise<void> {

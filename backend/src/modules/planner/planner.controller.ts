@@ -6,6 +6,7 @@ import type {
   CreateManualTaskInput,
   GeneratePlanInput,
   PlanDateParams,
+  PlanHistoryQuery,
   PlanIdParams,
   TaskIdParams,
   UpdateTaskInput,
@@ -34,6 +35,13 @@ export class PlannerController {
     res.status(200).json(result);
   }
 
+  async listPlanHistory(_req: Request, res: Response): Promise<void> {
+    const { userId } = getAuth(res);
+    const { query } = getValidated<unknown, Record<string, unknown>, PlanHistoryQuery>(res);
+    const result = await plannerService.listPlanHistory(userId, query);
+    res.status(200).json(result);
+  }
+
   async createManualTask(_req: Request, res: Response): Promise<void> {
     const { userId } = getAuth(res);
     const { body, params } = getValidated<CreateManualTaskInput, PlanIdParams>(res);
@@ -53,6 +61,21 @@ export class PlannerController {
     const { params } = getValidated<unknown, TaskIdParams>(res);
     const result = await plannerService.deleteTask(userId, params.id);
     res.status(200).json(result);
+  }
+
+  async clearAllPlans(_req: Request, res: Response): Promise<void> {
+    const { userId } = getAuth(res);
+    const result = await plannerService.clearAllPlans(userId);
+    res.status(200).json({
+      ...result,
+      message: 'Semua riwayat curhat dan rencana berhasil dihapus.',
+    });
+  }
+
+  async exportUserData(_req: Request, res: Response): Promise<void> {
+    const { userId } = getAuth(res);
+    const payload = await plannerService.exportUserData(userId);
+    res.status(200).json(payload);
   }
 }
 

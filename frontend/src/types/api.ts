@@ -1,5 +1,13 @@
 export type UserRole = 'worker' | 'student' | 'hybrid' | null;
 export type StretchIntervalMinutes = 45 | 60 | 90;
+export type AvatarId =
+  | 'avatar-01'
+  | 'avatar-02'
+  | 'avatar-03'
+  | 'avatar-04'
+  | 'avatar-05'
+  | 'avatar-06'
+  | 'avatar-07';
 
 export interface PublicUser {
   id: string;
@@ -8,6 +16,9 @@ export interface PublicUser {
   email: string;
   timezone: string;
   role: UserRole;
+  piko_nickname?: string | null;
+  personal_focus?: string | null;
+  avatar_id?: AvatarId | null;
   nudges_enabled: boolean;
   email_verified?: boolean;
   email_verified_at?: string | null;
@@ -191,6 +202,10 @@ export interface DailyPlan {
   side_tasks: PlanTask[];
   created_at: string | null;
   updated_at: string | null;
+}
+
+export interface PlanHistoryItem extends DailyPlan {
+  raw_dump: string;
 }
 
 export interface GeneratePlanPayload {

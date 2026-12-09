@@ -5,6 +5,7 @@ import { getValidated } from '../../middleware/validate.js';
 import { AppError } from '../../utils/errors.js';
 import { onboardingRepository } from '../onboarding/onboarding.repository.js';
 import type {
+  ChangePasswordInput,
   ForgotPasswordInput,
   GoogleCallbackQuery,
   GoogleStartQuery,
@@ -12,6 +13,7 @@ import type {
   RegisterInput,
   ResendVerificationInput,
   ResetPasswordInput,
+  UpdateProfileInput,
   ValidateResetTokenInput,
   VerifyEmailInput,
 } from './auth.schema.js';
@@ -297,6 +299,32 @@ export class AuthController {
     const { userId } = getAuth(res);
     const result = await authService.getMe(userId);
     res.status(200).json(result);
+  }
+
+  async updateMe(_req: Request, res: Response): Promise<void> {
+    const { userId } = getAuth(res);
+    const { body } = getValidated<UpdateProfileInput>(res);
+    const result = await authService.updateProfile(userId, body);
+    res.status(200).json({
+      ...result,
+      message: 'Perubahan profil tersimpan di akun Uwind kamu.',
+    });
+  }
+
+  async changePassword(req: Request, res: Response): Promise<void> {
+    const { userId } = getAuth(res);
+    const { body } = getValidated<ChangePasswordInput>(res);
+    const result = await authService.changePassword(userId, body, extractMeta(req));
+    setRefreshCookie(res, result.refresh_token);
+
+    res.status(200).json({
+      changed: true,
+      message: 'Kata sandi baru berhasil disimpan.',
+      user: result.user,
+      access_token: result.access_token,
+      token_type: result.token_type,
+      expires_in: result.expires_in,
+    });
   }
 
   async deleteMe(_req: Request, res: Response): Promise<void> {

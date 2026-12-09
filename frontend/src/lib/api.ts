@@ -2,6 +2,7 @@ import type {
   ApiErrorPayload,
   AuthProvidersResponse,
   AuthSessionResponse,
+  AvatarId,
   CapacitySummary,
   CreateManualPlanPayload,
   CreateManualTaskPayload,
@@ -9,6 +10,7 @@ import type {
   ForgotPasswordResponse,
   GeneratePlanPayload,
   OnboardingProfile,
+  PlanHistoryItem,
   PlanTask,
   PublicUser,
   RefreshResponse,
@@ -303,6 +305,23 @@ export function getMe(): Promise<ApiResult<{ user: PublicUser }>> {
   return request<{ user: PublicUser }>('/api/v1/auth/me');
 }
 
+export interface UpdateProfilePayload {
+  nama: string;
+  piko_nickname?: string | null;
+  personal_focus?: string | null;
+  avatar_id?: AvatarId | null;
+  role?: 'worker' | 'student' | 'hybrid' | null;
+}
+
+export function updateMyProfile(
+  payload: UpdateProfilePayload,
+): Promise<ApiResult<{ user: PublicUser; message: string }>> {
+  return request<{ user: PublicUser; message: string }>('/api/v1/me', {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
 export function getOnboarding(): Promise<ApiResult<{ profile: OnboardingProfile }>> {
   return request<{ profile: OnboardingProfile }>('/api/v1/onboarding');
 }
@@ -334,6 +353,21 @@ export function createManualPlan(
 
 export function getPlanByDate(date: string): Promise<ApiResult<{ plan: DailyPlan }>> {
   return request<{ plan: DailyPlan }>(`/api/v1/plans/${encodeURIComponent(date)}`);
+}
+
+export function getPlanHistory(params?: {
+  start?: string;
+  end?: string;
+  limit?: number;
+}): Promise<ApiResult<{ items: PlanHistoryItem[] }>> {
+  const qs = new URLSearchParams();
+  if (params?.start) qs.set('start', params.start);
+  if (params?.end) qs.set('end', params.end);
+  if (params?.limit !== undefined) qs.set('limit', String(params.limit));
+  const query = qs.toString();
+  return request<{ items: PlanHistoryItem[] }>(
+    query ? `/api/v1/plans/history?${query}` : '/api/v1/plans/history',
+  );
 }
 
 export function createManualTask(
@@ -371,4 +405,58 @@ export function deleteTask(
       method: 'DELETE',
     },
   );
+}
+
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+}
+
+export interface ChangePasswordResponse {
+  changed: true;
+  message: string;
+  user: PublicUser;
+  access_token: string;
+  token_type: 'Bearer';
+  expires_in: number;
+}
+
+export async function changePassword(
+  payload: ChangePasswordPayload,
+): Promise<ApiResult<ChangePasswordResponse>> {
+  const result = await request<ChangePasswordResponse>('/api/v1/auth/change-password', {
+    method: 'POST',
+    body: payload,
+  });
+  accessToken = result.data.access_token;
+  return result;
+}
+
+export interface ExportUserDataResponse {
+  exported_at: string;
+  user: PublicUser;
+  onboarding: OnboardingProfile | null;
+  plans: Array<DailyPlan & { raw_dump: string }>;
+}
+
+export function exportUserData(): Promise<ApiResult<ExportUserDataResponse>> {
+  return request<ExportUserDataResponse>('/api/v1/me/export');
+}
+
+export function clearAllPlans(): Promise<
+  ApiResult<{ cleared: true; deleted_plans: number; message: string }>
+> {
+  return request<{ cleared: true; deleted_plans: number; message: string }>('/api/v1/plans', {
+    method: 'DELETE',
+  });
+}
+
+export async function deleteMyAccount(): Promise<ApiResult<{ deleted: true; message: string }>> {
+  const result = await request<{ deleted: true; message: string }>('/api/v1/me', {
+    method: 'DELETE',
+    body: { confirm: true },
+    retryOnUnauthorized: false,
+  });
+  accessToken = null;
+  return result;
 }

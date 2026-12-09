@@ -13,11 +13,17 @@ import {
   AppTopBar,
   type AppNavId,
 } from '../components/nav';
+import { SettingsModal } from '../components/settings';
 import { useAuth } from '../context/AuthContext';
 import { formatShortDate, getTodayIsoDate } from '../utils/dashboardUtils';
+import {
+  applyAppearancePreferences,
+  loadSettingsPrefs,
+  type SettingsTabId,
+} from '../utils/settingsStorage';
 
 export interface AppShellConfig {
-  activeNav: AppNavId;
+  activeNav: AppNavId | null;
   showTopBar: boolean;
   dateLabel: string;
   onSelectNav?: (nav: AppNavId) => void;
@@ -26,6 +32,8 @@ export interface AppShellConfig {
 interface AppShellContextValue {
   setShellConfig: (patch: Partial<AppShellConfig>) => void;
   showNotice: (message: string) => void;
+  openSettings: (tab?: SettingsTabId) => void;
+  historyRevision: number;
 }
 
 const AppShellContext = createContext<AppShellContextValue | null>(null);
@@ -49,19 +57,54 @@ export function AppLayout() {
     [timezone],
   );
 
-  const [config, setConfig] = useState<AppShellConfig>({
-    activeNav: location.pathname.startsWith('/fokus') ? 'fokus' : 'home',
-    showTopBar: !location.pathname.startsWith('/fokus'),
-    dateLabel: defaultDateLabel,
+  const [config, setConfig] = useState<AppShellConfig>(() => {
+    const path = location.pathname;
+    if (path.startsWith('/fokus')) {
+      return { activeNav: 'fokus', showTopBar: false, dateLabel: defaultDateLabel };
+    }
+    if (path.startsWith('/rehat')) {
+      return { activeNav: 'rehat', showTopBar: true, dateLabel: defaultDateLabel };
+    }
+    if (path.startsWith('/kalender')) {
+      return { activeNav: 'kalender', showTopBar: true, dateLabel: defaultDateLabel };
+    }
+    if (path.startsWith('/insight')) {
+      return { activeNav: 'insight', showTopBar: false, dateLabel: defaultDateLabel };
+    }
+    if (path.startsWith('/care')) {
+      return { activeNav: 'care', showTopBar: false, dateLabel: defaultDateLabel };
+    }
+    if (path.startsWith('/tutup-hari')) {
+      return { activeNav: null, showTopBar: true, dateLabel: defaultDateLabel };
+    }
+    if (path.startsWith('/profile')) {
+      return { activeNav: null, showTopBar: false, dateLabel: defaultDateLabel };
+    }
+    return { activeNav: 'home', showTopBar: true, dateLabel: defaultDateLabel };
   });
   const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(() =>
+    location.pathname.startsWith('/settings'),
+  );
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>('schedule');
+  const [historyRevision, setHistoryRevision] = useState(0);
+
+  useEffect(() => {
+    applyAppearancePreferences(loadSettingsPrefs().appearance);
+  }, []);
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/settings')) {
+      setSettingsOpen(true);
+    }
+  }, [location.pathname]);
 
   const setShellConfig = useCallback((patch: Partial<AppShellConfig>) => {
     setConfig((prev) => {
-      const nextNav = patch.activeNav ?? prev.activeNav;
+      const nextNav = patch.activeNav !== undefined ? patch.activeNav : prev.activeNav;
       const nextTop = patch.showTopBar ?? prev.showTopBar;
       const nextDate = patch.dateLabel ?? prev.dateLabel;
-      const nextHandler = patch.onSelectNav !== undefined ? patch.onSelectNav : prev.onSelectNav;
+      const nextHandler = 'onSelectNav' in patch ? patch.onSelectNav : prev.onSelectNav;
       if (
         prev.activeNav === nextNav &&
         prev.showTopBar === nextTop &&
@@ -83,6 +126,18 @@ export function AppLayout() {
     setNoticeBanner(message);
   }, []);
 
+  const openSettings = useCallback((tab: SettingsTabId = 'schedule') => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  }, []);
+
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false);
+    if (location.pathname.startsWith('/settings')) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
   useEffect(() => {
     if (!noticeBanner) return;
     const t = window.setTimeout(() => setNoticeBanner(null), 4200);
@@ -90,8 +145,8 @@ export function AppLayout() {
   }, [noticeBanner]);
 
   const contextValue = useMemo(
-    () => ({ setShellConfig, showNotice }),
-    [setShellConfig, showNotice],
+    () => ({ setShellConfig, showNotice, openSettings, historyRevision }),
+    [setShellConfig, showNotice, openSettings, historyRevision],
   );
 
   if (!user) {
@@ -99,36 +154,62 @@ export function AppLayout() {
   }
 
   function handleSelectNav(nav: AppNavId) {
+    if (settingsOpen) {
+      closeSettings();
+    }
     if (config.onSelectNav) {
       config.onSelectNav(nav);
       return;
     }
     if (nav === 'home') {
-      navigate('/dashboard');
+      navigate('/dashboard?view=curhat');
       return;
     }
     if (nav === 'fokus') {
       navigate('/fokus');
       return;
     }
-    const labels: Record<Exclude<AppNavId, 'home' | 'fokus'>, string> = {
-      rehat: 'Ruang Rehat',
-      kalender: 'Kalender',
-      insight: 'Insight Mingguan',
-      care: 'Kanal Psikolog (Care)',
-    };
-    showNotice(`Halaman ${labels[nav]} segera hadir di rilis berikutnya.`);
+    if (nav === 'rehat') {
+      navigate('/rehat');
+      return;
+    }
+    if (nav === 'kalender') {
+      navigate('/kalender');
+      return;
+    }
+    if (nav === 'insight') {
+      navigate('/insight');
+      return;
+    }
+    if (nav === 'care') {
+      navigate('/care');
+      return;
+    }
   }
 
-  function handleOpenSettings() {
-    navigate('/onboarding');
+  function handleToggleSettings() {
+    if (settingsOpen) {
+      closeSettings();
+      return;
+    }
+    openSettings('schedule');
   }
 
   function handleOpenTutupHari() {
-    showNotice('Ritual Tutup Hari hadir di tahap berikutnya. Tetap jaga jeda soremu ya.');
+    if (settingsOpen) {
+      closeSettings();
+    }
+    navigate('/tutup-hari');
   }
 
   async function handleSignOut() {
+    setSettingsOpen(false);
+    await logout();
+    navigate('/login', { replace: true });
+  }
+
+  async function handleAccountDeleted() {
+    setSettingsOpen(false);
     await logout();
     navigate('/login', { replace: true });
   }
@@ -139,8 +220,10 @@ export function AppLayout() {
         <div className="mx-auto flex min-h-dvh max-w-[1440px]">
           <AppLeftRail
             activeNav={config.activeNav}
+            settingsOpen={settingsOpen}
+            tutupHariActive={!settingsOpen && location.pathname.startsWith('/tutup-hari')}
             onSelectNav={handleSelectNav}
-            onOpenSettings={handleOpenSettings}
+            onOpenSettings={handleToggleSettings}
             onOpenTutupHari={handleOpenTutupHari}
             onSignOut={() => void handleSignOut()}
           />
@@ -151,7 +234,7 @@ export function AppLayout() {
               dateLabel={config.dateLabel || defaultDateLabel}
               user={user}
               onboardingProfile={onboardingProfile}
-              onOpenSettings={handleOpenSettings}
+              onOpenSettings={openSettings}
               onSignOut={() => void handleSignOut()}
             />
 
@@ -178,6 +261,18 @@ export function AppLayout() {
         </div>
 
         <AppMobileBottomNav activeNav={config.activeNav} onSelectNav={handleSelectNav} />
+
+        <SettingsModal
+          open={settingsOpen}
+          initialTab={settingsTab}
+          onClose={closeSettings}
+          onSignOut={() => void handleSignOut()}
+          onHistoryCleared={() => {
+            setHistoryRevision((prev) => prev + 1);
+            showNotice('Semua riwayat curhat dan rencana berhasil dihapus.');
+          }}
+          onAccountDeleted={() => void handleAccountDeleted()}
+        />
       </div>
     </AppShellContext.Provider>
   );

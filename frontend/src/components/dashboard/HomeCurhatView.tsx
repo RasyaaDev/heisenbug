@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { DailyPlan, MentalLoadLevel, OnboardingProfile, TaskType } from '../../types/api';
 import {
   computeDraftMentalSummary,
   estimateFinishTimeLabel,
   getMentalLoadBadgeStyle,
   getNextStretchTimeLabel,
+  getTodayIsoDate,
   normalizeClarifyingPrompts,
   type ClarificationAnswerEntry,
   type DraftManualTask,
 } from '../../utils/dashboardUtils';
+import { shiftIsoDate } from '../../utils/kalenderStorage';
+import { getTutupHariMoodLabel, loadTutupHariByDate } from '../../utils/tutupHariStorage';
 import { MentalLoadSegments } from './MentalLoadSegments';
 import { PikoClarificationPanel, type ClarificationTurn } from './PikoClarificationPanel';
 
@@ -262,6 +266,11 @@ export function HomeCurhatView({
     }, 0);
   }
 
+  const yesterdayShutdown = loadTutupHariByDate(shiftIsoDate(getTodayIsoDate(timezone), -1));
+  const yesterdayMoodText = yesterdayShutdown
+    ? getTutupHariMoodLabel(yesterdayShutdown.mood)
+    : 'Belum dicatat';
+
   const showingClarification = mode === 'curhat' && clarificationPlan !== null;
 
   return (
@@ -286,9 +295,12 @@ export function HomeCurhatView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex h-[34px] items-center rounded-full bg-[#E5F2EC] px-4 text-[12px] font-semibold text-[#234A42]">
-            Kemarin: Lega
-          </span>
+          <Link
+            to="/tutup-hari"
+            className="inline-flex h-[34px] items-center rounded-full bg-[#E5F2EC] px-4 text-[12px] font-semibold text-[#234A42] transition-colors hover:bg-[#D5EAE0]"
+          >
+            Kemarin: {yesterdayMoodText}
+          </Link>
           {mode === 'manual' ? (
             <span className="inline-flex h-[34px] items-center rounded-full bg-[#E5F2EC] px-4 text-[12px] font-semibold text-[#234A42]">
               Draft: {manualDrafts.length} tugas · {draftSummary.totalMinutes} mnt
@@ -825,15 +837,12 @@ export function HomeCurhatView({
           </div>
 
           <div className="mt-5">
-            <button
-              type="button"
-              onClick={() =>
-                onNotifyNotice('Halaman Kalender penuh sedang disiapkan. Jadwal istirahatmu sudah disinkronkan dari Ritme.')
-              }
+            <Link
+              to="/kalender"
               className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#F2F7F5] px-4 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#E5F2EC]"
             >
               Buka Kalender
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -871,15 +880,12 @@ export function HomeCurhatView({
           </div>
 
           <div className="mt-5">
-            <button
-              type="button"
-              onClick={() =>
-                onNotifyNotice('Ruang Rehat interaktif sedang disiapkan. Klik bar hidrasi di atas untuk mencatat gelas airmu.')
-              }
+            <Link
+              to="/rehat"
               className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#F2F7F5] px-4 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#E5F2EC]"
             >
               Ruang Rehat
-            </button>
+            </Link>
           </div>
         </div>
       </section>

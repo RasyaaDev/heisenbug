@@ -388,6 +388,72 @@ export class PlannerRepository {
     );
   }
 
+  async findAllPlansByUser(userId: string, conn: Queryable = pool): Promise<DailyPlanRow[]> {
+    const { rows } = await conn.query<DailyPlanRow>(
+      `SELECT ${PLAN_SELECT_COLUMNS}
+       FROM daily_plans
+       WHERE user_id = $1
+       ORDER BY plan_date DESC, updated_at DESC`,
+      [userId],
+    );
+    return rows;
+  }
+
+  async findPlansByUserInRange(
+    userId: string,
+    options: { start?: string; end?: string; limit: number },
+    conn: Queryable = pool,
+  ): Promise<DailyPlanRow[]> {
+    const params: unknown[] = [userId];
+    const clauses: string[] = ['user_id = $1'];
+    if (options.start) {
+      params.push(options.start);
+      clauses.push(`plan_date >= $${params.length}`);
+    }
+    if (options.end) {
+      params.push(options.end);
+      clauses.push(`plan_date <= $${params.length}`);
+    }
+    params.push(options.limit);
+    const { rows } = await conn.query<DailyPlanRow>(
+      `SELECT ${PLAN_SELECT_COLUMNS}
+       FROM daily_plans
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY plan_date DESC, updated_at DESC
+       LIMIT $${params.length}`,
+      params,
+    );
+    return rows;
+  }
+
+  async findTasksByPlanIds(planIds: readonly string[], conn: Queryable = pool): Promise<PlanTaskRow[]> {
+    if (planIds.length === 0) return [];
+    const { rows } = await conn.query<PlanTaskRow>(
+      `SELECT ${TASK_SELECT_COLUMNS}
+       FROM plan_tasks
+       WHERE plan_id = ANY($1::uuid[])
+       ORDER BY CASE task_type WHEN 'main' THEN 1 ELSE 2 END, priority_rank ASC, created_at ASC`,
+      [planIds],
+    );
+    return rows;
+  }
+
+  async findAllTasksByUser(userId: string, conn: Queryable = pool): Promise<PlanTaskRow[]> {
+    const { rows } = await conn.query<PlanTaskRow>(
+      `SELECT ${TASK_SELECT_COLUMNS}
+       FROM plan_tasks
+       WHERE user_id = $1
+       ORDER BY created_at ASC`,
+      [userId],
+    );
+    return rows;
+  }
+
+  async deleteAllPlansByUser(userId: string, conn: Queryable = pool): Promise<number> {
+    const result = await conn.query('DELETE FROM daily_plans WHERE user_id = $1', [userId]);
+    return result.rowCount ?? 0;
+  }
+
   async insertAiLog(
     conn: Queryable,
     data: {

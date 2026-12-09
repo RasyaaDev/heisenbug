@@ -8,7 +8,10 @@ import {
   UnprocessableError,
 } from '../../utils/errors.js';
 import { aiExtractor } from '../ai/extractor.js';
+import { authRepository } from '../auth/auth.repository.js';
+import { serializeUser, type PublicUserDto } from '../auth/auth.mapper.js';
 import { onboardingRepository } from '../onboarding/onboarding.repository.js';
+import { serializeOnboardingProfile, type OnboardingProfileDto } from '../onboarding/onboarding.mapper.js';
 import {
   checkManualScheduleWarnings,
   computeCapacitySummary,
@@ -39,6 +42,7 @@ import type {
   CreateManualPlanInput,
   CreateManualTaskInput,
   GeneratePlanInput,
+  PlanHistoryQuery,
   UpdateTaskInput,
 } from './planner.schema.js';
 
@@ -635,6 +639,80 @@ export class PlannerService {
 
       return { deleted: true, capacity };
     });
+  }
+
+  async listPlanHistory(
+    userId: string,
+    query: PlanHistoryQuery,
+  ): Promise<{ items: Array<DailyPlanDto & { raw_dump: string }> }> {
+    const planRows = await plannerRepository.findPlansByUserInRange(userId, {
+      start: query.start,
+      end: query.end,
+      limit: query.limit,
+    });
+    const planIds = planRows.map((row) => row.id);
+    const taskRows = await plannerRepository.findTasksByPlanIds(planIds);
+
+    const tasksByPlan = new Map<string, PlanTaskRow[]>();
+    for (const task of taskRows) {
+      const existing = tasksByPlan.get(task.plan_id);
+      if (existing) {
+        existing.push(task);
+      } else {
+        tasksByPlan.set(task.plan_id, [task]);
+      }
+    }
+
+    const items = planRows.map((planRow) => ({
+      ...serializePlan(planRow, tasksByPlan.get(planRow.id) ?? []),
+      raw_dump: planRow.raw_dump,
+    }));
+
+    return { items };
+  }
+
+  async clearAllPlans(userId: string): Promise<{ cleared: true; deleted_plans: number }> {
+    const deletedPlans = await plannerRepository.deleteAllPlansByUser(userId);
+    return { cleared: true, deleted_plans: deletedPlans };
+  }
+
+  async exportUserData(userId: string): Promise<{
+    exported_at: string;
+    user: PublicUserDto;
+    onboarding: OnboardingProfileDto | null;
+    plans: Array<DailyPlanDto & { raw_dump: string }>;
+  }> {
+    const userRow = await authRepository.findById(userId);
+    if (!userRow) {
+      throw new NotFoundError('Akun tidak ditemukan.');
+    }
+    const [profileRow, planRows, taskRows] = await Promise.all([
+      onboardingRepository.findProfileByUserId(userId),
+      plannerRepository.findAllPlansByUser(userId),
+      plannerRepository.findAllTasksByUser(userId),
+    ]);
+
+    const tasksByPlan = new Map<string, PlanTaskRow[]>();
+    for (const task of taskRows) {
+      const existing = tasksByPlan.get(task.plan_id);
+      if (existing) {
+        existing.push(task);
+      } else {
+        tasksByPlan.set(task.plan_id, [task]);
+      }
+    }
+
+    const plans = planRows.map((planRow) => ({
+      ...serializePlan(planRow, tasksByPlan.get(planRow.id) ?? []),
+      raw_dump: planRow.raw_dump,
+    }));
+
+    return {
+      exported_at: new Date().toISOString(),
+      user: serializeUser(userRow),
+      onboarding: profileRow ? serializeOnboardingProfile(profileRow) : null,
+      plans,
+    };
   }
 
   private async computeWarningsForTask(

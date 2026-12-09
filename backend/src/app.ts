@@ -13,8 +13,9 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { validate } from './middleware/validate.js';
 import { authController } from './modules/auth/auth.controller.js';
 import { authRouter } from './modules/auth/auth.routes.js';
-import { deleteAccountBodySchema } from './modules/auth/auth.schema.js';
+import { deleteAccountBodySchema, updateProfileBodySchema } from './modules/auth/auth.schema.js';
 import { onboardingRouter } from './modules/onboarding/onboarding.routes.js';
+import { plannerController } from './modules/planner/planner.controller.js';
 import { plansRouter, tasksRouter } from './modules/planner/planner.routes.js';
 
 export function createApp(): Express {
@@ -97,6 +98,13 @@ export function createApp(): Express {
   app.use('/api/v1/tasks', tasksRouter);
 
   app.get('/api/v1/me', requireAuth, (req, res) => authController.getMe(req, res));
+  app.patch(
+    '/api/v1/me',
+    requireAuth,
+    validate({ body: updateProfileBodySchema }),
+    (req, res) => authController.updateMe(req, res),
+  );
+  app.get('/api/v1/me/export', requireAuth, (req, res) => plannerController.exportUserData(req, res));
   app.delete(
     '/api/v1/me',
     requireAuth,

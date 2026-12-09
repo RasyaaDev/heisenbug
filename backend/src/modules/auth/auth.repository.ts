@@ -1,7 +1,8 @@
 import { pool, type DbClient, type Queryable } from '../../db/pool.js';
 import type { AuthTokenPurpose, AuthTokenRow, RefreshTokenRow, UserRow } from './auth.mapper.js';
 
-const USER_COLUMNS = `id, nama, usn, email, password_hash, timezone, role, nudges_enabled,
+const USER_COLUMNS = `id, nama, usn, email, password_hash, timezone, role,
+  piko_nickname, personal_focus, avatar_id, nudges_enabled,
   failed_login_attempts, locked_until, last_login_at, email_verified_at, google_sub,
   created_at, updated_at`;
 
@@ -46,6 +47,32 @@ export class AuthRepository {
        WHERE id = $1
        LIMIT 1`,
       [userId],
+    );
+    return rows[0] ?? null;
+  }
+
+  async updateUserProfile(
+    userId: string,
+    data: {
+      nama: string;
+      pikoNickname: string | null;
+      personalFocus: string | null;
+      avatarId: string | null;
+      role: 'worker' | 'student' | 'hybrid' | null;
+    },
+    conn: Queryable = pool,
+  ): Promise<UserRow | null> {
+    const { rows } = await conn.query<UserRow>(
+      `UPDATE users
+       SET nama = $1,
+           piko_nickname = $2,
+           personal_focus = $3,
+           avatar_id = $4,
+           role = $5,
+           updated_at = NOW()
+       WHERE id = $6
+       RETURNING ${USER_COLUMNS}`,
+      [data.nama, data.pikoNickname, data.personalFocus, data.avatarId, data.role, userId],
     );
     return rows[0] ?? null;
   }

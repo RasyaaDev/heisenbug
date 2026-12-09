@@ -51,7 +51,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, onboardingProfile } = useAuth();
-  const { setShellConfig, showNotice } = useAppShell();
+  const { setShellConfig, showNotice, historyRevision } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
   const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
@@ -143,6 +143,10 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
             setScreen('sorting');
           } else if (forcedView === 'welcome') {
             setScreen('welcome');
+          } else if (initialSection === 'fokus') {
+            setComposerMode('curhat');
+            setScreen('home');
+            showNotice('Belum ada daftar tugas hari ini. Curhat ke Piko atau susun manual dulu ya.');
           } else if (hasSeenFirstDayWelcome()) {
             setScreen('home');
           } else {
@@ -163,7 +167,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     return () => {
       active = false;
     };
-  }, [todayIso, searchParams]);
+  }, [todayIso, searchParams, historyRevision]);
 
   function handleCurhatChange(text: string) {
     setCurhatText(text);
@@ -439,27 +443,39 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     (nav: AppNavId) => {
       if (nav === 'home') {
         markFirstDayWelcomeSeen();
+        setComposerMode('curhat');
         setScreen('home');
+        navigate('/dashboard?view=curhat', { replace: true });
         return;
       }
       if (nav === 'fokus') {
         if (planHasTasks(plan)) {
           setScreen('fokus');
+          navigate('/fokus', { replace: true });
         } else {
           setScreen('home');
           showNotice('Belum ada daftar tugas hari ini. Lengkapi obrolan dengan Piko atau susun manual dulu ya.');
         }
         return;
       }
-      const labels: Record<Exclude<AppNavId, 'home' | 'fokus'>, string> = {
-        rehat: 'Ruang Rehat',
-        kalender: 'Kalender',
-        insight: 'Insight Mingguan',
-        care: 'Kanal Psikolog (Care)',
-      };
-      showNotice(`Halaman ${labels[nav]} segera hadir di rilis berikutnya.`);
+      if (nav === 'rehat') {
+        navigate('/rehat');
+        return;
+      }
+      if (nav === 'kalender') {
+        navigate('/kalender');
+        return;
+      }
+      if (nav === 'insight') {
+        navigate('/insight');
+        return;
+      }
+      if (nav === 'care') {
+        navigate('/care');
+        return;
+      }
     },
-    [plan, showNotice],
+    [plan, showNotice, navigate],
   );
 
   const activeNav: AppNavId =
@@ -479,11 +495,17 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     });
   }, [activeNav, showTopBar, dateLabel, handleSelectNav, setShellConfig]);
 
+  useEffect(() => {
+    return () => {
+      setShellConfig({ onSelectNav: undefined });
+    };
+  }, [setShellConfig]);
+
   if (!user) {
     return null;
   }
 
-  const firstName = getFirstName(user.nama);
+  const firstName = user.piko_nickname?.trim() || getFirstName(user.nama);
   const tzLabel = getTimezoneShortLabel(timezone);
   const workEndLabel = `${onboardingProfile?.work_end ?? '17:00'} ${tzLabel}`;
 

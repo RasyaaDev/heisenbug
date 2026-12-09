@@ -13,6 +13,7 @@ import {
 import { validate } from '../../middleware/validate.js';
 import { authController } from './auth.controller.js';
 import {
+  changePasswordBodySchema,
   deleteAccountBodySchema,
   forgotPasswordBodySchema,
   googleCallbackQuerySchema,
@@ -21,6 +22,7 @@ import {
   registerBodySchema,
   resendVerificationBodySchema,
   resetPasswordBodySchema,
+  updateProfileBodySchema,
   validateResetTokenBodySchema,
   verifyEmailBodySchema,
 } from './auth.schema.js';
@@ -111,10 +113,25 @@ authRouter.post(
   (req, res) => authController.logoutAll(req, res),
 );
 
+authRouter.post(
+  '/change-password',
+  requireAuth,
+  resetPasswordLimiter,
+  validate({ body: changePasswordBodySchema }),
+  (req, res) => authController.changePassword(req, res),
+);
+
 authRouter.get(
   '/me',
   requireAuth,
   (req, res) => authController.getMe(req, res),
+);
+
+authRouter.patch(
+  '/me',
+  requireAuth,
+  validate({ body: updateProfileBodySchema }),
+  (req, res) => authController.updateMe(req, res),
 );
 
 authRouter.delete(

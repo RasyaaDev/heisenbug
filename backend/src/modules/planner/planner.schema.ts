@@ -139,9 +139,16 @@ export const updateTaskBodySchema = z
     message: 'Minimal satu field perubahan harus dikirim.',
   });
 
+export const planHistoryQuerySchema = z.object({
+  start: dateField.optional(),
+  end: dateField.optional(),
+  limit: z.coerce.number().int().min(1).max(60).default(30),
+});
+
 export type GeneratePlanInput = z.infer<typeof generatePlanBodySchema>;
 export type CreateManualPlanInput = z.infer<typeof createManualPlanBodySchema>;
 export type PlanDateParams = z.infer<typeof planDateParamsSchema>;
+export type PlanHistoryQuery = z.infer<typeof planHistoryQuerySchema>;
 export type PlanIdParams = z.infer<typeof planIdParamsSchema>;
 export type TaskIdParams = z.infer<typeof taskIdParamsSchema>;
 export type CreateManualTaskInput = z.infer<typeof createManualTaskBodySchema>;

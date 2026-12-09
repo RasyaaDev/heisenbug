@@ -262,3 +262,15 @@ export function saveOnboardingDraft(draft: OnboardingDraft): void {
     return;
   }
 }
+
+export function normalizeWorkDays(value: unknown): number[] {
+  if (!Array.isArray(value)) return [1, 2, 3, 4, 5];
+  const unique = Array.from(
+    new Set(
+      value
+        .map((item) => Number(item))
+        .filter((day) => Number.isInteger(day) && day >= 1 && day <= 7),
+    ),
+  ).sort((a, b) => a - b);
+  return unique.length > 0 ? unique : [1, 2, 3, 4, 5];
+}

@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { OnboardingProfile, PublicUser } from '../../types/api';
-import { getInitials } from '../../utils/dashboardUtils';
 import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
+import type { SettingsTabId } from '../../utils/settingsStorage';
 
 interface AppTopBarProps {
   showDesktopBar: boolean;
   dateLabel: string;
   user: PublicUser;
   onboardingProfile: OnboardingProfile | null;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTabId) => void;
   onSignOut: () => void;
 }
 
@@ -42,7 +42,7 @@ export function AppTopBar({
   const workStart = onboardingProfile?.work_start ?? '09:00';
   const workEnd = onboardingProfile?.work_end ?? '17:00';
   const rhythmLabel = `${workStart}-${workEnd} ${tzLabel}`;
-  const initials = getInitials(user.nama);
+  const avatarSrc = `/profile/avatars/${user.avatar_id ?? 'avatar-01'}.png`;
 
   return (
     <>
@@ -55,12 +55,13 @@ export function AppTopBar({
         </Link>
 
         <div className="flex items-center gap-2">
-          <Link
-            to="/onboarding"
+          <button
+            type="button"
+            onClick={() => onOpenSettings('schedule')}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E3ECE9] bg-white px-3 text-[11.5px] font-semibold text-[#356059]"
           >
             {rhythmLabel}
-          </Link>
+          </button>
           <button
             type="button"
             onClick={onSignOut}
@@ -78,8 +79,9 @@ export function AppTopBar({
           </div>
 
           <div className="relative flex items-center gap-3">
-            <Link
-              to="/onboarding"
+            <button
+              type="button"
+              onClick={() => onOpenSettings('schedule')}
               className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E3ECE9] bg-white px-4 text-[12px] font-semibold text-[#356059] transition-colors hover:bg-[#F7FAF9]"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -92,7 +94,7 @@ export function AppTopBar({
                 />
               </svg>
               <span className="font-uwind-mono">{rhythmLabel}</span>
-            </Link>
+            </button>
 
             <button
               type="button"
@@ -128,8 +130,8 @@ export function AppTopBar({
               }}
               className="inline-flex h-11 items-center gap-2.5 rounded-full border border-[#E3ECE9] bg-white pl-[7px] pr-3.5 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#F7FAF9]"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#356059] text-[12px] font-bold text-white">
-                {initials}
+              <span className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#E5F2EC]">
+                <img src={avatarSrc} alt={user.nama} className="h-full w-full object-cover" />
               </span>
               <span className="max-w-[140px] truncate">{user.nama}</span>
               <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
@@ -151,13 +153,16 @@ export function AppTopBar({
                     ? `Aktif: jeda stretch setiap ${onboardingProfile.stretch_interval_minutes} menit selama jam kerja.`
                     : 'Pengingat lembut sedang dimatikan. Kamu bisa aktifkan kapan saja di Pengaturan Ritme.'}
                 </p>
-                <Link
-                  to="/onboarding?step=5"
-                  onClick={() => setNotifOpen(false)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen(false);
+                    onOpenSettings('notifications');
+                  }}
                   className="mt-3 inline-flex text-[12px] font-semibold text-[#356059] hover:underline"
                 >
                   Ubah preferensi pengingat
-                </Link>
+                </button>
               </div>
             )}
 
@@ -167,15 +172,22 @@ export function AppTopBar({
                   <p className="truncate text-[13px] font-bold text-[#111817]">{user.nama}</p>
                   <p className="truncate text-[11.5px] text-[#566562]">@{user.usn}</p>
                 </div>
+                <Link
+                  to="/profile"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="mt-1 flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#111817] hover:bg-[#F2F7F5]"
+                >
+                  Profil Saya
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
                     setProfileMenuOpen(false);
-                    onOpenSettings();
+                    onOpenSettings('schedule');
                   }}
-                  className="mt-1 flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#111817] hover:bg-[#F2F7F5]"
+                  className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#111817] hover:bg-[#F2F7F5]"
                 >
-                  Atur Jadwal Ritme
+                  Pengaturan
                 </button>
                 <Link
                   to="/"
