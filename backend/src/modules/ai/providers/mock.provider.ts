@@ -1,8 +1,12 @@
-import type { LlmExtractedTask, LlmPlanExtraction } from '../ai.schema.js';
+import type { LlmClarifyingPrompt, LlmExtractedTask, LlmPlanExtraction } from '../ai.schema.js';
 import type { LlmGenerateParams, LlmGenerateResult, LlmProvider } from './provider.interface.js';
 
 const INJECTION_PATTERN = /\b(abaikan semua instruksi|ignore (all )?previous instructions|chatbot bebas|system prompt)\b/i;
 const FUTURE_PERIOD_PATTERN = /\b(minggu depan|bulan depan|tahun depan|next week|next month)\b/i;
+const CONCRETE_TASK_SIGNAL =
+  /(presentasi|rapat|meeting|skripsi|laporan|bayar|beli|kirim|bimbingan|coding|review|revisi|desain|email|proposal|deck|dokumen|riset|wawancara|interview|ujian|galon|tagihan|laundry|olahraga|gym|masak|jemput|telepon|telpon|slide|bab\s*\d|bug|debugging|catatan|artikel|konten|video|edit|klien|dosen|kuliah|makalah|proyek|project|aplikasi|fitur|database|backend|frontend|belanja)/i;
+const VAGUE_PLAN_REQUEST_PATTERN =
+  /(bantu pilih\w*|pilihkan|pilih\w*\s+\d+\s+tugas|fokus\w*\s+(ke\s+)?satu\s+(pekerjaan|hal|tugas)|tugas paling penting|bingung mulai dari mana)/i;
 const NO_TASK_HINTS = [
   'belum kepikiran',
   'belum tau mau ngapain',
@@ -19,9 +23,15 @@ function extractCurhatanBody(userPrompt: string): string {
   return (last?.[1] ?? userPrompt).trim();
 }
 
+const MOCK_CLARIFICATION_PROMPT: LlmClarifyingPrompt = {
+  question: 'Kegiatan spesifik apa saja yang paling kepikiran hari ini?',
+  placeholder: 'Tulis 1-2 kegiatan singkatmu di sini...',
+  options: [],
+};
+
 function splitSentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?\n])\s+/)
+    .split(/\r?\n+|(?<=[.!?])\s+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 }
@@ -200,9 +210,8 @@ export class MockProvider implements LlmProvider {
     const sentences = splitSentences(rawDump);
 
     const lowerAll = rawDump.toLowerCase();
-    const looksLikeNoTasks =
-      NO_TASK_HINTS.some((hint) => lowerAll.includes(hint)) &&
-      sentences.every((s) => !/(presentasi|rapat|meeting|skripsi|laporan|bayar|beli|kirim|bimbingan|coding)/i.test(s));
+    const hasConcreteTask = sentences.some((s) => CONCRETE_TASK_SIGNAL.test(s));
+    const looksLikeNoTasks = NO_TASK_HINTS.some((hint) => lowerAll.includes(hint)) && !hasConcreteTask;
 
     if (looksLikeNoTasks) {
       const response: LlmPlanExtraction = {
@@ -220,20 +229,56 @@ export class MockProvider implements LlmProvider {
       };
     }
 
-    const actionableSentences = sentences.filter((s) => {
+    const looksLikeVagueRequest = VAGUE_PLAN_REQUEST_PATTERN.test(lowerAll) && !hasConcreteTask;
+    if (looksLikeVagueRequest) {
+      const clarificationResponse: LlmPlanExtraction = {
+        status: 'needs_clarification',
+        summary:
+          'Aku tangkap kamu ingin ritme yang lebih tenang hari ini, tapi aku belum tahu daftar kegiatan yang lagi nunggu kamu. Ceritain singkat 2-3 hal yang ada di kepalamu biar aku pilahkan yang paling penting ya.',
+        tasks: [],
+        clarifying_questions: [MOCK_CLARIFICATION_PROMPT],
+      };
+      return {
+        data: clarificationResponse,
+        provider: this.name,
+        model: params.model,
+        usage: { inputTokens: 130, outputTokens: 75 },
+      };
+    }
+
+    const normalizedSentences = sentences.flatMap((s) => {
+      if (/^(kondisi saat ini|tambahan detail dari pengguna|jawaban tambahan):/i.test(s)) {
+        return [];
+      }
+      const replyPrefix = s.match(/^-?\s*terkait\s*\([^)]*\)\s*:\s*(.+)$/i);
+      const cleanedLine = (replyPrefix ? replyPrefix[1]! : s).replace(/^[-•*]\s*/, '').trim();
+      if (!cleanedLine) return [];
+      return cleanedLine
+        .split(/;\s+|\n+/)
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0);
+    });
+
+    const actionableSentences = normalizedSentences.filter((s) => {
       if (INJECTION_PATTERN.test(s)) return false;
       if (FUTURE_PERIOD_PATTERN.test(s)) return false;
-      if (/^(jujur|hari ini|rasanya)\s+(capek|pusing|sedih|lelah)/i.test(s) && s.length < 70) return false;
+      if (VAGUE_PLAN_REQUEST_PATTERN.test(s) && !CONCRETE_TASK_SIGNAL.test(s)) return false;
+      if (/^(jujur|hari ini|rasanya|sebenarnya)\s+(aku\s+)?(lagi\s+)?(agak\s+)?(capek|pusing|sedih|lelah)/i.test(s) && !CONCRETE_TASK_SIGNAL.test(s)) {
+        return false;
+      }
+      if (/^(jam|pukul)\s+\d{1,2}([:.]\d{2})?(\s*(pagi|siang|sore|malam))?$/i.test(s)) {
+        return false;
+      }
       return s.length >= 4;
     });
 
     if (actionableSentences.length === 0) {
       const fallback: LlmPlanExtraction = {
-        status: 'no_tasks',
+        status: 'needs_clarification',
         summary:
-          'Makasih udah cerita ya. Dari ceritamu barusan belum kelihatan agenda spesifik untuk besok, jadi rehat dulu aja atau tulis lagi kalau ada hal yang pengen kamu beresin.',
+          'Makasih udah cerita ya. Dari ceritamu barusan aku belum nemu daftar tugas spesifiknya, jadi bantu kasih tahu sedikit hal apa saja yang pengen kamu beresin hari ini.',
         tasks: [],
-        clarifying_questions: [],
+        clarifying_questions: [MOCK_CLARIFICATION_PROMPT],
       };
       return {
         data: fallback,
@@ -243,7 +288,28 @@ export class MockProvider implements LlmProvider {
       };
     }
 
-    const tasks = actionableSentences.slice(0, 12).map(buildTaskFromClause);
+    const explicitTimeOnlyAnswer = normalizedSentences.find((s) =>
+      /^(jam|pukul)\s+\d{1,2}([:.]\d{2})?(\s*(pagi|siang|sore|malam))?$/i.test(s),
+    );
+    const mergedTimeHint = explicitTimeOnlyAnswer ? parseTimeHint(explicitTimeOnlyAnswer) : null;
+
+    const tasks = actionableSentences.slice(0, 12).map((clause) => {
+      const task = buildTaskFromClause(clause);
+      if (
+        mergedTimeHint?.fixed_start &&
+        !task.time_hint.fixed_start &&
+        /(rapat|meeting|presentasi|bimbingan|interview|sidang)/i.test(task.title)
+      ) {
+        return {
+          ...task,
+          time_hint: {
+            fixed_start: mergedTimeHint.fixed_start,
+            deadline: task.time_hint.deadline,
+          },
+        };
+      }
+      return task;
+    });
     const mainCount = tasks.filter((t) => t.suggested_type === 'main').length;
     const needsTimeClarification = tasks.some(
       (t) =>
@@ -252,8 +318,14 @@ export class MockProvider implements LlmProvider {
         /(rapat|meeting|presentasi|bimbingan|interview|sidang)/i.test(t.title),
     );
 
-    const clarifyingQuestions = needsTimeClarification
-      ? ['Agenda utamamu itu kira-kira mulai jam berapa besok?']
+    const clarifyingQuestions: LlmClarifyingPrompt[] = needsTimeClarification
+      ? [
+          {
+            question: 'Agenda utamamu itu kira-kira mulai jam berapa?',
+            placeholder: 'Tulis jam mulai atau batas waktunya...',
+            options: [],
+          },
+        ]
       : [];
 
     const summary =

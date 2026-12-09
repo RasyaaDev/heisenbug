@@ -23,6 +23,20 @@ const passwordField = z
   .min(8, 'Password minimal 8 karakter.')
   .max(128, 'Password maksimal 128 karakter.');
 
+const opaqueTokenField = z
+  .string()
+  .trim()
+  .min(32, 'Tautan atau token tidak valid.')
+  .max(256, 'Tautan atau token tidak valid.')
+  .regex(/^[A-Za-z0-9_-]+$/, 'Format token tidak valid.');
+
+const otpCodeField = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Kode verifikasi harus berupa 6 digit angka.');
+
+const emailField = z.email('Format email tidak valid.').trim().toLowerCase().max(255);
+
 export const registerBodySchema = z
   .object({
     nama: namaField.optional(),
@@ -121,6 +135,139 @@ export const loginBodySchema = z
   }));
 
 export type LoginInput = z.infer<typeof loginBodySchema>;
+
+export const forgotPasswordBodySchema = z
+  .object({
+    email: z.email('Format email tidak valid.').trim().toLowerCase().max(255),
+  })
+  .strict();
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordBodySchema>;
+
+export const resendVerificationBodySchema = z
+  .object({
+    email: z.email('Format email tidak valid.').trim().toLowerCase().max(255),
+  })
+  .strict();
+
+export type ResendVerificationInput = z.infer<typeof resendVerificationBodySchema>;
+
+export const verifyEmailBodySchema = z
+  .object({
+    token: opaqueTokenField.optional(),
+    email: emailField.optional(),
+    code: otpCodeField.optional(),
+    otp: otpCodeField.optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const code = data.code ?? data.otp;
+    if (!data.token && !(data.email && code)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['code'],
+        message: 'Kirimkan tautan token atau email beserta kode OTP 6 digit.',
+      });
+    }
+  })
+  .transform((data) => {
+    const code = data.code ?? data.otp;
+    if (data.token) {
+      return { token: data.token } as const;
+    }
+    return { email: data.email!, code: code! } as const;
+  });
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailBodySchema>;
+
+export const validateResetTokenBodySchema = z
+  .object({
+    token: opaqueTokenField.optional(),
+    email: emailField.optional(),
+    code: otpCodeField.optional(),
+    otp: otpCodeField.optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const code = data.code ?? data.otp;
+    if (!data.token && !(data.email && code)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['code'],
+        message: 'Kirimkan tautan token atau email beserta kode reset 6 digit.',
+      });
+    }
+  })
+  .transform((data) => {
+    const code = data.code ?? data.otp;
+    if (data.token) {
+      return { token: data.token } as const;
+    }
+    return { email: data.email!, code: code! } as const;
+  });
+
+export type ValidateResetTokenInput = z.infer<typeof validateResetTokenBodySchema>;
+
+export const resetPasswordBodySchema = z
+  .object({
+    token: opaqueTokenField.optional(),
+    email: emailField.optional(),
+    code: otpCodeField.optional(),
+    otp: otpCodeField.optional(),
+    pw: passwordField.optional(),
+    password: passwordField.optional(),
+    new_password: passwordField.optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const code = data.code ?? data.otp;
+    if (!data.token && !(data.email && code)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['code'],
+        message: 'Kirimkan tautan token atau email beserta kode reset 6 digit.',
+      });
+    }
+    const pw = data.pw ?? data.new_password ?? data.password;
+    if (!pw) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pw'],
+        message: 'Kata sandi baru wajib diisi.',
+      });
+    } else if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pw'],
+        message: 'Kata sandi baru harus menggabungkan huruf dan angka.',
+      });
+    }
+  })
+  .transform((data) => {
+    const password = (data.pw ?? data.new_password ?? data.password)!;
+    const code = data.code ?? data.otp;
+    if (data.token) {
+      return { token: data.token, password } as const;
+    }
+    return { email: data.email!, code: code!, password } as const;
+  });
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordBodySchema>;
+
+export const googleStartQuerySchema = z.object({
+  mode: z.enum(['login', 'signup']).default('login'),
+});
+
+export type GoogleStartQuery = z.infer<typeof googleStartQuerySchema>;
+
+export const googleCallbackQuerySchema = z.object({
+  code: z.string().trim().min(1).max(2048).optional(),
+  state: z.string().trim().min(1).max(256).optional(),
+  error: z.string().trim().min(1).max(128).optional(),
+  error_description: z.string().trim().max(512).optional(),
+});
+
+export type GoogleCallbackQuery = z.infer<typeof googleCallbackQuerySchema>;
 
 export const deleteAccountBodySchema = z
   .object({

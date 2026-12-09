@@ -5,6 +5,7 @@ import type { TaskType } from './engine/priority.js';
 import type {
   AiConfidence,
   AiStatus,
+  ClarifyingPromptDto,
   DailyPlanRow,
   FactorsEvidence,
   PlanTaskRow,
@@ -19,7 +20,7 @@ export interface InsertPlanInput {
   rawDump: string;
   aiStatus: AiStatus;
   aiSummary: string | null;
-  clarifyingQuestions: string[];
+  clarifyingQuestions: ClarifyingPromptDto[];
   availableWorkMinutes: number;
   totalEstimatedMinutes: number;
   dailyStressScore: number;

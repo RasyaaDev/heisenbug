@@ -22,7 +22,7 @@ const MAX_TRANSIENT_RETRIES = 2;
 
 export interface ExtractDailyPlanInput {
   planDate: string;
-  role: 'worker' | 'student' | null;
+  role: 'worker' | 'student' | 'hybrid' | null;
   timezone: string;
   workStart: string;
   workEnd: string;

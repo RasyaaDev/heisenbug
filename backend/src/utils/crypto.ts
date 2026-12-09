@@ -1,7 +1,9 @@
 import * as nodeCrypto from 'node:crypto';
 import {
   createHash,
+  createHmac,
   randomBytes,
+  randomInt,
   scrypt,
   timingSafeEqual,
   type Argon2Parameters,
@@ -253,10 +255,58 @@ export function getDummyPasswordHash(): Promise<string> {
   return dummyHashPromise;
 }
 
-export function generateOpaqueToken(): string {
-  return randomBytes(48).toString('base64url');
+export function generateOpaqueToken(byteLength = 48): string {
+  return randomBytes(byteLength).toString('base64url');
+}
+
+export function generateNumericOtp(digits = 6): string {
+  return String(randomInt(0, 10 ** digits)).padStart(digits, '0');
 }
 
 export function sha256Hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+export function hmacSha256Hex(value: string, secret: string): string {
+  return createHmac('sha256', secret).update(value, 'utf8').digest('hex');
+}
+
+export function safeEqualStrings(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
+
+export function sha256Base64Url(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('base64url');
+}
+
+export function signPayloadCookie(payload: Record<string, unknown>, secret: string): string {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update(encoded, 'utf8').digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyPayloadCookie<T>(raw: string | undefined, secret: string): T | null {
+  if (!raw) return null;
+  const dotIdx = raw.indexOf('.');
+  if (dotIdx <= 0 || dotIdx !== raw.lastIndexOf('.')) {
+    return null;
+  }
+  const encoded = raw.slice(0, dotIdx);
+  const sig = raw.slice(dotIdx + 1);
+  if (!encoded || !sig) {
+    return null;
+  }
+  const expectedSig = createHmac('sha256', secret).update(encoded, 'utf8').digest('base64url');
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    return null;
+  }
+  try {
+    return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as T;
+  } catch {
+    return null;
+  }
 }

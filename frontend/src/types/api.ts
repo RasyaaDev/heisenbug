@@ -1,4 +1,5 @@
-export type UserRole = 'worker' | 'student' | null;
+export type UserRole = 'worker' | 'student' | 'hybrid' | null;
+export type StretchIntervalMinutes = 45 | 60 | 90;
 
 export interface PublicUser {
   id: string;
@@ -8,6 +9,9 @@ export interface PublicUser {
   timezone: string;
   role: UserRole;
   nudges_enabled: boolean;
+  email_verified?: boolean;
+  email_verified_at?: string | null;
+  auth_providers?: Array<'password' | 'google'>;
   last_login_at: string | null;
   created_at: string | null;
 }
@@ -15,9 +19,49 @@ export interface PublicUser {
 export interface AuthSessionResponse {
   message: string;
   user: PublicUser;
+  verification_required?: boolean;
+  cooldown_seconds?: number;
+  access_token?: string;
+  token_type?: 'Bearer';
+  expires_in?: number;
+}
+
+export interface AuthProvidersResponse {
+  providers: {
+    google: boolean;
+    email_verification_required: boolean;
+    resend_cooldown_seconds: number;
+  };
+}
+
+export interface VerifyEmailResponse {
+  verified: true;
+  message: string;
+  user: PublicUser;
   access_token: string;
   token_type: 'Bearer';
   expires_in: number;
+}
+
+export interface ResendVerificationResponse {
+  sent: true;
+  cooldown_seconds: number;
+  message: string;
+}
+
+export interface ForgotPasswordResponse {
+  accepted: true;
+  cooldown_seconds: number;
+  message: string;
+}
+
+export interface ValidateResetTokenResponse {
+  valid: boolean;
+}
+
+export interface ResetPasswordResponse {
+  reset: true;
+  message: string;
 }
 
 export interface RefreshResponse {
@@ -37,6 +81,8 @@ export interface OnboardingProfile {
   work_start: string | null;
   work_end: string | null;
   breaks: WorkBreak[];
+  work_days: number[];
+  stretch_interval_minutes: StretchIntervalMinutes;
   available_work_minutes: number | null;
   role: UserRole;
   timezone: string;
@@ -49,6 +95,8 @@ export interface UpsertOnboardingPayload {
   work_start: string;
   work_end: string;
   breaks: WorkBreak[];
+  work_days?: number[];
+  stretch_interval_minutes?: StretchIntervalMinutes;
   role?: UserRole;
   timezone?: string;
   nudges_enabled?: boolean;
@@ -125,12 +173,19 @@ export interface ScheduleWarning {
   related_task_id?: string;
 }
 
+export interface ClarifyingPrompt {
+  question: string;
+  placeholder: string;
+  options: string[];
+}
+
 export interface DailyPlan {
   id: string;
   plan_date: string;
   ai_status: AiStatus;
   ai_summary: string | null;
   clarifying_questions: string[];
+  clarifying_prompts?: ClarifyingPrompt[];
   capacity: CapacitySummary;
   main_tasks: PlanTask[];
   side_tasks: PlanTask[];
@@ -142,6 +197,19 @@ export interface GeneratePlanPayload {
   plan_date: string;
   raw_dump: string;
   force_regenerate: boolean;
+}
+
+export interface ManualPlanTaskInput {
+  title: string;
+  task_type: TaskType;
+  mental_load: MentalLoadLevel;
+  estimated_minutes: number;
+}
+
+export interface CreateManualPlanPayload {
+  plan_date: string;
+  force_regenerate?: boolean;
+  tasks: ManualPlanTaskInput[];
 }
 
 export interface CreateManualTaskPayload {

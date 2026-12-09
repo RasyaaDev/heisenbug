@@ -319,3 +319,46 @@ test('full onboarding, AI priority generation, edit/override tracking, warnings,
   );
   assert.equal(remainingPlans[0]?.cnt, 0);
 });
+
+test('onboarding persists hybrid role, work_days, and stretch_interval_minutes', async () => {
+  const userC = await registerTestUser('uwind_c');
+
+  const putRes = await jsonRequest<{
+    profile: {
+      role: string | null;
+      work_days: number[];
+      stretch_interval_minutes: number;
+      onboarding_completed: boolean;
+    };
+  }>('/api/v1/onboarding', {
+    method: 'PUT',
+    token: userC.token,
+    body: {
+      work_start: '08:30',
+      work_end: '17:30',
+      breaks: [{ start: '12:00', end: '13:00', label: 'Istirahat utama' }],
+      work_days: [6, 1, 2, 3, 4, 5, 1],
+      stretch_interval_minutes: 45,
+      role: 'hybrid',
+      timezone: 'Asia/Jakarta',
+      nudges_enabled: true,
+    },
+  });
+  assert.equal(putRes.status, 200);
+  assert.equal(putRes.data.profile.role, 'hybrid');
+  assert.deepEqual(putRes.data.profile.work_days, [1, 2, 3, 4, 5, 6]);
+  assert.equal(putRes.data.profile.stretch_interval_minutes, 45);
+  assert.equal(putRes.data.profile.onboarding_completed, true);
+
+  const getRes = await jsonRequest<{
+    profile: {
+      role: string | null;
+      work_days: number[];
+      stretch_interval_minutes: number;
+    };
+  }>('/api/v1/onboarding', { token: userC.token });
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.data.profile.role, 'hybrid');
+  assert.deepEqual(getRes.data.profile.work_days, [1, 2, 3, 4, 5, 6]);
+  assert.equal(getRes.data.profile.stretch_interval_minutes, 45);
+});

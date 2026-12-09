@@ -19,7 +19,16 @@ export const upsertOnboardingBodySchema = z
     work_start: hhmmField,
     work_end: hhmmField,
     breaks: z.array(breakItemSchema).max(5, 'Maksimal 5 jadwal istirahat.').default([]),
-    role: z.enum(['worker', 'student']).nullable().optional(),
+    work_days: z
+      .array(z.number().int().min(1).max(7))
+      .min(1, 'Minimal pilih 1 hari aktif.')
+      .max(7, 'Maksimal 7 hari aktif.')
+      .transform((days) => Array.from(new Set(days)).sort((a, b) => a - b))
+      .optional(),
+    stretch_interval_minutes: z
+      .union([z.literal(45), z.literal(60), z.literal(90)])
+      .optional(),
+    role: z.enum(['worker', 'student', 'hybrid']).nullable().optional(),
     timezone: z
       .string()
       .trim()

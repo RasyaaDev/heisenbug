@@ -29,12 +29,14 @@ import {
 import {
   serializePlan,
   serializeTask,
+  type ClarifyingPromptDto,
   type DailyPlanDto,
   type PlanTaskDto,
   type PlanTaskRow,
 } from './planner.mapper.js';
 import { plannerRepository, type InsertTaskInput } from './planner.repository.js';
 import type {
+  CreateManualPlanInput,
   CreateManualTaskInput,
   GeneratePlanInput,
   UpdateTaskInput,
@@ -282,6 +284,129 @@ export class PlannerService {
     } finally {
       inFlightPlans.delete(lockKey);
     }
+  }
+
+  async createManualPlan(userId: string, input: CreateManualPlanInput): Promise<{ plan: DailyPlanDto }> {
+    const profile = await onboardingRepository.findProfileByUserId(userId);
+    if (!profile) {
+      throw new NotFoundError('Akun tidak ditemukan.');
+    }
+
+    const availableWorkMinutes = profile.available_work_minutes ?? 420;
+    const mainTasks = input.tasks.filter((t) => t.task_type === 'main');
+    const sideTasks = input.tasks.filter((t) => t.task_type === 'side');
+    if (mainTasks.length > MAX_MAIN_TASKS) {
+      throw new BadRequestError(
+        'Maksimal 3 tugas utama ya biar fokusmu nggak pecah.',
+        { fieldErrors: { tasks: ['Maksimal 3 Tugas Utama per hari.'] } },
+        'MAX_MAIN_TASKS_REACHED',
+      );
+    }
+
+    const orderedTasks = [...mainTasks, ...sideTasks];
+    const capacity = computeCapacitySummary(
+      orderedTasks.map((t) => ({
+        estimated_minutes: t.estimated_minutes,
+        mental_load: t.mental_load,
+        outside_work_hours: false,
+        status: 'todo' as const,
+      })),
+      availableWorkMinutes,
+    );
+
+    const rawDump = orderedTasks.map((t) => `- ${t.title} (${t.estimated_minutes} mnt)`).join('\n').slice(0, 4000);
+
+    const saved = await withTransaction(async (conn) => {
+      const lockedExisting = await plannerRepository.findPlanByUserAndDate(
+        userId,
+        input.plan_date,
+        conn,
+        true,
+      );
+      if (lockedExisting && !input.force_regenerate) {
+        throw new ConflictError(
+          'Rencana untuk tanggal ini sudah ada. Aktifkan timpa plan kalau mau menggantinya.',
+          'PLAN_ALREADY_EXISTS',
+        );
+      }
+
+      const planId = lockedExisting ? lockedExisting.id : randomUUID();
+      const planPayload = {
+        id: planId,
+        rawDump,
+        aiStatus: 'ok' as const,
+        aiSummary: 'Plan disusun langsung oleh pengguna.',
+        clarifyingQuestions: [] as ClarifyingPromptDto[],
+        availableWorkMinutes,
+        totalEstimatedMinutes: capacity.total_estimated_minutes,
+        dailyStressScore: capacity.daily_stress_score,
+        capacityStatus: capacity.status,
+        llmProvider: 'manual',
+        llmModel: 'manual-v1',
+        promptVersion: 'manual',
+      };
+
+      if (lockedExisting) {
+        await plannerRepository.replacePlanContent(conn, planPayload);
+      } else {
+        await plannerRepository.insertPlan(conn, {
+          ...planPayload,
+          userId,
+          planDate: input.plan_date,
+        });
+      }
+
+      let mainRank = 0;
+      let sideRank = 0;
+      for (const task of orderedTasks) {
+        const rank = task.task_type === 'main' ? ++mainRank : ++sideRank;
+        const priorityScore = computePriorityScore({
+          stakes: task.task_type === 'main' ? 2 : 1,
+          time_pressure: 0,
+          user_emphasis: task.task_type === 'main' ? 2 : 0,
+          estimated_minutes: task.estimated_minutes,
+        });
+        await plannerRepository.insertTask(conn, {
+          id: randomUUID(),
+          planId,
+          userId,
+          source: 'manual',
+          title: task.title,
+          suggestedType: null,
+          taskType: task.task_type,
+          priorityScore,
+          priorityRank: rank,
+          userEmphasis: task.task_type === 'main' ? 2 : 0,
+          p1Cognitive: 0,
+          p2Stakes: 0,
+          p3TimePressure: 0,
+          p4Social: 0,
+          p5Uncertainty: 0,
+          p6Emotion: 0,
+          factorsEvidence: null,
+          aiMentalLoad: null,
+          aiEstimatedMinutes: null,
+          mentalLoad: task.mental_load,
+          estimatedMinutes: task.estimated_minutes,
+          hintFixedStart: null,
+          hintDeadline: null,
+          outsideWorkHours: false,
+          scheduledStart: null,
+          scheduledEnd: null,
+          sourceQuote: null,
+          aiConfidence: null,
+        });
+      }
+
+      const planRow = await plannerRepository.findPlanById(planId, userId, conn);
+      if (!planRow) {
+        throw new Error('Failed to load saved manual daily plan');
+      }
+      const taskRows = await plannerRepository.findTasksByPlanId(planId, conn);
+      return serializePlan(planRow, taskRows);
+    });
+
+    return { plan: saved };
   }
 
   async getPlanByDate(userId: string, planDate: string): Promise<{ plan: DailyPlanDto }> {

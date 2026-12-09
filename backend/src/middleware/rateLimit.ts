@@ -34,6 +34,10 @@ function createAuthRateLimiter(limit: number) {
 export const registerLimiter = createAuthRateLimiter(15);
 export const loginLimiter = createAuthRateLimiter(15);
 export const refreshLimiter = createAuthRateLimiter(30);
+export const forgotPasswordLimiter = createAuthRateLimiter(10);
+export const resetPasswordLimiter = createAuthRateLimiter(15);
+export const verifyEmailLimiter = createAuthRateLimiter(20);
+export const googleAuthLimiter = createAuthRateLimiter(30);
 
 export const aiGenerateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

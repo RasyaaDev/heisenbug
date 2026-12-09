@@ -1,0 +1,203 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  AuthErrorAlert,
+  AuthInfoAlert,
+  GoogleAuthButton,
+  OrDivider,
+  PasswordField,
+  PrimaryButton,
+  TextField,
+} from '../../components/auth/AuthPrimitives';
+import { useAuth } from '../../context/AuthContext';
+import { AuthLayout } from '../../layouts/AuthLayout';
+import { ApiClientError, getGoogleAuthUrl, registerUser } from '../../lib/api';
+import { deriveUsernameFromSignup, randomUsernameSuffix } from '../../utils/authHelpers';
+
+const mascotBeret = '/auth/mascots/mascot-beret.png';
+const mascotCap = '/auth/mascots/mascot-cap.png';
+
+function mapOAuthErrorMessage(code: string | null): string | null {
+  if (!code) return null;
+  switch (code) {
+    case 'google_not_configured':
+      return 'Daftar dengan Google belum aktif di server saat ini. Gunakan email dan kata sandi dulu ya.';
+    case 'google_cancelled':
+      return 'Pendaftaran dengan Google dibatalkan.';
+    case 'google_email_not_verified':
+      return 'Email pada akun Google kamu belum terverifikasi.';
+    default:
+      return 'Gagal menyelesaikan pendaftaran dengan Google. Silakan coba lagi.';
+  }
+}
+
+export function SignupPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { setAuthenticatedUser } = useAuth();
+
+  const [nama, setNama] = useState('');
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<ApiClientError | null>(null);
+  const [infoNotice, setInfoNotice] = useState<string | null>(
+    mapOAuthErrorMessage(searchParams.get('oauth_error')),
+  );
+
+  function handleGoogleAction() {
+    setError(null);
+    setInfoNotice(null);
+    window.location.assign(getGoogleAuthUrl('signup'));
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setInfoNotice(null);
+
+    if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) {
+      setError(
+        new ApiClientError(
+          400,
+          'VALIDATION_ERROR',
+          'Kata sandi harus minimal 8 karakter dengan kombinasi huruf dan angka.',
+        ),
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    const trimmedNama = nama.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta';
+
+    try {
+      const initialUsn = deriveUsernameFromSignup(normalizedEmail, trimmedNama);
+      let res;
+      try {
+        res = await registerUser({
+          nama: trimmedNama,
+          usn: initialUsn,
+          email: normalizedEmail,
+          pw,
+          timezone,
+        });
+      } catch (firstErr) {
+        if (firstErr instanceof ApiClientError && firstErr.code === 'USERNAME_TAKEN') {
+          const retryUsn = deriveUsernameFromSignup(
+            normalizedEmail,
+            trimmedNama,
+            randomUsernameSuffix(),
+          );
+          res = await registerUser({
+            nama: trimmedNama,
+            usn: retryUsn,
+            email: normalizedEmail,
+            pw,
+            timezone,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
+
+      if (res.data.verification_required || !res.data.access_token) {
+        navigate('/verify-email', {
+          replace: true,
+          state: {
+            email: normalizedEmail,
+            cooldownSeconds: res.data.cooldown_seconds ?? 45,
+          },
+        });
+        return;
+      }
+
+      setAuthenticatedUser(res.data.user);
+      navigate('/onboarding', { replace: true });
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setError(err);
+      } else {
+        setError(new ApiClientError(0, 'NETWORK_ERROR', 'Gagal terhubung ke server backend.'));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthLayout
+      showcaseHeadline="Mulai ritme hari yang lebih ramah."
+      showcaseSubtitle="Buat akun sebentar, lalu atur jam kerja dan jeda rehatmu sesuai energimu."
+      heroMascot={mascotBeret}
+      heroMascotAlt="Maskot kaktus Uwind"
+      avatarMascot={mascotCap}
+      heading="Kenalan dulu, yuk!"
+      subtitle="Buat akun gratis untuk simpan curhat dan rencanamu"
+    >
+      {error && <AuthErrorAlert error={error} />}
+      {infoNotice && <AuthInfoAlert message={infoNotice} />}
+
+      <div className="pt-2">
+        <GoogleAuthButton label="Daftar dengan Google" onClick={handleGoogleAction} disabled={submitting} />
+      </div>
+
+      <OrDivider className="my-6" />
+
+      <form onSubmit={handleSubmit} className="flex flex-col">
+        <div className="flex flex-col gap-4">
+          <TextField
+            id="signup-nama"
+            label="Nama Panggilan"
+            type="text"
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={100}
+            value={nama}
+            onChange={(e) => setNama(e.target.value)}
+            placeholder="Uwind manggil kamu siapa? (Misal: Raka)"
+          />
+
+          <TextField
+            id="signup-email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="emailku@gmail.com"
+          />
+
+          <PasswordField
+            id="signup-pw"
+            label="Kata Sandi"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            placeholder="Minimal 8 karakter"
+          />
+        </div>
+
+        <PrimaryButton type="submit" disabled={submitting} className="mt-6">
+          {submitting ? 'Membuat akun...' : 'Buat Akun Uwind'}
+        </PrimaryButton>
+
+        <p className="mt-6 text-center text-[13px] leading-[18px] text-uwind-ink-muted">
+          Sudah punya akun?{' '}
+          <Link
+            to="/login"
+            className="font-semibold text-uwind-ink underline underline-offset-2 transition-colors hover:text-uwind-primary"
+          >
+            Masuk di sini.
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
+  );
+}

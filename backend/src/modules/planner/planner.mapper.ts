@@ -128,17 +128,59 @@ export interface PlanTaskDto {
   completed_at: string | null;
 }
 
+export interface ClarifyingPromptDto {
+  question: string;
+  placeholder: string;
+  options: string[];
+}
+
 export interface DailyPlanDto {
   id: string;
   plan_date: string;
   ai_status: AiStatus;
   ai_summary: string | null;
   clarifying_questions: string[];
+  clarifying_prompts: ClarifyingPromptDto[];
   capacity: CapacitySummary;
   main_tasks: PlanTaskDto[];
   side_tasks: PlanTaskDto[];
   created_at: string | null;
   updated_at: string | null;
+}
+
+export function parseClarifyingPrompts(raw: unknown): ClarifyingPromptDto[] {
+  const parsed = parseJsonColumn<unknown[]>(raw, []);
+  if (!Array.isArray(parsed)) return [];
+  const results: ClarifyingPromptDto[] = [];
+  for (const item of parsed) {
+    if (typeof item === 'string') {
+      const q = item.trim();
+      if (q.length > 0) {
+        results.push({ question: q, placeholder: '', options: [] });
+      }
+      continue;
+    }
+    if (item && typeof item === 'object' && 'question' in item) {
+      const candidate = item as {
+        question?: unknown;
+        placeholder?: unknown;
+        options?: unknown;
+      };
+      const q = typeof candidate.question === 'string' ? candidate.question.trim() : '';
+      if (!q) continue;
+      const placeholder =
+        typeof candidate.placeholder === 'string' ? candidate.placeholder.trim() : '';
+      const options = Array.isArray(candidate.options)
+        ? candidate.options
+            .filter((opt): opt is string => typeof opt === 'string')
+            .map((opt) => opt.trim())
+            .filter((opt) => opt.length > 0)
+            .slice(0, 5)
+        : [];
+      results.push({ question: q, placeholder, options });
+    }
+  }
+  return results.slice(0, 2);
 }
 
 const EMPTY_EVIDENCE: FactorsEvidence = {
@@ -222,12 +264,15 @@ export function serializePlan(plan: DailyPlanRow, taskRows: readonly PlanTaskRow
     .filter((t) => t.task_type === 'side')
     .sort((a, b) => a.priority_rank - b.priority_rank);
 
+  const clarifyingPrompts = parseClarifyingPrompts(plan.clarifying_questions_json);
+
   return {
     id: plan.id,
     plan_date: fromMysqlDateOnly(plan.plan_date),
     ai_status: plan.ai_status,
     ai_summary: plan.ai_summary,
-    clarifying_questions: parseJsonColumn<string[]>(plan.clarifying_questions_json, []),
+    clarifying_questions: clarifyingPrompts.map((item) => item.question),
+    clarifying_prompts: clarifyingPrompts,
     capacity,
     main_tasks: mainTasks,
     side_tasks: sideTasks,

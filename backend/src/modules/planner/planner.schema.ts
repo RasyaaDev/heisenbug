@@ -40,6 +40,36 @@ export const generatePlanBodySchema = z
   })
   .strict();
 
+export const manualPlanTaskItemSchema = z
+  .object({
+    title: z.string().trim().min(2, 'Judul tugas minimal 2 karakter.').max(200),
+    task_type: z.enum(['main', 'side']).default('main'),
+    mental_load: z.number().int().min(1).max(5).default(3),
+    estimated_minutes: z.number().int().min(5).max(480).default(25),
+  })
+  .strict();
+
+export const createManualPlanBodySchema = z
+  .object({
+    plan_date: dateField,
+    force_regenerate: z.boolean().default(true),
+    tasks: z
+      .array(manualPlanTaskItemSchema)
+      .min(1, 'Tambahkan minimal 1 tugas untuk menyimpan plan.')
+      .max(15, 'Maksimal 15 tugas sekaligus dalam satu plan.'),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const mainCount = data.tasks.filter((t) => t.task_type === 'main').length;
+    if (mainCount > 3) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tasks'],
+        message: 'Maksimal 3 Tugas Utama per hari agar fokus tetap tenang.',
+      });
+    }
+  });
+
 export const planDateParamsSchema = z
   .object({
     date: dateField,
@@ -110,6 +140,7 @@ export const updateTaskBodySchema = z
   });
 
 export type GeneratePlanInput = z.infer<typeof generatePlanBodySchema>;
+export type CreateManualPlanInput = z.infer<typeof createManualPlanBodySchema>;
 export type PlanDateParams = z.infer<typeof planDateParamsSchema>;
 export type PlanIdParams = z.infer<typeof planIdParamsSchema>;
 export type TaskIdParams = z.infer<typeof taskIdParamsSchema>;

@@ -39,7 +39,7 @@ export const openApiDocument = {
   ],
   tags: [
     { name: 'Health', description: 'Liveness dan readiness probes server & PostgreSQL' },
-    { name: 'Auth', description: 'Register, Login, Refresh rotation, dan Logout' },
+    { name: 'Auth', description: 'Register, Login, Verifikasi Email, Lupa/Reset Sandi, Google OAuth 2.0 + PKCE, Refresh rotation, dan Logout' },
     { name: 'Account', description: 'Profil pengguna aktif dan penghapusan akun' },
     { name: 'Onboarding', description: 'Pengaturan jam kerja, istirahat, peran, dan preferensi' },
     { name: 'Plans', description: 'Ekstraksi curhatan menjadi prioritas harian oleh Uwind' },
@@ -71,6 +71,9 @@ export const openApiDocument = {
           'timezone',
           'role',
           'nudges_enabled',
+          'email_verified',
+          'email_verified_at',
+          'auth_providers',
           'last_login_at',
           'created_at',
         ],
@@ -80,8 +83,15 @@ export const openApiDocument = {
           usn: { type: 'string', minLength: 3, maxLength: 30, example: 'nadiaputri' },
           email: { type: 'string', format: 'email', maxLength: 255, example: 'nadia@example.com' },
           timezone: { type: 'string', maxLength: 64, example: 'Asia/Jakarta' },
-          role: { type: ['string', 'null'], enum: ['worker', 'student', null], example: null },
+          role: { type: ['string', 'null'], enum: ['worker', 'student', 'hybrid', null], example: null },
           nudges_enabled: { type: 'boolean', example: true },
+          email_verified: { type: 'boolean', example: false },
+          email_verified_at: { type: ['string', 'null'], format: 'date-time', example: null },
+          auth_providers: {
+            type: 'array',
+            items: { type: 'string', enum: ['password', 'google'] },
+            example: ['password'],
+          },
           last_login_at: { type: ['string', 'null'], format: 'date-time', example: '2026-11-27T07:00:00.000Z' },
           created_at: { type: ['string', 'null'], format: 'date-time', example: '2026-11-27T06:55:00.000Z' },
         },
@@ -128,9 +138,56 @@ export const openApiDocument = {
         properties: {
           message: { type: 'string', example: 'Akun berhasil dibuat. Selamat datang!' },
           user: { $ref: '#/components/schemas/PublicUser' },
+          verification_required: { type: 'boolean', example: false },
+          cooldown_seconds: { type: 'integer', example: 45 },
           access_token: { type: 'string', example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' },
           token_type: { type: 'string', enum: ['Bearer'], example: 'Bearer' },
           expires_in: { type: 'integer', example: 900 },
+        },
+      },
+      AuthProvidersResponse: {
+        type: 'object',
+        required: ['providers'],
+        properties: {
+          providers: {
+            type: 'object',
+            required: ['google', 'email_verification_required', 'resend_cooldown_seconds'],
+            properties: {
+              google: { type: 'boolean', example: false },
+              email_verification_required: { type: 'boolean', example: false },
+              resend_cooldown_seconds: { type: 'integer', example: 45 },
+            },
+          },
+        },
+      },
+      EmailActionRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['email'],
+        properties: {
+          email: { type: 'string', format: 'email', maxLength: 255, example: 'raka.pratama@gmail.com' },
+        },
+      },
+      TokenActionRequest: {
+        type: 'object',
+        additionalProperties: false,
+        description: 'Kirimkan { token } dari tautan email atau { email, code } untuk OTP 6 digit.',
+        properties: {
+          token: { type: 'string', minLength: 32, maxLength: 256 },
+          email: { type: 'string', format: 'email', maxLength: 255 },
+          code: { type: 'string', pattern: '^\\d{6}$', example: '482913' },
+        },
+      },
+      ResetPasswordRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['pw'],
+        description: 'Kirimkan { token, pw } atau { email, code, pw }. Alias password/new_password juga diterima.',
+        properties: {
+          token: { type: 'string', minLength: 32, maxLength: 256 },
+          email: { type: 'string', format: 'email', maxLength: 255 },
+          code: { type: 'string', pattern: '^\\d{6}$', example: '482913' },
+          pw: { type: 'string', format: 'password', minLength: 8, maxLength: 128, example: 'SandiBaru123' },
         },
       },
       RefreshResponse: {
@@ -224,7 +281,19 @@ export const openApiDocument = {
             maxItems: 5,
             items: { $ref: '#/components/schemas/WorkBreak' },
           },
-          role: { type: ['string', 'null'], enum: ['worker', 'student', null], example: 'worker' },
+          work_days: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 7,
+            items: { type: 'integer', minimum: 1, maximum: 7 },
+            example: [1, 2, 3, 4, 5],
+          },
+          stretch_interval_minutes: {
+            type: 'integer',
+            enum: [45, 60, 90],
+            example: 60,
+          },
+          role: { type: ['string', 'null'], enum: ['worker', 'student', 'hybrid', null], example: 'worker' },
           timezone: { type: 'string', example: 'Asia/Jakarta' },
           nudges_enabled: { type: 'boolean', example: true },
         },
@@ -239,6 +308,8 @@ export const openApiDocument = {
               'work_start',
               'work_end',
               'breaks',
+              'work_days',
+              'stretch_interval_minutes',
               'available_work_minutes',
               'role',
               'timezone',
@@ -250,8 +321,18 @@ export const openApiDocument = {
               work_start: { type: ['string', 'null'], example: '09:00' },
               work_end: { type: ['string', 'null'], example: '17:00' },
               breaks: { type: 'array', items: { $ref: '#/components/schemas/WorkBreak' } },
+              work_days: {
+                type: 'array',
+                items: { type: 'integer', minimum: 1, maximum: 7 },
+                example: [1, 2, 3, 4, 5],
+              },
+              stretch_interval_minutes: {
+                type: 'integer',
+                enum: [45, 60, 90],
+                example: 60,
+              },
               available_work_minutes: { type: ['integer', 'null'], example: 420 },
-              role: { type: ['string', 'null'], enum: ['worker', 'student', null] },
+              role: { type: ['string', 'null'], enum: ['worker', 'student', 'hybrid', null] },
               timezone: { type: 'string', example: 'Asia/Jakarta' },
               nudges_enabled: { type: 'boolean', example: true },
               onboarding_completed: { type: 'boolean', example: true },
@@ -274,6 +355,31 @@ export const openApiDocument = {
               'Besok jam 10 ada presentasi ke klien, jujur takut banget soalnya slide belum kelar. Sore pulang kerja mau beli galon.',
           },
           force_regenerate: { type: 'boolean', default: false },
+        },
+      },
+      CreateManualPlanRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['plan_date', 'tasks'],
+        properties: {
+          plan_date: { type: 'string', format: 'date', example: '2026-12-09' },
+          force_regenerate: { type: 'boolean', default: true },
+          tasks: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 15,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['title'],
+              properties: {
+                title: { type: 'string', minLength: 2, maxLength: 200 },
+                task_type: { type: 'string', enum: ['main', 'side'], default: 'main' },
+                mental_load: { type: 'integer', minimum: 1, maximum: 5, default: 3 },
+                estimated_minutes: { type: 'integer', minimum: 5, maximum: 480, default: 25 },
+              },
+            },
+          },
         },
       },
       FactorDetail: {
@@ -395,6 +501,7 @@ export const openApiDocument = {
               'ai_status',
               'ai_summary',
               'clarifying_questions',
+              'clarifying_prompts',
               'capacity',
               'main_tasks',
               'side_tasks',
@@ -407,6 +514,18 @@ export const openApiDocument = {
               ai_status: { type: 'string', enum: ['ok', 'needs_clarification', 'no_tasks', 'safety'] },
               ai_summary: { type: ['string', 'null'] },
               clarifying_questions: { type: 'array', items: { type: 'string' } },
+              clarifying_prompts: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['question', 'placeholder', 'options'],
+                  properties: {
+                    question: { type: 'string' },
+                    placeholder: { type: 'string' },
+                    options: { type: 'array', items: { type: 'string' } },
+                  },
+                },
+              },
               capacity: { $ref: '#/components/schemas/CapacitySummary' },
               main_tasks: { type: 'array', items: { $ref: '#/components/schemas/PlanTask' } },
               side_tasks: { type: 'array', items: { $ref: '#/components/schemas/PlanTask' } },
@@ -520,6 +639,23 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/v1/auth/providers': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Cek kapabilitas auth aktif di server',
+        operationId: 'getAuthProviders',
+        responses: {
+          '200': {
+            description: 'Status Google OAuth, kebijakan verifikasi email, dan durasi cooldown kirim ulang',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/AuthProvidersResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/api/v1/auth/register': {
       post: {
         tags: ['Auth'],
@@ -620,6 +756,148 @@ export const openApiDocument = {
           '400': errorResponse('Validasi input gagal', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
           '401': errorResponse('Kredensial tidak valid', 'INVALID_CREDENTIALS', 'Email/username atau password belum cocok nih.'),
           '429': errorResponse('Akun terkunci sementara atau rate limit tercapai', 'ACCOUNT_LOCKED', 'Akun terkunci sementara karena beberapa kali gagal masuk. Coba lagi beberapa menit lagi ya.'),
+        },
+      },
+    },
+    '/api/v1/auth/verify-email': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Verifikasi alamat email dengan token sekali pakai',
+        operationId: 'verifyEmail',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/TokenActionRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Email berhasil diverifikasi dan sesi baru diterbitkan',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/AuthSessionResponse' },
+              },
+            },
+          },
+          '400': errorResponse('Token tidak valid atau kedaluwarsa', 'INVALID_OR_EXPIRED_TOKEN', 'Tautan verifikasi tidak valid atau sudah dipakai. Minta tautan baru ya.'),
+          '429': errorResponse('Batas percobaan tercapai', 'AUTH_RATE_LIMITED', 'Terlalu banyak percobaan akun dari jaringan ini. Tunggu beberapa menit lalu coba lagi ya.'),
+        },
+      },
+    },
+    '/api/v1/auth/resend-verification': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Kirim ulang tautan verifikasi email (anti-enumerasi)',
+        operationId: 'resendVerification',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/EmailActionRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Permintaan diproses dengan respons seragam',
+          },
+          '400': errorResponse('Format email tidak valid', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
+          '429': errorResponse('Batas percobaan tercapai', 'AUTH_RATE_LIMITED', 'Terlalu banyak percobaan akun dari jaringan ini. Tunggu beberapa menit lalu coba lagi ya.'),
+        },
+      },
+    },
+    '/api/v1/auth/forgot-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Kirim tautan reset kata sandi 15 menit ke email terdaftar (anti-enumerasi)',
+        operationId: 'forgotPassword',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/EmailActionRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Permintaan diproses dengan respons seragam',
+          },
+          '400': errorResponse('Format email tidak valid', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
+          '429': errorResponse('Batas percobaan tercapai', 'AUTH_RATE_LIMITED', 'Terlalu banyak percobaan akun dari jaringan ini. Tunggu beberapa menit lalu coba lagi ya.'),
+        },
+      },
+    },
+    '/api/v1/auth/reset-password/validate': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Validasi apakah token reset kata sandi masih aktif',
+        operationId: 'validateResetToken',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/TokenActionRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Status validitas token reset',
+          },
+        },
+      },
+    },
+    '/api/v1/auth/reset-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Simpan kata sandi baru dengan token reset dan cabut seluruh sesi lama',
+        operationId: 'resetPassword',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/ResetPasswordRequest' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Kata sandi baru tersimpan dan semua refresh token lama dicabut',
+          },
+          '400': errorResponse('Token tidak valid atau kata sandi belum memenuhi syarat', 'INVALID_OR_EXPIRED_TOKEN', 'Tautan reset kata sandi tidak valid atau sudah dipakai. Minta tautan baru ya.'),
+          '429': errorResponse('Batas percobaan tercapai', 'AUTH_RATE_LIMITED', 'Terlalu banyak percobaan akun dari jaringan ini. Tunggu beberapa menit lalu coba lagi ya.'),
+        },
+      },
+    },
+    '/api/v1/auth/google': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Mulai alur Google OAuth 2.0 + PKCE (S256)',
+        operationId: 'googleOAuthStart',
+        parameters: [
+          {
+            name: 'mode',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['login', 'signup'], default: 'login' },
+          },
+        ],
+        responses: {
+          '302': { description: 'Redirect ke halaman persetujuan Google atau kembali ke login dengan oauth_error' },
+          '503': errorResponse('Google OAuth belum dikonfigurasi', 'GOOGLE_OAUTH_NOT_CONFIGURED', 'Masuk dengan Google belum dikonfigurasi di server. Gunakan email dan kata sandi dulu ya.'),
+        },
+      },
+    },
+    '/api/v1/auth/google/callback': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Callback Google OAuth 2.0: verifikasi state, PKCE, dan ID token lalu terbitkan sesi',
+        operationId: 'googleOAuthCallback',
+        responses: {
+          '302': { description: 'Redirect ke aplikasi dengan cookie HttpOnly hb_refresh_token atau kembali ke login dengan oauth_error' },
         },
       },
     },
@@ -858,6 +1136,35 @@ export const openApiDocument = {
           '422': errorResponse('Onboarding belum selesai', 'ONBOARDING_REQUIRED', 'Atur jam kerja dan istirahatmu dulu sebelum bikin rencana ya.'),
           '429': errorResponse('Terlalu banyak permintaan AI', 'AI_RATE_LIMITED', 'Uwind lagi butuh jeda sebentar karena banyak permintaan beruntun.'),
           '503': errorResponse('Layanan AI gagal menghasilkan JSON valid', 'AI_EXTRACTION_FAILED', 'Uwind lagi butuh waktu lebih lama memproses curhatanmu. Coba lagi sebentar ya.'),
+        },
+      },
+    },
+    '/api/v1/plans/manual': {
+      post: {
+        tags: ['Plans'],
+        summary: 'Simpan plan harian secara langsung tanpa proses AI',
+        operationId: 'createManualDailyPlan',
+        security: bearerSecurity,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateManualPlanRequest' },
+            },
+          },
+        },
+        responses: {
+          '201': {
+            description: 'Plan manual berhasil disimpan',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/PlanResponse' },
+              },
+            },
+          },
+          '400': errorResponse('Daftar tugas tidak valid', 'VALIDATION_ERROR', 'Ada data yang belum pas nih. Coba cek lagi ya.'),
+          '401': errorResponse('Belum login', 'UNAUTHORIZED', 'Sesi kamu belum aktif atau sudah berakhir. Yuk masuk lagi.'),
+          '409': errorResponse('Plan untuk tanggal ini sudah ada', 'PLAN_ALREADY_EXISTS', 'Rencana untuk tanggal ini sudah ada. Aktifkan timpa plan kalau mau menggantinya.'),
         },
       },
     },

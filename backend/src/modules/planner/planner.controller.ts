@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { getAuth } from '../../middleware/auth.js';
 import { getValidated } from '../../middleware/validate.js';
 import type {
+  CreateManualPlanInput,
   CreateManualTaskInput,
   GeneratePlanInput,
   PlanDateParams,
@@ -16,6 +17,13 @@ export class PlannerController {
     const { userId } = getAuth(res);
     const { body } = getValidated<GeneratePlanInput>(res);
     const result = await plannerService.generatePlan(userId, body);
+    res.status(201).json(result);
+  }
+
+  async createManualPlan(_req: Request, res: Response): Promise<void> {
+    const { userId } = getAuth(res);
+    const { body } = getValidated<CreateManualPlanInput>(res);
+    const result = await plannerService.createManualPlan(userId, body);
     res.status(201).json(result);
   }
 

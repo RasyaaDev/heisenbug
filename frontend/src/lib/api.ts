@@ -1,18 +1,25 @@
 import type {
   ApiErrorPayload,
+  AuthProvidersResponse,
   AuthSessionResponse,
   CapacitySummary,
+  CreateManualPlanPayload,
   CreateManualTaskPayload,
   DailyPlan,
+  ForgotPasswordResponse,
   GeneratePlanPayload,
   OnboardingProfile,
   PlanTask,
   PublicUser,
   RefreshResponse,
+  ResendVerificationResponse,
+  ResetPasswordResponse,
   ScheduleWarning,
   UpdateTaskPayload,
   UpsertOnboardingPayload,
+  ValidateResetTokenResponse,
   ValidationDetails,
+  VerifyEmailResponse,
 } from '../types/api';
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
@@ -156,7 +163,7 @@ export async function registerUser(payload: {
     auth: false,
     retryOnUnauthorized: false,
   });
-  accessToken = result.data.access_token;
+  accessToken = result.data.access_token ?? null;
   return result;
 }
 
@@ -170,8 +177,110 @@ export async function loginUser(payload: {
     auth: false,
     retryOnUnauthorized: false,
   });
+  accessToken = result.data.access_token ?? null;
+  return result;
+}
+
+export function getAuthProviders(): Promise<ApiResult<AuthProvidersResponse>> {
+  return request<AuthProvidersResponse>('/api/v1/auth/providers', {
+    auth: false,
+    retryOnUnauthorized: false,
+  });
+}
+
+export function getGoogleAuthUrl(mode: 'login' | 'signup'): string {
+  return `${BASE_URL}/api/v1/auth/google?mode=${encodeURIComponent(mode)}`;
+}
+
+export async function verifyEmailToken(token: string): Promise<ApiResult<VerifyEmailResponse>> {
+  const result = await request<VerifyEmailResponse>('/api/v1/auth/verify-email', {
+    method: 'POST',
+    body: { token },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
   accessToken = result.data.access_token;
   return result;
+}
+
+export async function verifyEmailCode(
+  email: string,
+  code: string,
+): Promise<ApiResult<VerifyEmailResponse>> {
+  const result = await request<VerifyEmailResponse>('/api/v1/auth/verify-email', {
+    method: 'POST',
+    body: { email, code },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
+  accessToken = result.data.access_token;
+  return result;
+}
+
+export function resendVerificationEmail(
+  email: string,
+): Promise<ApiResult<ResendVerificationResponse>> {
+  return request<ResendVerificationResponse>('/api/v1/auth/resend-verification', {
+    method: 'POST',
+    body: { email },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
+}
+
+export function requestPasswordReset(email: string): Promise<ApiResult<ForgotPasswordResponse>> {
+  return request<ForgotPasswordResponse>('/api/v1/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
+}
+
+export function validateResetToken(token: string): Promise<ApiResult<ValidateResetTokenResponse>> {
+  return request<ValidateResetTokenResponse>('/api/v1/auth/reset-password/validate', {
+    method: 'POST',
+    body: { token },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
+}
+
+export function validateResetCode(
+  email: string,
+  code: string,
+): Promise<ApiResult<ValidateResetTokenResponse>> {
+  return request<ValidateResetTokenResponse>('/api/v1/auth/reset-password/validate', {
+    method: 'POST',
+    body: { email, code },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
+}
+
+export function confirmPasswordReset(
+  token: string,
+  pw: string,
+): Promise<ApiResult<ResetPasswordResponse>> {
+  return request<ResetPasswordResponse>('/api/v1/auth/reset-password', {
+    method: 'POST',
+    body: { token, pw },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
+}
+
+export function confirmPasswordResetByCode(
+  email: string,
+  code: string,
+  pw: string,
+): Promise<ApiResult<ResetPasswordResponse>> {
+  return request<ResetPasswordResponse>('/api/v1/auth/reset-password', {
+    method: 'POST',
+    body: { email, code, pw },
+    auth: false,
+    retryOnUnauthorized: false,
+  });
 }
 
 export async function restoreSession(): Promise<RefreshResponse | null> {
@@ -209,6 +318,15 @@ export function saveOnboarding(
 
 export function generatePlan(payload: GeneratePlanPayload): Promise<ApiResult<{ plan: DailyPlan }>> {
   return request<{ plan: DailyPlan }>('/api/v1/plans/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function createManualPlan(
+  payload: CreateManualPlanPayload,
+): Promise<ApiResult<{ plan: DailyPlan }>> {
+  return request<{ plan: DailyPlan }>('/api/v1/plans/manual', {
     method: 'POST',
     body: payload,
   });

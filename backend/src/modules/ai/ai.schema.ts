@@ -40,15 +40,24 @@ export const llmExtractedTaskSchema = z
   })
   .strict();
 
+export const llmClarifyingPromptSchema = z
+  .object({
+    question: z.string().trim().min(3).max(160),
+    placeholder: z.string().trim().min(3).max(120),
+    options: z.array(z.string().trim().min(2).max(60)).max(5),
+  })
+  .strict();
+
 export const llmPlanExtractionSchema = z
   .object({
     status: z.enum(['ok', 'needs_clarification', 'no_tasks', 'safety']),
     summary: z.string().trim().min(1).max(400),
     tasks: z.array(llmExtractedTaskSchema).max(25),
-    clarifying_questions: z.array(z.string().trim().min(3).max(160)).max(2),
+    clarifying_questions: z.array(llmClarifyingPromptSchema).max(2),
   })
   .strict();
 
+export type LlmClarifyingPrompt = z.infer<typeof llmClarifyingPromptSchema>;
 export type LlmExtractedTask = z.infer<typeof llmExtractedTaskSchema>;
 export type LlmPlanExtraction = z.infer<typeof llmPlanExtractionSchema>;
 

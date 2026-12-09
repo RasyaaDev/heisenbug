@@ -24,6 +24,8 @@ export class OnboardingRepository {
          TO_CHAR(p.work_start, 'HH24:MI') AS work_start,
          TO_CHAR(p.work_end, 'HH24:MI') AS work_end,
          p.breaks_json,
+         p.work_days_json,
+         p.stretch_interval_minutes,
          p.factor_weights_json,
          p.duration_multiplier_json,
          p.onboarding_completed_at
@@ -68,21 +70,40 @@ export class OnboardingRepository {
       );
     }
 
+    const workDaysParam =
+      input.work_days !== undefined ? JSON.stringify(input.work_days) : null;
+    const stretchParam =
+      input.stretch_interval_minutes !== undefined ? input.stretch_interval_minutes : null;
+
     await conn.query(
       `INSERT INTO user_work_profiles (
          user_id,
          work_start,
          work_end,
          breaks_json,
+         work_days_json,
+         stretch_interval_minutes,
          factor_weights_json,
          duration_multiplier_json,
          onboarding_completed_at
        )
-       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, NOW())
+       VALUES (
+         $1,
+         $2,
+         $3,
+         $4::jsonb,
+         COALESCE($5::jsonb, '[1, 2, 3, 4, 5]'::jsonb),
+         COALESCE($6::smallint, 60),
+         $7::jsonb,
+         $8::jsonb,
+         NOW()
+       )
        ON CONFLICT (user_id) DO UPDATE SET
          work_start = EXCLUDED.work_start,
          work_end = EXCLUDED.work_end,
          breaks_json = EXCLUDED.breaks_json,
+         work_days_json = COALESCE($5::jsonb, user_work_profiles.work_days_json),
+         stretch_interval_minutes = COALESCE($6::smallint, user_work_profiles.stretch_interval_minutes),
          onboarding_completed_at = COALESCE(user_work_profiles.onboarding_completed_at, NOW()),
          updated_at = NOW()`,
       [
@@ -90,6 +111,8 @@ export class OnboardingRepository {
         `${input.work_start}:00`,
         `${input.work_end}:00`,
         JSON.stringify(input.breaks),
+        workDaysParam,
+        stretchParam,
         JSON.stringify(DEFAULT_FACTOR_WEIGHTS),
         JSON.stringify(DEFAULT_DURATION_MULTIPLIERS),
       ],

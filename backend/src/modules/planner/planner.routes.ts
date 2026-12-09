@@ -4,6 +4,7 @@ import { aiGenerateLimiter } from '../../middleware/rateLimit.js';
 import { validate } from '../../middleware/validate.js';
 import { plannerController } from './planner.controller.js';
 import {
+  createManualPlanBodySchema,
   createManualTaskBodySchema,
   generatePlanBodySchema,
   planDateParamsSchema,
@@ -23,6 +24,12 @@ plansRouter.post(
   aiGenerateLimiter,
   validate({ body: generatePlanBodySchema }),
   (req, res) => plannerController.generatePlan(req, res),
+);
+
+plansRouter.post(
+  '/manual',
+  validate({ body: createManualPlanBodySchema }),
+  (req, res) => plannerController.createManualPlan(req, res),
 );
 
 plansRouter.get(

@@ -2,8 +2,26 @@ import type { Request, Response } from 'express';
 import { env } from '../../config/env.js';
 import { getAuth } from '../../middleware/auth.js';
 import { getValidated } from '../../middleware/validate.js';
-import type { LoginInput, RegisterInput } from './auth.schema.js';
+import { AppError } from '../../utils/errors.js';
+import { onboardingRepository } from '../onboarding/onboarding.repository.js';
+import type {
+  ForgotPasswordInput,
+  GoogleCallbackQuery,
+  GoogleStartQuery,
+  LoginInput,
+  RegisterInput,
+  ResendVerificationInput,
+  ResetPasswordInput,
+  ValidateResetTokenInput,
+  VerifyEmailInput,
+} from './auth.schema.js';
 import { authService, type RequestMeta } from './auth.service.js';
+import {
+  createGoogleAuthorizationFlow,
+  OAUTH_STATE_COOKIE_NAME,
+  readGoogleStateCookie,
+  verifyGoogleCallback,
+} from './google.oauth.js';
 
 export const REFRESH_COOKIE_NAME = 'hb_refresh_token';
 
@@ -34,18 +52,60 @@ export function clearRefreshCookie(res: Response): void {
   });
 }
 
+function setGoogleStateCookie(res: Response, signedValue: string): void {
+  res.cookie(OAUTH_STATE_COOKIE_NAME, signedValue, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.NODE_ENV === 'production',
+    path: '/api/v1/auth/google',
+    maxAge: 10 * 60 * 1000,
+  });
+}
+
+function clearGoogleStateCookie(res: Response): void {
+  res.clearCookie(OAUTH_STATE_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.NODE_ENV === 'production',
+    path: '/api/v1/auth/google',
+  });
+}
+
+function prefersJson(req: Request): boolean {
+  const accept = req.headers.accept ?? '';
+  return accept.includes('application/json') && !accept.includes('text/html');
+}
+
 export class AuthController {
+  providers(_req: Request, res: Response): void {
+    res.status(200).json({
+      providers: authService.getProviders(),
+    });
+  }
+
   async register(req: Request, res: Response): Promise<void> {
     const { body } = getValidated<RegisterInput>(res);
     const result = await authService.register(body, extractMeta(req));
-    setRefreshCookie(res, result.refresh_token);
+
+    if (result.session) {
+      setRefreshCookie(res, result.session.refresh_token);
+      res.status(201).json({
+        message: 'Akun berhasil dibuat. Selamat datang!',
+        user: result.user,
+        verification_required: false,
+        cooldown_seconds: result.cooldown_seconds,
+        access_token: result.session.access_token,
+        token_type: result.session.token_type,
+        expires_in: result.session.expires_in,
+      });
+      return;
+    }
 
     res.status(201).json({
-      message: 'Akun berhasil dibuat. Selamat datang!',
+      message: 'Akun berhasil dibuat. Cek kotak masuk emailmu untuk verifikasi ya.',
       user: result.user,
-      access_token: result.access_token,
-      token_type: result.token_type,
-      expires_in: result.expires_in,
+      verification_required: true,
+      cooldown_seconds: result.cooldown_seconds,
     });
   }
 
@@ -61,6 +121,135 @@ export class AuthController {
       token_type: result.token_type,
       expires_in: result.expires_in,
     });
+  }
+
+  async verifyEmail(req: Request, res: Response): Promise<void> {
+    const { body } = getValidated<VerifyEmailInput>(res);
+    const result = await authService.verifyEmail(body, extractMeta(req));
+    setRefreshCookie(res, result.refresh_token);
+
+    res.status(200).json({
+      verified: true,
+      message: 'Email kamu berhasil diverifikasi. Selamat datang di Uwind!',
+      user: result.user,
+      access_token: result.access_token,
+      token_type: result.token_type,
+      expires_in: result.expires_in,
+    });
+  }
+
+  async resendVerification(_req: Request, res: Response): Promise<void> {
+    const { body } = getValidated<ResendVerificationInput>(res);
+    const result = await authService.resendVerification(body.email);
+
+    res.status(200).json({
+      sent: true,
+      cooldown_seconds: result.cooldown_seconds,
+      message:
+        'Jika email tersebut terdaftar dan belum diverifikasi, tautan verifikasi baru sudah kami kirim.',
+    });
+  }
+
+  async forgotPassword(_req: Request, res: Response): Promise<void> {
+    const { body } = getValidated<ForgotPasswordInput>(res);
+    const result = await authService.forgotPassword(body.email);
+
+    res.status(200).json({
+      accepted: true,
+      cooldown_seconds: result.cooldown_seconds,
+      message:
+        'Jika alamat email tersebut terdaftar, kami baru saja mengirim tautan reset kata sandi.',
+    });
+  }
+
+  async validateResetToken(_req: Request, res: Response): Promise<void> {
+    const { body } = getValidated<ValidateResetTokenInput>(res);
+    const result = await authService.validateResetToken(body);
+
+    res.status(200).json(result);
+  }
+
+  async resetPassword(_req: Request, res: Response): Promise<void> {
+    const { body } = getValidated<ResetPasswordInput>(res);
+    await authService.resetPassword(body);
+    clearRefreshCookie(res);
+
+    res.status(200).json({
+      reset: true,
+      message: 'Kata sandi baru berhasil disimpan. Silakan masuk dengan kata sandi barumu.',
+    });
+  }
+
+  googleStart(req: Request, res: Response): void {
+    const { query } = getValidated<unknown, Record<string, unknown>, GoogleStartQuery>(res);
+    const mode = query.mode;
+
+    if (!env.GOOGLE_OAUTH_ENABLED) {
+      if (prefersJson(req)) {
+        res.status(503).json({
+          status: 'error',
+          code: 'GOOGLE_OAUTH_NOT_CONFIGURED',
+          message:
+            'Masuk dengan Google belum dikonfigurasi di server. Gunakan email dan kata sandi dulu ya.',
+        });
+        return;
+      }
+      const targetPath = mode === 'signup' ? '/signup' : '/login';
+      res.redirect(302, `${env.APP_PUBLIC_URL}${targetPath}?oauth_error=google_not_configured`);
+      return;
+    }
+
+    const { authorizationUrl, signedStateCookie } = createGoogleAuthorizationFlow(mode);
+    setGoogleStateCookie(res, signedStateCookie);
+    res.redirect(302, authorizationUrl);
+  }
+
+  async googleCallback(req: Request, res: Response): Promise<void> {
+    const { query } = getValidated<unknown, Record<string, unknown>, GoogleCallbackQuery>(res);
+    const cookies = req.cookies as Record<string, string | undefined> | undefined;
+    const rawStateCookie = cookies?.[OAUTH_STATE_COOKIE_NAME];
+    const parsedCookie = readGoogleStateCookie(rawStateCookie);
+    const fallbackPath = parsedCookie?.mode === 'signup' ? '/signup' : '/login';
+
+    clearGoogleStateCookie(res);
+
+    if (query.error) {
+      const errCode = query.error === 'access_denied' ? 'google_cancelled' : 'google_failed';
+      res.redirect(302, `${env.APP_PUBLIC_URL}${fallbackPath}?oauth_error=${errCode}`);
+      return;
+    }
+
+    if (!query.code || !query.state) {
+      if (prefersJson(req)) {
+        res.status(400).json({
+          status: 'error',
+          code: 'GOOGLE_OAUTH_MISSING_PARAMS',
+          message: 'Parameter otorisasi Google tidak lengkap.',
+        });
+        return;
+      }
+      res.redirect(302, `${env.APP_PUBLIC_URL}${fallbackPath}?oauth_error=google_invalid_state`);
+      return;
+    }
+
+    try {
+      const profile = await verifyGoogleCallback({
+        code: query.code,
+        state: query.state,
+        rawStateCookie,
+      });
+      const session = await authService.authenticateGoogleProfile(profile, extractMeta(req));
+      setRefreshCookie(res, session.refresh_token);
+      const onboarding = await onboardingRepository.findProfileByUserId(session.user.id);
+      const targetPath = onboarding?.onboarding_completed ? '/dashboard' : '/onboarding';
+      res.redirect(302, `${env.APP_PUBLIC_URL}${targetPath}`);
+    } catch (err) {
+      if (prefersJson(req)) {
+        throw err;
+      }
+      const code = err instanceof AppError ? err.code.toLowerCase() : 'google_failed';
+      res.redirect(302, `${env.APP_PUBLIC_URL}${fallbackPath}?oauth_error=${encodeURIComponent(code)}`);
+    }
   }
 
   async refresh(req: Request, res: Response): Promise<void> {
