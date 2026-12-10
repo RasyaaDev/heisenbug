@@ -34,7 +34,7 @@ function mapOAuthErrorMessage(code: string | null): string | null {
 export function SignupPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { setAuthenticatedUser } = useAuth();
+  const { setAuthenticatedUser, enterDemoMode } = useAuth();
 
   const [nama, setNama] = useState('');
   const [email, setEmail] = useState('');
@@ -49,6 +49,13 @@ export function SignupPage() {
     setError(null);
     setInfoNotice(null);
     window.location.assign(getGoogleAuthUrl('signup'));
+  }
+
+  function handleEnterDemo() {
+    setError(null);
+    setInfoNotice(null);
+    enterDemoMode();
+    navigate('/dashboard', { replace: true });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -187,6 +194,15 @@ export function SignupPage() {
         <PrimaryButton type="submit" disabled={submitting} className="mt-6">
           {submitting ? 'Membuat akun...' : 'Buat Akun Uwind'}
         </PrimaryButton>
+
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={handleEnterDemo}
+          className="mt-3 inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 text-[14px] font-semibold text-[#234A42] transition-colors hover:bg-[#E1EFE8]"
+        >
+          Coba Akun Demo tanpa daftar
+        </button>
 
         <p className="mt-6 text-center text-[13px] leading-[18px] text-uwind-ink-muted">
           Sudah punya akun?{' '}

@@ -23,6 +23,23 @@ import type {
   ValidationDetails,
   VerifyEmailResponse,
 } from '../types/api';
+import {
+  demoClearAllPlans,
+  demoCreateManualPlan,
+  demoCreateManualTask,
+  demoDeleteTask,
+  demoExportUserData,
+  demoGeneratePlan,
+  demoGetMe,
+  demoGetOnboarding,
+  demoGetPlanByDate,
+  demoGetPlanHistory,
+  demoSaveOnboarding,
+  demoUpdateProfile,
+  demoUpdateTask,
+  disableDemoSession,
+  isDemoModeActive,
+} from './demoStore';
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
@@ -290,6 +307,11 @@ export async function restoreSession(): Promise<RefreshResponse | null> {
 }
 
 export async function logoutUser(): Promise<void> {
+  if (isDemoModeActive()) {
+    disableDemoSession();
+    accessToken = null;
+    return;
+  }
   try {
     await request('/api/v1/auth/logout', {
       method: 'POST',
@@ -301,7 +323,10 @@ export async function logoutUser(): Promise<void> {
   }
 }
 
-export function getMe(): Promise<ApiResult<{ user: PublicUser }>> {
+export async function getMe(): Promise<ApiResult<{ user: PublicUser }>> {
+  if (isDemoModeActive()) {
+    return { data: demoGetMe(), status: 200, latencyMs: 1 };
+  }
   return request<{ user: PublicUser }>('/api/v1/auth/me');
 }
 
@@ -313,53 +338,78 @@ export interface UpdateProfilePayload {
   role?: 'worker' | 'student' | 'hybrid' | null;
 }
 
-export function updateMyProfile(
+export async function updateMyProfile(
   payload: UpdateProfilePayload,
 ): Promise<ApiResult<{ user: PublicUser; message: string }>> {
+  if (isDemoModeActive()) {
+    return { data: demoUpdateProfile(payload), status: 200, latencyMs: 1 };
+  }
   return request<{ user: PublicUser; message: string }>('/api/v1/me', {
     method: 'PATCH',
     body: payload,
   });
 }
 
-export function getOnboarding(): Promise<ApiResult<{ profile: OnboardingProfile }>> {
+export async function getOnboarding(): Promise<ApiResult<{ profile: OnboardingProfile }>> {
+  if (isDemoModeActive()) {
+    return { data: demoGetOnboarding(), status: 200, latencyMs: 1 };
+  }
   return request<{ profile: OnboardingProfile }>('/api/v1/onboarding');
 }
 
-export function saveOnboarding(
+export async function saveOnboarding(
   payload: UpsertOnboardingPayload,
 ): Promise<ApiResult<{ profile: OnboardingProfile }>> {
+  if (isDemoModeActive()) {
+    return { data: demoSaveOnboarding(payload), status: 200, latencyMs: 1 };
+  }
   return request<{ profile: OnboardingProfile }>('/api/v1/onboarding', {
     method: 'PUT',
     body: payload,
   });
 }
 
-export function generatePlan(payload: GeneratePlanPayload): Promise<ApiResult<{ plan: DailyPlan }>> {
+export async function generatePlan(payload: GeneratePlanPayload): Promise<ApiResult<{ plan: DailyPlan }>> {
+  if (isDemoModeActive()) {
+    return { data: demoGeneratePlan(payload), status: 201, latencyMs: 12 };
+  }
   return request<{ plan: DailyPlan }>('/api/v1/plans/generate', {
     method: 'POST',
     body: payload,
   });
 }
 
-export function createManualPlan(
+export async function createManualPlan(
   payload: CreateManualPlanPayload,
 ): Promise<ApiResult<{ plan: DailyPlan }>> {
+  if (isDemoModeActive()) {
+    return { data: demoCreateManualPlan(payload), status: 201, latencyMs: 5 };
+  }
   return request<{ plan: DailyPlan }>('/api/v1/plans/manual', {
     method: 'POST',
     body: payload,
   });
 }
 
-export function getPlanByDate(date: string): Promise<ApiResult<{ plan: DailyPlan }>> {
+export async function getPlanByDate(date: string): Promise<ApiResult<{ plan: DailyPlan }>> {
+  if (isDemoModeActive()) {
+    const found = demoGetPlanByDate(date);
+    if (!found) {
+      throw new ApiClientError(404, 'PLAN_NOT_FOUND', 'Belum ada rencana untuk tanggal tersebut.');
+    }
+    return { data: found, status: 200, latencyMs: 1 };
+  }
   return request<{ plan: DailyPlan }>(`/api/v1/plans/${encodeURIComponent(date)}`);
 }
 
-export function getPlanHistory(params?: {
+export async function getPlanHistory(params?: {
   start?: string;
   end?: string;
   limit?: number;
 }): Promise<ApiResult<{ items: PlanHistoryItem[] }>> {
+  if (isDemoModeActive()) {
+    return { data: demoGetPlanHistory(params), status: 200, latencyMs: 1 };
+  }
   const qs = new URLSearchParams();
   if (params?.start) qs.set('start', params.start);
   if (params?.end) qs.set('end', params.end);
@@ -370,10 +420,17 @@ export function getPlanHistory(params?: {
   );
 }
 
-export function createManualTask(
+export async function createManualTask(
   planId: string,
   payload: CreateManualTaskPayload,
 ): Promise<ApiResult<{ task: PlanTask; capacity: CapacitySummary; warnings: ScheduleWarning[] }>> {
+  if (isDemoModeActive()) {
+    const created = demoCreateManualTask(planId, payload);
+    if (!created) {
+      throw new ApiClientError(404, 'PLAN_NOT_FOUND', 'Plan tidak ditemukan.');
+    }
+    return { data: created, status: 201, latencyMs: 1 };
+  }
   return request<{ task: PlanTask; capacity: CapacitySummary; warnings: ScheduleWarning[] }>(
     `/api/v1/plans/${encodeURIComponent(planId)}/tasks`,
     {
@@ -383,10 +440,17 @@ export function createManualTask(
   );
 }
 
-export function updateTask(
+export async function updateTask(
   taskId: string,
   payload: UpdateTaskPayload,
 ): Promise<ApiResult<{ task: PlanTask; capacity: CapacitySummary; warnings: ScheduleWarning[] }>> {
+  if (isDemoModeActive()) {
+    const updated = demoUpdateTask(taskId, payload);
+    if (!updated) {
+      throw new ApiClientError(404, 'TASK_NOT_FOUND', 'Tugas tidak ditemukan.');
+    }
+    return { data: updated, status: 200, latencyMs: 1 };
+  }
   return request<{ task: PlanTask; capacity: CapacitySummary; warnings: ScheduleWarning[] }>(
     `/api/v1/tasks/${encodeURIComponent(taskId)}`,
     {
@@ -396,9 +460,16 @@ export function updateTask(
   );
 }
 
-export function deleteTask(
+export async function deleteTask(
   taskId: string,
 ): Promise<ApiResult<{ deleted: true; capacity: CapacitySummary }>> {
+  if (isDemoModeActive()) {
+    const deleted = demoDeleteTask(taskId);
+    if (!deleted) {
+      throw new ApiClientError(404, 'TASK_NOT_FOUND', 'Tugas tidak ditemukan.');
+    }
+    return { data: deleted, status: 200, latencyMs: 1 };
+  }
   return request<{ deleted: true; capacity: CapacitySummary }>(
     `/api/v1/tasks/${encodeURIComponent(taskId)}`,
     {
@@ -424,6 +495,13 @@ export interface ChangePasswordResponse {
 export async function changePassword(
   payload: ChangePasswordPayload,
 ): Promise<ApiResult<ChangePasswordResponse>> {
+  if (isDemoModeActive()) {
+    throw new ApiClientError(
+      400,
+      'DEMO_MODE_RESTRICTED',
+      'Akun demo tidak menggunakan kata sandi. Buat akun gratis untuk mengubah sandi.',
+    );
+  }
   const result = await request<ChangePasswordResponse>('/api/v1/auth/change-password', {
     method: 'POST',
     body: payload,
@@ -439,19 +517,34 @@ export interface ExportUserDataResponse {
   plans: Array<DailyPlan & { raw_dump: string }>;
 }
 
-export function exportUserData(): Promise<ApiResult<ExportUserDataResponse>> {
+export async function exportUserData(): Promise<ApiResult<ExportUserDataResponse>> {
+  if (isDemoModeActive()) {
+    return { data: demoExportUserData(), status: 200, latencyMs: 1 };
+  }
   return request<ExportUserDataResponse>('/api/v1/me/export');
 }
 
-export function clearAllPlans(): Promise<
+export async function clearAllPlans(): Promise<
   ApiResult<{ cleared: true; deleted_plans: number; message: string }>
 > {
+  if (isDemoModeActive()) {
+    return { data: demoClearAllPlans(), status: 200, latencyMs: 1 };
+  }
   return request<{ cleared: true; deleted_plans: number; message: string }>('/api/v1/plans', {
     method: 'DELETE',
   });
 }
 
 export async function deleteMyAccount(): Promise<ApiResult<{ deleted: true; message: string }>> {
+  if (isDemoModeActive()) {
+    disableDemoSession();
+    accessToken = null;
+    return {
+      data: { deleted: true, message: 'Keluar dari mode akun demo.' },
+      status: 200,
+      latencyMs: 1,
+    };
+  }
   const result = await request<{ deleted: true; message: string }>('/api/v1/me', {
     method: 'DELETE',
     body: { confirm: true },

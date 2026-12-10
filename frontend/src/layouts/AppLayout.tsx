@@ -15,6 +15,7 @@ import {
 } from '../components/nav';
 import { SettingsModal } from '../components/settings';
 import { useAuth } from '../context/AuthContext';
+import { resetDemoSessionData } from '../lib/demoStore';
 import { formatShortDate, getTodayIsoDate } from '../utils/dashboardUtils';
 import {
   applyAppearancePreferences,
@@ -49,7 +50,7 @@ export function useAppShell(): AppShellContextValue {
 export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, onboardingProfile, logout } = useAuth();
+  const { user, isDemo, onboardingProfile, enterDemoMode, logout } = useAuth();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
   const defaultDateLabel = useMemo(
@@ -214,6 +215,13 @@ export function AppLayout() {
     navigate('/login', { replace: true });
   }
 
+  function handleResetDemo() {
+    resetDemoSessionData();
+    enterDemoMode();
+    setHistoryRevision((prev) => prev + 1);
+    showNotice('Data akun demo dikembalikan ke kondisi awal.');
+  }
+
   return (
     <AppShellContext.Provider value={contextValue}>
       <div className="min-h-dvh w-full bg-white font-manrope text-[#111817]">
@@ -233,8 +241,10 @@ export function AppLayout() {
               showDesktopBar={config.showTopBar}
               dateLabel={config.dateLabel || defaultDateLabel}
               user={user}
+              isDemo={isDemo}
               onboardingProfile={onboardingProfile}
               onOpenSettings={openSettings}
+              onResetDemo={handleResetDemo}
               onSignOut={() => void handleSignOut()}
             />
 

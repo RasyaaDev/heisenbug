@@ -38,7 +38,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { setAuthenticatedUser, refreshOnboarding } = useAuth();
+  const { setAuthenticatedUser, refreshOnboarding, enterDemoMode } = useAuth();
 
   const initialNotice =
     (location.state as LoginLocationState | null)?.notice ??
@@ -54,6 +54,13 @@ export function LoginPage() {
     setError(null);
     setInfoNotice(null);
     window.location.assign(getGoogleAuthUrl('login'));
+  }
+
+  function handleEnterDemo() {
+    setError(null);
+    setInfoNotice(null);
+    enterDemoMode();
+    navigate('/dashboard', { replace: true });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -150,6 +157,15 @@ export function LoginPage() {
         <PrimaryButton type="submit" disabled={submitting} className="mt-7">
           {submitting ? 'Memproses...' : 'Masuk ke Uwind'}
         </PrimaryButton>
+
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={handleEnterDemo}
+          className="mt-3 inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 text-[14px] font-semibold text-[#234A42] transition-colors hover:bg-[#E1EFE8]"
+        >
+          Masuk dengan Akun Demo (Tanpa Login)
+        </button>
 
         <p className="mt-7 text-center text-[13px] leading-[18px] text-uwind-ink-muted">
           Belum punya akun?{' '}

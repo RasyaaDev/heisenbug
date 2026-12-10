@@ -8,8 +8,10 @@ interface AppTopBarProps {
   showDesktopBar: boolean;
   dateLabel: string;
   user: PublicUser;
+  isDemo?: boolean;
   onboardingProfile: OnboardingProfile | null;
   onOpenSettings: (tab?: SettingsTabId) => void;
+  onResetDemo?: () => void;
   onSignOut: () => void;
 }
 
@@ -19,8 +21,10 @@ export function AppTopBar({
   showDesktopBar,
   dateLabel,
   user,
+  isDemo = false,
   onboardingProfile,
   onOpenSettings,
+  onResetDemo,
   onSignOut,
 }: AppTopBarProps) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -55,6 +59,11 @@ export function AppTopBar({
         </Link>
 
         <div className="flex items-center gap-2">
+          {isDemo && (
+            <span className="inline-flex h-9 items-center rounded-full bg-[#FBF2E0] px-2.5 text-[11px] font-bold text-[#6B4812]">
+              Demo
+            </span>
+          )}
           <button
             type="button"
             onClick={() => onOpenSettings('schedule')}
@@ -67,7 +76,7 @@ export function AppTopBar({
             onClick={onSignOut}
             className="inline-flex h-9 items-center rounded-full border border-[#E3ECE9] bg-white px-3 text-[12px] font-semibold text-[#111817]"
           >
-            Keluar
+            {isDemo ? 'Keluar Demo' : 'Keluar'}
           </button>
         </div>
       </div>
@@ -79,6 +88,11 @@ export function AppTopBar({
           </div>
 
           <div className="relative flex items-center gap-3">
+            {isDemo && (
+              <span className="inline-flex h-9 items-center rounded-full border border-[#E7CE97] bg-[#FBF2E0] px-3 text-[12px] font-bold text-[#6B4812]">
+                Mode Akun Demo
+              </span>
+            )}
             <button
               type="button"
               onClick={() => onOpenSettings('schedule')}
@@ -196,6 +210,18 @@ export function AppTopBar({
                 >
                   Halaman Utama Publik
                 </Link>
+                {isDemo && onResetDemo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      onResetDemo();
+                    }}
+                    className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#356059] hover:bg-[#EFF5F1]"
+                  >
+                    Reset Data Demo
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -204,7 +230,7 @@ export function AppTopBar({
                   }}
                   className="mt-1 flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-semibold text-[#7D3022] hover:bg-[#FBECE8]"
                 >
-                  Keluar
+                  {isDemo ? 'Keluar Mode Demo' : 'Keluar'}
                 </button>
               </div>
             )}

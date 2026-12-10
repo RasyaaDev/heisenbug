@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   AppRailIcon,
@@ -70,11 +70,18 @@ const NAV_LINKS = [
 ];
 
 export function HeroSection() {
-  const { user, onboardingCompleted, logout } = useAuth();
+  const navigate = useNavigate();
+  const { user, onboardingCompleted, enterDemoMode, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [doneIds, setDoneIds] = useState<Record<string, boolean>>({ t1: true });
   const primaryCtaTo = user ? (onboardingCompleted ? '/dashboard' : '/onboarding') : '/signup';
   const authCtaLabel = onboardingCompleted ? 'Buka Dashboard' : 'Atur Ritme';
+
+  function handleEnterDemo() {
+    setMenuOpen(false);
+    enterDemoMode();
+    navigate('/dashboard');
+  }
 
   function toggleTask(id: string) {
     setDoneIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -133,6 +140,13 @@ export function HeroSection() {
                 </>
               ) : (
                 <>
+                  <button
+                    type="button"
+                    onClick={handleEnterDemo}
+                    className="inline-flex h-11 items-center justify-center rounded-[12px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 text-[14px] font-semibold leading-[19px] text-[#234A42] transition-colors hover:bg-[#E1EFE8]"
+                  >
+                    Coba Demo
+                  </button>
                   <Link
                     to="/login"
                     className="inline-flex h-11 w-[88px] items-center justify-center rounded-[12px] bg-[#F2F7F5] text-[14px] font-semibold leading-[19px] text-[#111817] transition-colors hover:bg-[#E4F0EC]"
@@ -197,6 +211,15 @@ export function HeroSection() {
               >
                 {user ? authCtaLabel : 'Mulai Curhat Gratis'}
               </Link>
+              {!user && (
+                <button
+                  type="button"
+                  onClick={handleEnterDemo}
+                  className="inline-flex h-11 items-center justify-center rounded-[12px] border border-[#CBE0D8] bg-[#EFF5F1] text-[14px] font-semibold text-[#234A42]"
+                >
+                  Coba Akun Demo
+                </button>
+              )}
             </div>
           )}
         </header>
@@ -294,6 +317,15 @@ export function HeroSection() {
             >
               Mulai Curhat Gratis
             </Link>
+            {!user && (
+              <button
+                type="button"
+                onClick={handleEnterDemo}
+                className="inline-flex h-[46px] w-full items-center justify-center rounded-[13px] border border-[#CBE0D8] bg-[#EFF5F1] px-6 text-[14px] font-bold leading-[19px] text-[#234A42] transition-colors hover:bg-[#E1EFE8] sm:h-[52px] sm:w-auto sm:rounded-[14px] sm:text-[15px]"
+              >
+                Coba Akun Demo
+              </button>
+            )}
             <a
               href="#cara-kerja"
               className="inline-flex h-[46px] w-full items-center justify-center rounded-[13px] border border-[#356059] bg-white px-6 text-[14px] font-semibold leading-[19px] text-[#111817] transition-colors hover:bg-[#F7FAF9] sm:h-[52px] sm:w-[180px] sm:rounded-[14px] sm:text-[15px]"

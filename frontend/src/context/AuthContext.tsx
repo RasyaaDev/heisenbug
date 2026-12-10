@@ -6,6 +6,11 @@ import {
   logoutUser,
   restoreSession,
 } from '../lib/api';
+import {
+  disableDemoSession,
+  enableDemoSession,
+  isDemoModeActive,
+} from '../lib/demoStore';
 import type { OnboardingProfile, PublicUser } from '../types/api';
 
 type BackendStatus = 'checking' | 'connected' | 'offline';
@@ -15,6 +20,7 @@ interface AuthContextValue {
   dbState: string | null;
   initializingSession: boolean;
   user: PublicUser | null;
+  isDemo: boolean;
   onboardingProfile: OnboardingProfile | null;
   onboardingCompleted: boolean;
   loggingOut: boolean;
@@ -22,6 +28,7 @@ interface AuthContextValue {
   refreshOnboarding: () => Promise<OnboardingProfile | null>;
   setOnboardingProfile: (profile: OnboardingProfile | null) => void;
   setAuthenticatedUser: (user: PublicUser) => void;
+  enterDemoMode: () => { user: PublicUser; onboarding: OnboardingProfile };
   logout: () => Promise<void>;
 }
 
@@ -32,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [dbState, setDbState] = useState<string | null>(null);
   const [initializingSession, setInitializingSession] = useState(true);
   const [user, setUser] = useState<PublicUser | null>(null);
+  const [isDemo, setIsDemo] = useState<boolean>(() => isDemoModeActive());
   const [onboardingProfile, setOnboardingProfileState] = useState<OnboardingProfile | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -61,6 +69,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     async function bootstrap() {
+      if (isDemoModeActive()) {
+        const demo = enableDemoSession();
+        if (active) {
+          setUser(demo.user);
+          setOnboardingProfileState(demo.onboarding);
+          setIsDemo(true);
+          setBackendStatus('connected');
+          setInitializingSession(false);
+        }
+        return;
+      }
+
       await refreshHealth();
       const restored = await restoreSession();
       if (!active) return;
@@ -90,6 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshHealth]);
 
   const setAuthenticatedUser = useCallback((authenticatedUser: PublicUser) => {
+    disableDemoSession();
+    setIsDemo(false);
     setUser(authenticatedUser);
   }, []);
 
@@ -97,12 +119,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOnboardingProfileState(profile);
   }, []);
 
+  const enterDemoMode = useCallback(() => {
+    clearAccessToken();
+    const demo = enableDemoSession();
+    setUser(demo.user);
+    setOnboardingProfileState(demo.onboarding);
+    setIsDemo(true);
+    return demo;
+  }, []);
+
   const logout = useCallback(async () => {
     setLoggingOut(true);
     try {
       await logoutUser();
     } finally {
+      disableDemoSession();
       clearAccessToken();
+      setIsDemo(false);
       setUser(null);
       setOnboardingProfileState(null);
       setLoggingOut(false);
@@ -116,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         dbState,
         initializingSession,
         user,
+        isDemo,
         onboardingProfile,
         onboardingCompleted: Boolean(onboardingProfile?.onboarding_completed),
         loggingOut,
@@ -123,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshOnboarding,
         setOnboardingProfile,
         setAuthenticatedUser,
+        enterDemoMode,
         logout,
       }}
     >
