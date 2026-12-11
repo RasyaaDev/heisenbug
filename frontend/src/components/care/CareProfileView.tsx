@@ -48,7 +48,7 @@ export function CareProfileView({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <CareStepHeader
         backLabel="Kembali ke Daftar Psikolog"
         badgeText="CONTOH PROFIL MITRA"

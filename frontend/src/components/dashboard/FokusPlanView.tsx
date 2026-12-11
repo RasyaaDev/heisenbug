@@ -80,7 +80,7 @@ export function FokusPlanView({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5 py-2 lg:py-5">
+    <div className="flex w-full flex-col gap-5 py-2 lg:py-4">
       <section className="relative overflow-hidden rounded-[24px] border border-[#CBE2D9] bg-[linear-gradient(118deg,#DCF0E7_0%,#EBF6F1_56%,#F6F8EC_100%)] px-6 py-6 sm:px-8 sm:py-7">
         <div
           aria-hidden="true"

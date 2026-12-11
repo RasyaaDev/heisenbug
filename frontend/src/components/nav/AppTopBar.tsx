@@ -50,7 +50,7 @@ export function AppTopBar({
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between lg:hidden">
+      <div className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between border-b border-[#EAF1EE] bg-white/95 px-4 pb-3 pt-4 backdrop-blur-md lg:hidden">
         <Link to="/" className="inline-flex items-center gap-2">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#3F615C]">
             <img src={uwindMark} alt="Uwind" className="h-[22px] w-[22px] object-contain" />
@@ -82,7 +82,10 @@ export function AppTopBar({
       </div>
 
       {showDesktopBar && (
-        <header ref={menuRef} className="mb-4 hidden h-[52px] items-center justify-between lg:flex">
+        <header
+          ref={menuRef}
+          className="sticky top-0 z-30 mb-3 hidden w-full items-center justify-between bg-white/95 pb-3 pt-5 backdrop-blur-md lg:flex"
+        >
           <div className="inline-flex h-11 items-center pl-1 text-[13px] font-medium text-[#566562]">
             {dateLabel}
           </div>
@@ -160,7 +163,7 @@ export function AppTopBar({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-14 top-14 z-30 w-[280px] rounded-[16px] border border-[#DCE8E6] bg-white p-4 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
+              <div className="absolute right-14 top-14 z-40 w-[280px] rounded-[16px] border border-[#DCE8E6] bg-white p-4 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
                 <p className="text-[12px] font-bold text-[#111817]">Pengingat Pelan</p>
                 <p className="mt-1 text-[12.5px] leading-[18px] text-[#566562]">
                   {onboardingProfile?.nudges_enabled
@@ -181,7 +184,7 @@ export function AppTopBar({
             )}
 
             {profileMenuOpen && (
-              <div className="absolute right-0 top-14 z-30 w-[220px] rounded-[16px] border border-[#DCE8E6] bg-white p-2 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
+              <div className="absolute right-0 top-14 z-40 w-[220px] rounded-[16px] border border-[#DCE8E6] bg-white p-2 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
                 <div className="border-b border-[#EAF0EE] px-3 py-2">
                   <p className="truncate text-[13px] font-bold text-[#111817]">{user.nama}</p>
                   <p className="truncate text-[11.5px] text-[#566562]">@{user.usn}</p>

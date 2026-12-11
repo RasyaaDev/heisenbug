@@ -172,7 +172,7 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1220px] flex-col pb-8">
+    <div className="flex w-full flex-col pb-8">
       <section className="relative overflow-visible">
         <div className="relative h-[142px] overflow-hidden rounded-[22px] bg-[linear-gradient(112deg,#E2F1EA_0%,#EDF7F2_52%,#F3F8EE_100%)] sm:h-[158px]">
           <div

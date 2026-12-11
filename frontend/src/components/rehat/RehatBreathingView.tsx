@@ -89,7 +89,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1220px] flex-col">
+    <div className="flex w-full flex-col">
       <div className="mb-3 flex items-center justify-end gap-1.5 text-[11.5px] font-medium text-[#566562]">
         <button type="button" onClick={onBack} className="hover:text-[#2F5952] hover:underline">
           Ruang Rehat / Beranda

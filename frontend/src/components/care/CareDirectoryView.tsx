@@ -60,38 +60,38 @@ export function CareDirectoryView({
   }, [activeCategory, formatFilter, query]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col">
+    <div className="flex w-full flex-col">
       <section
-        className="relative overflow-hidden rounded-[24px] border border-[#D8E7E1] px-6 pb-14 pt-7 sm:px-9 sm:pb-16 sm:pt-8"
+        className="relative overflow-hidden rounded-[22px] border border-[#D8E7E1] px-6 pb-10 pt-5 sm:px-7 sm:pb-11 sm:pt-5"
         style={{
           background: 'linear-gradient(120deg, #E8F4EE 0%, #EDF6F2 55%, #D5EAE2 100%)',
         }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-12 h-[220px] w-[300px] rounded-full bg-[#B9DCD2] opacity-45 blur-[60px]"
+          className="pointer-events-none absolute -right-10 -top-12 h-[190px] w-[260px] rounded-full bg-[#B9DCD2] opacity-45 blur-[55px]"
         />
 
-        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <div className="relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111817] sm:text-[32px]">
+            <h1 className="text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111817] sm:text-[26px]">
               Hai {firstName}, yuk cari <span className="text-[#2F5952]">teman ngobrol.</span>
             </h1>
-            <p className="mt-2 text-[14px] text-[#4E605C]">
+            <p className="mt-1.5 text-[13.5px] text-[#4E605C]">
               Pilih spesialisasi yang pas sama ceritamu. Jurnal curhat tetap aman.
             </p>
           </div>
 
-          <div className="flex items-start gap-4">
+          <div className="flex items-center gap-4">
             <img
               src={pikoCareHero}
               alt="Piko menemani di Kanal Psikolog"
-              className="hidden h-[118px] w-auto object-contain sm:block"
+              className="hidden h-[84px] w-auto object-contain sm:block"
             />
             <button
               type="button"
               onClick={onOpenSessions}
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[11px] border border-[#D4E4DE] bg-white px-4 text-[13px] font-bold text-[#111817] shadow-xs transition-colors hover:bg-[#F7FAF9]"
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] border border-[#D4E4DE] bg-white px-4 text-[12.5px] font-bold text-[#111817] shadow-xs transition-colors hover:bg-[#F7FAF9]"
             >
               Sesi Saya ({activeSessionCount})
             </button>
@@ -99,7 +99,7 @@ export function CareDirectoryView({
         </div>
       </section>
 
-      <div className="relative z-20 mx-auto -mt-7 flex w-full max-w-[900px] flex-wrap items-center gap-2 rounded-[18px] border border-[#DCE8E4] bg-white p-2 shadow-sm sm:flex-nowrap sm:rounded-full sm:px-3">
+      <div className="relative z-20 mx-auto -mt-6 flex w-full max-w-[920px] flex-wrap items-center gap-2 rounded-[18px] border border-[#DCE8E4] bg-white p-1.5 shadow-sm sm:flex-nowrap sm:rounded-full sm:px-3">
         <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2">
           <svg
             width="17"
@@ -153,7 +153,7 @@ export function CareDirectoryView({
         </button>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
         {CATEGORY_TABS.map((tab) => {
           const active = activeCategory === tab.id;
           return (
@@ -197,40 +197,40 @@ export function CareDirectoryView({
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {visiblePsychologists.map((psy) => {
             const nextDateIso = shiftIsoDate(todayIso, psy.defaultSlotOffsetDays);
             return (
               <article
                 key={psy.id}
-                className="flex flex-col justify-between rounded-[22px] border border-[#E3ECEA] bg-white p-5 transition-shadow hover:shadow-sm"
+                className="flex flex-col justify-between rounded-[20px] border border-[#E3ECEA] bg-white p-4 transition-shadow hover:shadow-sm"
               >
                 <div>
-                  <div className="flex items-start gap-4">
+                  <div className="flex items-start gap-3.5">
                     <div
                       style={{ backgroundColor: psy.avatarBg }}
-                      className="flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-[18px]"
+                      className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[15px]"
                     >
-                      <img src={psy.avatar} alt={psy.name} className="h-14 w-14 object-contain" />
+                      <img src={psy.avatar} alt={psy.name} className="h-12 w-12 object-contain" />
                     </div>
                     <div className="min-w-0">
                       <span
                         style={{ backgroundColor: psy.tagBg, color: psy.tagInk }}
-                        className="inline-flex h-6 items-center rounded-full px-3 text-[11px] font-bold"
+                        className="inline-flex h-5 items-center rounded-full px-2.5 text-[10.5px] font-bold"
                       >
                         {psy.categoryTag}
                       </span>
-                      <h2 className="mt-1.5 text-[16px] font-bold leading-[22px] text-[#111817]">
+                      <h2 className="mt-1 text-[15px] font-bold leading-[20px] text-[#111817]">
                         {psy.name}
                       </h2>
-                      <p className="mt-0.5 text-[12px] text-[#5E6E6B]">{psy.metaLine}</p>
+                      <p className="mt-0.5 text-[11.5px] text-[#5E6E6B]">{psy.metaLine}</p>
                     </div>
                   </div>
 
-                  <p className="mt-4 text-[13.5px] leading-[21px] text-[#354643]">{psy.summary}</p>
+                  <p className="mt-3 text-[13px] leading-[19.5px] text-[#354643]">{psy.summary}</p>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF3F1] pt-4">
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EDF3F1] pt-3">
                   <div>
                     <p className="text-[11px] text-[#6A7B77]">Slot terdekat</p>
                     <p className="font-uwind-mono text-[12.5px] font-bold text-[#111817]">

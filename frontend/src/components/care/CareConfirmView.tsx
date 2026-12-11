@@ -40,7 +40,7 @@ export function CareConfirmView({
   const tzLabel = getTimezoneShortLabel(timezone);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <CareStepHeader backLabel="Ubah Jadwal & Format" activeStep={3} onBack={onBackToSchedule} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">

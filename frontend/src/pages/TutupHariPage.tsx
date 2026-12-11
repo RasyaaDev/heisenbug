@@ -152,7 +152,7 @@ export function TutupHariPage() {
   if (!editing && savedRecord) {
     const moodLabel = getTutupHariMoodLabel(savedRecord.mood);
     return (
-      <div className="mx-auto flex w-full max-w-[1120px] flex-col">
+      <div className="flex w-full flex-col">
         <div>
           <h1 className="text-[24px] font-bold leading-[30px] tracking-[-0.015em] text-[#111817]">
             Tutup Hari
@@ -213,7 +213,7 @@ export function TutupHariPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1160px] flex-col">
+    <div className="flex w-full flex-col">
       <div>
         <h1 className="text-[24px] font-bold leading-[30px] tracking-[-0.015em] text-[#111817]">
           Ritual Tutup Hari

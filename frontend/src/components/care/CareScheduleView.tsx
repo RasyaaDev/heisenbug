@@ -47,7 +47,7 @@ export function CareScheduleView({
   const soreSlots = (activeDateOption?.slots ?? []).filter((s) => s.group === 'sore_malam');
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <CareStepHeader backLabel="Kembali ke Profil Psikolog" activeStep={2} onBack={onBack} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">

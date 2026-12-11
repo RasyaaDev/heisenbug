@@ -229,7 +229,7 @@ export function AppLayout() {
   return (
     <AppShellContext.Provider value={contextValue}>
       <div className="min-h-dvh w-full bg-white font-manrope text-[#111817]">
-        <div className="mx-auto flex min-h-dvh max-w-[1440px]">
+        <div className="flex min-h-dvh w-full">
           <AppLeftRail
             activeNav={config.activeNav}
             settingsOpen={settingsOpen}
@@ -240,7 +240,11 @@ export function AppLayout() {
             onSignOut={() => void handleSignOut()}
           />
 
-          <div className="flex min-w-0 flex-1 flex-col px-4 pb-24 pt-4 lg:pb-8 lg:pl-0 lg:pr-6 lg:pt-5">
+          <div
+            className={`flex min-w-0 flex-1 flex-col px-4 pb-24 lg:pb-6 lg:pl-5 lg:pr-8 ${
+              config.showTopBar ? 'pt-0 lg:pt-0' : 'pt-0 lg:pt-4'
+            }`}
+          >
             <AppTopBar
               showDesktopBar={config.showTopBar}
               dateLabel={config.dateLabel || defaultDateLabel}

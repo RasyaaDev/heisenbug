@@ -102,44 +102,44 @@ export function InsightWeeklyView({
       : '/insight/mascots/mood-lega.png';
 
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-col gap-4">
       <section
-        className="relative overflow-hidden rounded-[24px] border border-[#D8E7E1] px-6 py-6 sm:px-8 sm:py-7"
+        className="relative overflow-hidden rounded-[20px] border border-[#D8E7E1] px-5 py-3.5 sm:px-6 sm:py-4"
         style={{
           background: 'linear-gradient(125deg, #ECF5F0 0%, #E7F2ED 54%, #CFE6DE 100%)',
         }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-14 h-[220px] w-[300px] rounded-full bg-[#B9DCD2] opacity-45 blur-[60px]"
+          className="pointer-events-none absolute -right-10 -top-14 h-[180px] w-[260px] rounded-full bg-[#B9DCD2] opacity-45 blur-[55px]"
         />
 
-        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div className="flex flex-col gap-4">
-            <h1 className="flex flex-wrap items-center gap-2.5 text-[24px] font-bold leading-[1.22] tracking-[-0.02em] text-[#111817] sm:text-[29px]">
+        <div className="relative z-10 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-2.5">
+            <h1 className="flex flex-wrap items-center gap-2 text-[19px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111817] sm:text-[22px]">
               <span>Cerita minggu ini,</span>
-              <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#356059]/30 bg-white px-3 text-[13px] font-bold text-[#234A42] shadow-xs">
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#356059]/30 bg-white px-2.5 text-[12px] font-bold text-[#234A42] shadow-xs">
                 <img
                   src="/insight/mascots/mood-lega.png"
                   alt=""
-                  className="h-5 w-5 object-contain"
+                  className="h-4 w-4 object-contain"
                 />
                 <span>7 Hari</span>
               </span>
               <span>rasa &amp; ritmemu.</span>
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex h-10 items-center gap-1.5 rounded-[12px] border border-[#D8E7E1] bg-white px-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex h-9 items-center gap-1 rounded-[10px] border border-[#D8E7E1] bg-white px-1.5">
                 <button
                   type="button"
                   aria-label="Minggu sebelumnya"
                   onClick={onPrevWeek}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-[14px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1]"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1]"
                 >
                   &lt;
                 </button>
-                <span className="px-2 font-uwind-mono text-[12px] font-semibold text-[#111817]">
+                <span className="px-2 font-uwind-mono text-[11.5px] font-semibold text-[#111817]">
                   {summary.week.rangeLabel}
                 </span>
                 <button
@@ -147,7 +147,7 @@ export function InsightWeeklyView({
                   aria-label="Minggu berikutnya"
                   disabled={!canGoNextWeek}
                   onClick={onNextWeek}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-[14px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   &gt;
                 </button>
@@ -156,13 +156,13 @@ export function InsightWeeklyView({
               <div
                 role="tablist"
                 aria-label="Tampilan Insight"
-                className="inline-flex h-10 items-center rounded-[12px] bg-[#D5E6DF] p-1"
+                className="inline-flex h-9 items-center rounded-[10px] bg-[#D5E6DF] p-1"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected="true"
-                  className="inline-flex h-8 items-center rounded-[9px] bg-white px-3.5 text-[12.5px] font-semibold text-[#111817] shadow-xs"
+                  className="inline-flex h-7 items-center rounded-[8px] bg-white px-3 text-[12px] font-semibold text-[#111817] shadow-xs"
                 >
                   Ringkasan Minggu
                 </button>
@@ -171,7 +171,7 @@ export function InsightWeeklyView({
                   role="tab"
                   aria-selected="false"
                   onClick={onSwitchToHistory}
-                  className="inline-flex h-8 items-center rounded-[9px] px-3.5 text-[12.5px] font-semibold text-[#3B554F] transition-colors hover:text-[#111817]"
+                  className="inline-flex h-7 items-center rounded-[8px] px-3 text-[12px] font-semibold text-[#3B554F] transition-colors hover:text-[#111817]"
                 >
                   Riwayat Curhat
                 </button>
@@ -179,18 +179,18 @@ export function InsightWeeklyView({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-5 lg:justify-end">
+          <div className="flex items-center justify-between gap-4 lg:justify-end">
             <img
               src="/insight/mascots/piko-hero.png"
               alt="Piko membawa papan catatan mingguan"
-              className="h-[104px] w-auto shrink-0 object-contain drop-shadow-sm sm:h-[124px]"
+              className="h-[68px] w-auto shrink-0 object-contain drop-shadow-sm sm:h-[78px]"
             />
             <button
               type="button"
               onClick={onExportSummary}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[12px] border border-[#D4E4DE] bg-white px-4 text-[13px] font-semibold text-[#111817] shadow-xs transition-colors hover:bg-[#F7FAF9]"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-[#D4E4DE] bg-white px-3.5 text-[12.5px] font-semibold text-[#111817] shadow-xs transition-colors hover:bg-[#F7FAF9]"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
                   d="M6 9V4h12v5M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M6 14h12v6H6v-6Z"
                   stroke="currentColor"
@@ -205,7 +205,7 @@ export function InsightWeeklyView({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:min-h-[calc(100dvh-164px)] lg:grid-cols-2">
         <section className="flex flex-col justify-between rounded-[22px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
           <div>
             <h2 className="text-[18px] font-bold leading-[24px] tracking-[-0.01em] text-[#111817]">
@@ -215,20 +215,20 @@ export function InsightWeeklyView({
               Dihitung dari catatan curhat &amp; progres plan harianmu (Sen - Min).
             </p>
 
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-[18px] border border-[#DCEAE4] bg-[#F2F8F5] px-4 py-3.5">
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-[16px] border border-[#DCEAE4] bg-[#F2F8F5] px-4 py-3.5">
               <div className="flex min-w-0 items-center gap-3.5">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-[#E2EEE9] bg-white">
+                <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-[13px] border border-[#E2EEE9] bg-white">
                   <img
                     src={dominantMascot}
                     alt={summary.dominantMood?.label ?? 'Piko'}
-                    className="h-11 w-11 object-contain"
+                    className="h-10 w-10 object-contain"
                   />
                 </div>
                 <div className="min-w-0">
                   <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#356059]">
                     PALING SERING MUNCUL
                   </p>
-                  <p className="mt-0.5 truncate text-[16px] font-bold text-[#111817]">
+                  <p className="mt-0.5 truncate text-[15.5px] font-bold text-[#111817]">
                     {summary.dominantMood && summary.dominantCount > 0
                       ? `${summary.dominantMood.label} · ${summary.dominantCount} dari ${summary.loggedDaysCount} hari`
                       : loading
@@ -246,7 +246,7 @@ export function InsightWeeklyView({
               </span>
             </div>
 
-            <div className="mt-4 flex flex-col gap-2">
+            <div className="mt-4 flex flex-col gap-2.5">
               {WEEKLY_MOOD_LIST.map((meta) => {
                 const count = summary.moodCounts[meta.id];
                 const pct =
@@ -256,7 +256,7 @@ export function InsightWeeklyView({
                 return (
                   <div
                     key={meta.id}
-                    className="flex items-center gap-3 rounded-[12px] bg-[#F8FBFA] px-3 py-2"
+                    className="flex items-center gap-3 rounded-[12px] bg-[#F8FBFA] px-3 py-2.5"
                   >
                     <img
                       src={meta.mascot}
@@ -301,11 +301,11 @@ export function InsightWeeklyView({
             </div>
           </div>
 
-          <div className="mt-4 rounded-[16px] border border-[#E5EEEC] bg-[#FBFDFC] px-4 py-3.5">
+          <div className="mt-5 rounded-[16px] border border-[#E5EEEC] bg-[#FBFDFC] px-4 py-3.5">
             <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#566562]">
               JEJAK PERASAAN HARIAN (SEN - MIN)
             </p>
-            <div className="mt-2.5 grid grid-cols-7 gap-1.5">
+            <div className="mt-2.5 grid grid-cols-7 gap-2">
               {summary.days.map((day) => {
                 const moodMeta = day.mood ? getMoodMeta(day.mood) : null;
                 const isFocused = focusedDay?.isoDate === day.isoDate;
@@ -356,7 +356,7 @@ export function InsightWeeklyView({
         </section>
 
         <section className="flex flex-col justify-between rounded-[22px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-          <div>
+          <div className="flex flex-1 flex-col">
             <h2 className="text-[18px] font-bold leading-[24px] tracking-[-0.01em] text-[#111817]">
               Hari apa beban mental terasa paling berat?
             </h2>
@@ -364,7 +364,7 @@ export function InsightWeeklyView({
               Skala 1 (Santai) sampai 5 (Berat) dari tugas &amp; curhat harian.
             </p>
 
-            <div className="relative mt-4 rounded-[18px] border border-[#E6EFEC] bg-[#FCFDFD] p-4">
+            <div className="relative mt-4 flex flex-1 flex-col justify-between rounded-[18px] border border-[#E6EFEC] bg-[#FCFDFD] p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -445,7 +445,7 @@ export function InsightWeeklyView({
               <div className="mt-2 w-full">
                 <svg
                   viewBox="0 0 460 176"
-                  className="h-[195px] w-full overflow-visible"
+                  className="h-[224px] w-full overflow-visible"
                   role="img"
                   aria-label="Grafik beban mental mingguan"
                 >
@@ -607,7 +607,7 @@ export function InsightWeeklyView({
         </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="flex flex-col justify-between rounded-[20px] border border-[#D4E6DF] bg-[#ECF5F0] p-5">
           <div>
             <div className="flex items-start gap-3">

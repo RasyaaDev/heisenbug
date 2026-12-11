@@ -24,7 +24,7 @@ export function AppLeftRail({
   onSignOut,
 }: AppLeftRailProps) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[100px] shrink-0 flex-col items-center justify-between py-5 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-[96px] shrink-0 flex-col items-center justify-between py-5 pl-5 pr-2 lg:flex">
       <div className="flex flex-col items-center gap-5">
         <Link
           to="/"

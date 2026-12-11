@@ -58,7 +58,7 @@ export function CareSessionsView({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#DCEAE4] bg-[#EBF5F0] px-6 py-5">
         <div>
           <button

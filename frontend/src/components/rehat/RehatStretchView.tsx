@@ -150,7 +150,7 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1220px] flex-col">
+    <div className="flex w-full flex-col">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="text-[24px] font-bold leading-[32px] tracking-[-0.02em] text-[#111817] sm:text-[26px]">

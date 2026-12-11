@@ -5,7 +5,6 @@ import {
   computeDraftMentalSummary,
   estimateFinishTimeLabel,
   getMentalLoadBadgeStyle,
-  getNextStretchTimeLabel,
   getTodayIsoDate,
   normalizeClarifyingPrompts,
   type ClarificationAnswerEntry,
@@ -109,16 +108,12 @@ export function HomeCurhatView({
   clarificationPlan,
   clarificationTurns,
   submittingClarification,
-  onboardingProfile,
-  hydrationCount,
-  onHydrationChange,
   submittingManual,
   errorMessage,
   onSubmitCurhat,
   onReplyClarification,
   onResetClarification,
   onSubmitManualPlan,
-  onOpenFokus,
   onNotifyNotice,
 }: HomeCurhatViewProps) {
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -149,39 +144,6 @@ export function HomeCurhatView({
   const totalActiveTasks = activePlan
     ? activePlan.main_tasks.length + activePlan.side_tasks.length
     : 0;
-
-  const agendaRows: Array<{ time: string; label: string; tone: 'sky' | 'amber' }> = [];
-  if (onboardingProfile?.breaks && onboardingProfile.breaks.length > 0) {
-    for (const br of onboardingProfile.breaks.slice(0, 2)) {
-      agendaRows.push({ time: br.start, label: br.label || 'Istirahat', tone: 'sky' });
-    }
-  } else {
-    agendaRows.push({ time: '12:00', label: 'Istirahat Siang', tone: 'sky' });
-  }
-  if (activePlan) {
-    const timedTask = [...activePlan.main_tasks, ...activePlan.side_tasks].find(
-      (t) => t.scheduled_start || t.time_hint.fixed_start || t.time_hint.deadline,
-    );
-    if (timedTask && agendaRows.length < 2) {
-      agendaRows.push({
-        time: timedTask.scheduled_start || timedTask.time_hint.fixed_start || timedTask.time_hint.deadline || '14:00',
-        label: timedTask.title,
-        tone: 'amber',
-      });
-    }
-  }
-  if (agendaRows.length < 2) {
-    agendaRows.push({
-      time: onboardingProfile?.work_end ?? '17:00',
-      label: 'Tutup Hari & Jeda Sore',
-      tone: 'amber',
-    });
-  }
-
-  const nextStretchLabel = getNextStretchTimeLabel(
-    onboardingProfile?.stretch_interval_minutes ?? 60,
-    timezone,
-  );
 
   function handleVoiceToggle() {
     if (recording) {
@@ -274,19 +236,19 @@ export function HomeCurhatView({
   const showingClarification = mode === 'curhat' && clarificationPlan !== null;
 
   return (
-    <div className="flex w-full flex-col">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
+    <div className="flex w-full flex-1 flex-col">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3.5">
           <img
             src={pikoGreeting}
             alt="Piko menyapa"
-            className="h-14 w-14 shrink-0 object-contain"
+            className="h-12 w-12 shrink-0 object-contain"
           />
           <div>
-            <h1 className="text-[24px] font-bold leading-[32px] tracking-[-0.02em] text-[#111817] sm:text-[28px] sm:leading-[38px]">
+            <h1 className="text-[22px] font-bold leading-[30px] tracking-[-0.02em] text-[#111817] sm:text-[26px] sm:leading-[34px]">
               {greeting}, {firstName}
             </h1>
-            <p className="mt-0.5 text-[14px] leading-[22px] text-[#566562]">
+            <p className="mt-0.5 text-[13.5px] leading-[20px] text-[#566562]">
               {mode === 'curhat'
                 ? 'Cerita apa adanya ke Piko, atau langsung susun tugasmu sendiri untuk hari ini.'
                 : 'Sudah tahu mau ngerjain apa? Tulis tugas dan durasinya langsung, siap mulai berurutan di Fokus.'}
@@ -313,9 +275,9 @@ export function HomeCurhatView({
         </div>
       </div>
 
-      <div className="my-5 h-px w-full bg-[#EAF0EE]" />
+      <div className="my-4 h-px w-full bg-[#EAF0EE]" />
 
-      <section className="relative overflow-hidden rounded-[24px] bg-[#EFF5F1] p-5 sm:p-8 lg:px-10 lg:py-8">
+      <section className="relative flex flex-1 flex-col overflow-hidden rounded-[24px] bg-[#EFF5F1] p-5 sm:p-7 lg:px-9 lg:py-7">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-12 -top-20 h-[280px] w-[380px] rounded-full bg-[#C7E2DD] opacity-55 blur-[70px]"
@@ -325,9 +287,9 @@ export function HomeCurhatView({
           className="pointer-events-none absolute -left-20 top-36 h-[260px] w-[320px] rounded-full bg-[#E0EFEA] opacity-65 blur-[70px]"
         />
 
-        <div className="relative z-10 grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_1px_340px] lg:gap-8">
-          <div className="flex min-w-0 flex-col justify-between">
-            <div>
+        <div className="relative z-10 grid flex-1 grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_1px_340px] lg:gap-8">
+          <div className="flex min-w-0 flex-1 flex-col justify-between">
+            <div className="flex flex-1 flex-col">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div>
                   <h2 className="text-[20px] font-bold leading-[28px] tracking-[-0.015em] text-[#111817] sm:text-[22px] sm:leading-[30px]">
@@ -393,15 +355,15 @@ export function HomeCurhatView({
                     }}
                   />
                 ) : (
-                  <div className="mt-6">
+                  <div className="mt-5 flex flex-1 flex-col">
                     <textarea
                       ref={curhatRef}
                       value={curhatText}
                       onChange={(e) => onCurhatChange(e.target.value)}
                       maxLength={4000}
-                      rows={7}
+                      rows={8}
                       placeholder="Ceritain apa saja yang lagi memenuhi kepalamu hari ini, bebas pakai bahasa santai..."
-                      className="min-h-[196px] w-full resize-none bg-transparent text-[16px] leading-[27px] text-[#111817] placeholder:text-[#697B77] focus:outline-none sm:text-[17px] sm:leading-[29px]"
+                      className="min-h-[240px] w-full flex-1 resize-none bg-transparent text-[16px] leading-[27px] text-[#111817] placeholder:text-[#697B77] focus:outline-none sm:text-[17px] sm:leading-[29px]"
                     />
                   </div>
                 )
@@ -760,133 +722,6 @@ export function HomeCurhatView({
               </p>
             </div>
           )}
-        </div>
-      </section>
-
-      <section className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1px_1fr_1px_1fr] lg:gap-7">
-        <div className="flex flex-col justify-between py-1">
-          <div>
-            <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#356059]">
-              MENU FOKUS
-            </p>
-            <h3 className="mt-2 text-[18px] font-bold leading-[24px] text-[#111817]">
-              {mode === 'manual' && manualDrafts.length > 0
-                ? `${manualDrafts.length} tugas siap dijalankan`
-                : totalActiveTasks > 0
-                  ? `${totalActiveTasks} tugas aktif hari ini`
-                  : 'Belum ada plan aktif'}
-            </h3>
-            <p className="mt-2 text-[14px] leading-[22px] text-[#566562]">
-              {mode === 'manual' && manualDrafts.length > 0
-                ? 'Tekan Simpan & Mulai di atas untuk langsung masuk ke antrean Fokus berurutan.'
-                : totalActiveTasks > 0
-                  ? 'Buka Menu Fokus untuk melihat 3 Tugas Utama dan mulai jalankan satu per satu.'
-                  : 'Kirim curhat atau buat tugas langsung di atas untuk menyusun 3 Tugas Utama hari ini.'}
-            </p>
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onOpenFokus}
-              className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#F2F7F5] px-4 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#E5F2EC]"
-            >
-              Buka Menu Fokus
-            </button>
-            {mode === 'curhat' && (
-              <button
-                type="button"
-                onClick={() => onModeChange('manual')}
-                className="inline-flex h-10 items-center justify-center rounded-[10px] border border-[#DDE7E4] bg-white px-4 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#F7FAF9]"
-              >
-                + Buat Plan Langsung
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="hidden w-px bg-[#EAF0EE] lg:block" />
-
-        <div className="flex flex-col justify-between py-1">
-          <div>
-            <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B4812]">
-              AGENDA HARI INI
-            </p>
-            <h3 className="mt-2 text-[18px] font-bold leading-[24px] text-[#111817]">
-              {agendaRows.length} jadwal tersisa
-            </h3>
-
-            <div className="mt-3 flex flex-col gap-2">
-              {agendaRows.map((row) => (
-                <div key={`${row.time}-${row.label}`} className="flex items-center gap-2.5">
-                  <span
-                    className={`inline-flex h-6 shrink-0 items-center rounded-[6px] px-2 font-uwind-mono text-[11.5px] font-semibold ${
-                      row.tone === 'sky'
-                        ? 'bg-[#E4F3F7] text-[#1B4F61]'
-                        : 'bg-[#FBF2E0] text-[#6B4812]'
-                    }`}
-                  >
-                    {row.time}
-                  </span>
-                  <span className="truncate text-[13.5px] font-medium text-[#111817]">
-                    {row.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-5">
-            <Link
-              to="/kalender"
-              className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#F2F7F5] px-4 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#E5F2EC]"
-            >
-              Buka Kalender
-            </Link>
-          </div>
-        </div>
-
-        <div className="hidden w-px bg-[#EAF0EE] lg:block" />
-
-        <div className="flex flex-col justify-between py-1">
-          <div>
-            <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#1B4F61]">
-              REHAT &amp; HIDRASI
-            </p>
-            <h3 className="mt-2 text-[18px] font-bold leading-[24px] text-[#111817]">
-              {hydrationCount} / 6 gelas air hari ini
-            </h3>
-
-            <div className="mt-3.5 grid grid-cols-6 gap-2" role="group" aria-label="Catat gelas air hari ini">
-              {[1, 2, 3, 4, 5, 6].map((glass) => {
-                const filled = glass <= hydrationCount;
-                return (
-                  <button
-                    key={glass}
-                    type="button"
-                    aria-label={`${glass} gelas air`}
-                    onClick={() => onHydrationChange(glass === hydrationCount ? glass - 1 : glass)}
-                    className={`h-2 rounded-full transition-colors ${
-                      filled ? 'bg-[#2C6E84]' : 'bg-[#DCE8E6] hover:bg-[#C1D8DF]'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-
-            <p className="mt-3 text-[13.5px] leading-[21px] text-[#566562]">
-              Jeda stretch berikutnya pukul {nextStretchLabel}.
-            </p>
-          </div>
-
-          <div className="mt-5">
-            <Link
-              to="/rehat"
-              className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#F2F7F5] px-4 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#E5F2EC]"
-            >
-              Ruang Rehat
-            </Link>
-          </div>
         </div>
       </section>
     </div>

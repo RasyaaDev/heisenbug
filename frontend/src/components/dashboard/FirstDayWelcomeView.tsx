@@ -39,7 +39,7 @@ const STARTER_CARDS = [
 
 export function FirstDayWelcomeView({ firstName, onStartCurhat }: FirstDayWelcomeViewProps) {
   return (
-    <div className="mx-auto flex w-full max-w-[1191px] flex-col justify-center py-4 lg:py-8">
+    <div className="flex w-full flex-col justify-center py-4 lg:py-8">
       <section className="relative overflow-hidden rounded-[20px] bg-[#EFF5F1] px-6 py-8 lg:flex lg:min-h-[341px] lg:items-center lg:gap-12 lg:px-[53px] lg:py-[42px]">
         <div className="flex justify-center lg:w-[240px] lg:shrink-0">
           <img
