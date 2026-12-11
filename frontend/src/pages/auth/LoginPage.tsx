@@ -29,6 +29,9 @@ function mapOAuthErrorMessage(code: string | null): string | null {
       return 'Login dengan Google dibatalkan.';
     case 'google_email_not_verified':
       return 'Email pada akun Google kamu belum terverifikasi.';
+    case 'google_oauth_invalid_state':
+    case 'google_invalid_state':
+      return 'Sesi otorisasi Google sudah kedaluwarsa. Klik Masuk dengan Google sekali lagi ya.';
     default:
       return 'Gagal menyelesaikan login dengan Google. Silakan coba lagi.';
   }

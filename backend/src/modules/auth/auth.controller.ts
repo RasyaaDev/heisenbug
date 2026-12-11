@@ -54,21 +54,48 @@ export function clearRefreshCookie(res: Response): void {
   });
 }
 
-function setGoogleStateCookie(res: Response, signedValue: string): void {
+function isSecureRequest(req: Request): boolean {
+  if (env.NODE_ENV === 'production') return true;
+  const proto = req.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  return req.secure || proto === 'https';
+}
+
+function getRequestHost(req: Request): string | null {
+  const raw = req.get('x-forwarded-host') ?? req.get('host');
+  if (!raw) return null;
+  return raw.split(',')[0]?.trim().toLowerCase() ?? null;
+}
+
+function getCanonicalGoogleOrigin(): string {
+  try {
+    return new URL(env.GOOGLE_REDIRECT_URI).origin;
+  } catch {
+    return env.APP_PUBLIC_URL;
+  }
+}
+
+function setGoogleStateCookie(req: Request, res: Response, signedValue: string): void {
   res.cookie(OAUTH_STATE_COOKIE_NAME, signedValue, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
-    path: '/api/v1/auth/google',
+    secure: isSecureRequest(req),
+    path: '/',
     maxAge: 10 * 60 * 1000,
   });
 }
 
-function clearGoogleStateCookie(res: Response): void {
+function clearGoogleStateCookie(req: Request, res: Response): void {
+  const secure = isSecureRequest(req);
   res.clearCookie(OAUTH_STATE_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    secure,
+    path: '/',
+  });
+  res.clearCookie(OAUTH_STATE_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure,
     path: '/api/v1/auth/google',
   });
 }
@@ -185,6 +212,7 @@ export class AuthController {
   googleStart(req: Request, res: Response): void {
     const { query } = getValidated<unknown, Record<string, unknown>, GoogleStartQuery>(res);
     const mode = query.mode;
+    const canonicalOrigin = getCanonicalGoogleOrigin();
 
     if (!env.GOOGLE_OAUTH_ENABLED) {
       if (prefersJson(req)) {
@@ -201,8 +229,31 @@ export class AuthController {
       return;
     }
 
+    const reqHost = getRequestHost(req);
+    let canonicalHost: string | null = null;
+    try {
+      canonicalHost = new URL(canonicalOrigin).host.toLowerCase();
+    } catch {
+      canonicalHost = null;
+    }
+
+    if (
+      query.canonical !== '1' &&
+      reqHost &&
+      canonicalHost &&
+      reqHost !== canonicalHost &&
+      !reqHost.startsWith('localhost:') &&
+      !reqHost.startsWith('127.0.0.1:')
+    ) {
+      res.redirect(
+        302,
+        `${canonicalOrigin}/api/v1/auth/google?mode=${encodeURIComponent(mode)}&canonical=1`,
+      );
+      return;
+    }
+
     const { authorizationUrl, signedStateCookie } = createGoogleAuthorizationFlow(mode);
-    setGoogleStateCookie(res, signedStateCookie);
+    setGoogleStateCookie(req, res, signedStateCookie);
     res.redirect(302, authorizationUrl);
   }
 
@@ -212,12 +263,13 @@ export class AuthController {
     const rawStateCookie = cookies?.[OAUTH_STATE_COOKIE_NAME];
     const parsedCookie = readGoogleStateCookie(rawStateCookie);
     const fallbackPath = parsedCookie?.mode === 'signup' ? '/signup' : '/login';
+    const appOrigin = getCanonicalGoogleOrigin();
 
-    clearGoogleStateCookie(res);
+    clearGoogleStateCookie(req, res);
 
     if (query.error) {
       const errCode = query.error === 'access_denied' ? 'google_cancelled' : 'google_failed';
-      res.redirect(302, `${env.APP_PUBLIC_URL}${fallbackPath}?oauth_error=${errCode}`);
+      res.redirect(302, `${appOrigin}${fallbackPath}?oauth_error=${errCode}`);
       return;
     }
 
@@ -230,7 +282,7 @@ export class AuthController {
         });
         return;
       }
-      res.redirect(302, `${env.APP_PUBLIC_URL}${fallbackPath}?oauth_error=google_invalid_state`);
+      res.redirect(302, `${appOrigin}${fallbackPath}?oauth_error=google_invalid_state`);
       return;
     }
 
@@ -244,13 +296,13 @@ export class AuthController {
       setRefreshCookie(res, session.refresh_token);
       const onboarding = await onboardingRepository.findProfileByUserId(session.user.id);
       const targetPath = onboarding?.onboarding_completed ? '/dashboard' : '/onboarding';
-      res.redirect(302, `${env.APP_PUBLIC_URL}${targetPath}`);
+      res.redirect(302, `${appOrigin}${targetPath}`);
     } catch (err) {
       if (prefersJson(req)) {
         throw err;
       }
       const code = err instanceof AppError ? err.code.toLowerCase() : 'google_failed';
-      res.redirect(302, `${env.APP_PUBLIC_URL}${fallbackPath}?oauth_error=${encodeURIComponent(code)}`);
+      res.redirect(302, `${appOrigin}${fallbackPath}?oauth_error=${encodeURIComponent(code)}`);
     }
   }
 

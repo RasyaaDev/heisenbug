@@ -256,6 +256,7 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordBodySchema>;
 
 export const googleStartQuerySchema = z.object({
   mode: z.enum(['login', 'signup']).default('login'),
+  canonical: z.enum(['0', '1']).optional(),
 });
 
 export type GoogleStartQuery = z.infer<typeof googleStartQuerySchema>;

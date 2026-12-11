@@ -99,22 +99,42 @@ const vercelOrigins = [
   .filter((host): host is string => Boolean(host))
   .map((host) => (host.startsWith('http://') || host.startsWith('https://') ? host : `https://${host}`));
 
-const corsOrigins = Array.from(
-  new Set([
-    ...raw.CORS_ORIGINS.split(',')
-      .map((origin) => origin.trim())
-      .filter((origin) => origin.length > 0),
-    ...vercelOrigins,
-  ]),
-);
+const baseCorsOrigins = [
+  ...raw.CORS_ORIGINS.split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0),
+  ...vercelOrigins,
+];
 
 const resolvedPublicUrl = (
   raw.APP_PUBLIC_URL ??
   vercelOrigins[vercelOrigins.length - 1] ??
-  corsOrigins.find((o) => o.includes('5173')) ??
-  corsOrigins[0] ??
+  baseCorsOrigins.find((o) => o.includes('5173')) ??
+  baseCorsOrigins[0] ??
   'http://localhost:5173'
 ).replace(/\/+$/, '');
+
+const resolvedGoogleRedirectUri =
+  raw.GOOGLE_REDIRECT_URI ?? `${resolvedPublicUrl}/api/v1/auth/google/callback`;
+
+function extractOriginSafe(rawUrl: string | undefined): string | null {
+  if (!rawUrl) return null;
+  try {
+    return new URL(rawUrl).origin;
+  } catch {
+    return null;
+  }
+}
+
+const corsOrigins = Array.from(
+  new Set(
+    [
+      ...baseCorsOrigins,
+      extractOriginSafe(resolvedPublicUrl),
+      extractOriginSafe(resolvedGoogleRedirectUri),
+    ].filter((origin): origin is string => Boolean(origin)),
+  ),
+);
 
 const resolvedMailProvider = raw.MAIL_PROVIDER ?? (raw.SMTP_HOST ? 'smtp' : 'console');
 const resolvedMailFrom = raw.EMAIL_FROM ?? raw.MAIL_FROM ?? 'Uwind <no-reply@uwind.app>';
@@ -133,8 +153,7 @@ export const env = {
   REQUIRE_EMAIL_VERIFICATION: resolvedRequireVerification,
   REQUIRE_OTP_VERIFICATION: resolvedRequireVerification,
   GOOGLE_OAUTH_ENABLED: Boolean(raw.GOOGLE_CLIENT_ID && raw.GOOGLE_CLIENT_SECRET),
-  GOOGLE_REDIRECT_URI:
-    raw.GOOGLE_REDIRECT_URI ?? `${resolvedPublicUrl}/api/v1/auth/google/callback`,
+  GOOGLE_REDIRECT_URI: resolvedGoogleRedirectUri,
   DOCS_ENABLED: raw.DOCS_ENABLED !== undefined ? raw.DOCS_ENABLED === 'true' : raw.NODE_ENV !== 'production',
   CORS_ORIGIN_LIST: corsOrigins,
 } as const;
