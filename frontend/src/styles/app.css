@@ -92,3 +92,224 @@ html[data-text-scale='small'] {
 html[data-text-scale='large'] {
   font-size: 17.5px;
 }
+
+@keyframes uwindMarqueeLeft {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes uwindMarqueeRight {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.uwind-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: uwindMarqueeLeft 44s linear infinite;
+}
+
+.uwind-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: uwindMarqueeRight 48s linear infinite;
+}
+
+.uwind-marquee-group:hover .uwind-marquee-left,
+.uwind-marquee-group:hover .uwind-marquee-right {
+  animation-play-state: paused;
+}
+
+.uwind-marquee-mask {
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+@keyframes uwindFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindFloatLeft {
+  0%,
+  100% {
+    transform: translate3d(0, -14px, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(0, -24px, 0) rotate(-2.2deg);
+  }
+}
+
+@keyframes uwindFloatRight {
+  0%,
+  100% {
+    transform: translate3d(0, 6px, 0) rotate(4deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(2.2deg);
+  }
+}
+
+@keyframes uwindPikoBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(-2.5deg);
+  }
+}
+
+@keyframes uwindBreathScale {
+  0%,
+  100% {
+    transform: scale(0.96);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes uwindBreathHalo {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 0.95;
+  }
+}
+
+@keyframes uwindCelebrateFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(3deg);
+  }
+}
+
+@keyframes uwindProgressSweep {
+  0% {
+    width: 34%;
+  }
+  50% {
+    width: 84%;
+  }
+  100% {
+    width: 34%;
+  }
+}
+
+@keyframes uwindBeaconRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes uwindCurveDraw {
+  from {
+    stroke-dashoffset: 680;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes uwindAmbientDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+.uwind-enter {
+  animation: uwindFadeUp 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-float-left {
+  animation: uwindFloatLeft 5.6s ease-in-out infinite;
+}
+
+.uwind-float-right {
+  animation: uwindFloatRight 6.2s ease-in-out infinite;
+}
+
+.uwind-piko-bob {
+  animation: uwindPikoBob 4.6s ease-in-out infinite;
+}
+
+.uwind-breath-mascot {
+  animation: uwindBreathScale 6.5s ease-in-out infinite;
+}
+
+.uwind-breath-halo {
+  animation: uwindBreathHalo 6.5s ease-in-out infinite;
+}
+
+.uwind-celebrate-float {
+  animation: uwindCelebrateFloat 4.2s ease-in-out infinite;
+}
+
+.uwind-progress-sweep {
+  animation: uwindProgressSweep 5.5s ease-in-out infinite;
+}
+
+.uwind-ambient-drift {
+  animation: uwindAmbientDrift 11s ease-in-out infinite;
+}
+
+.uwind-curve-draw {
+  stroke-dasharray: 680;
+  stroke-dashoffset: 0;
+  animation: uwindCurveDraw 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-beacon-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uwindBeaconRing 2.4s ease-out infinite;
+}
+
+.uwind-reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0) scale(0.985);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.uwind-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}

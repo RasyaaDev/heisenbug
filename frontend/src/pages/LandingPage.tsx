@@ -11,8 +11,8 @@ export function LandingPage() {
       <HeroSection />
       <main>
         <FeaturesBentoSection />
-        <HowItWorksSection />
         <FocusAndRestSection />
+        <HowItWorksSection />
         <CareAndPrivacySection />
         <FinalCtaAndFooter />
       </main>

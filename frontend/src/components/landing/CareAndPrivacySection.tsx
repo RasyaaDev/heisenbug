@@ -1,147 +1,199 @@
-import { DuotoneCheckIcon } from './LandingIcons';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useRevealOnScroll } from './useRevealOnScroll';
 
-const iconKalenderSun = '/landing/icons/icon-kalender-sun.png';
-const pikoCareHug = '/landing/mascots/piko-care-hug.png';
-const pikoInsight = '/landing/mascots/piko-insight.png';
-const pikoKalender = '/landing/mascots/piko-kalender.png';
-const pikoPrivacy = '/landing/mascots/piko-privacy.png';
-const pikoTutupHari = '/landing/mascots/piko-tutup-hari.png';
+const pikoCarePeek = '/landing/mascots/piko-care-peek.png';
+const pikoCareHero = '/care/mascots/piko-care-hero.png';
+const uwindMark = '/brand/uwind-mark.png';
 
-const RHYTHM_ITEMS = [
+const MINI_PSIKOLOGS = [
   {
-    title: 'Kalender Minggu & Bulan',
-    body: 'Atur jadwal kerja dan jeda dalam satu garis waktu.',
-    image: pikoKalender,
+    name: 'Psikolog Mitra 1 (Contoh), M.Psi.',
+    tag: 'Khusus Stres Kerja',
+    tagBg: '#E4F2EC',
+    tagInk: '#234A42',
+    avatar: '/care/mascots/psikolog-1.png',
+    slot: 'Kam, 03/12 · 16:00 WIB',
   },
   {
-    title: 'Ritual Tutup Hari',
-    body: 'Tandai yang sudah cukup hari ini, sisanya geser besok.',
-    image: pikoTutupHari,
+    name: 'Psikolog Mitra 2 (Contoh), M.Psi.',
+    tag: 'Khusus Burnout',
+    tagBg: '#FBF0D9',
+    tagInk: '#7A5216',
+    avatar: '/care/mascots/psikolog-2.png',
+    slot: 'Jum, 04/12 · 14:00 WIB',
   },
   {
-    title: 'Insight Mingguan',
-    body: 'Kenali pola beban berat sebelum burnout datang.',
-    image: pikoInsight,
+    name: 'Psikolog Mitra 3 (Contoh), M.Psi.',
+    tag: 'Khusus Akademik',
+    tagBg: '#E4F2F7',
+    tagInk: '#1B576C',
+    avatar: '/care/mascots/psikolog-3.png',
+    slot: 'Sab, 05/12 · 10:00 WIB',
+  },
+  {
+    name: 'Psikolog Mitra 4 (Contoh), M.Psi.',
+    tag: 'Khusus Cemas & Tidur',
+    tagBg: '#FBECE8',
+    tagInk: '#8A3522',
+    avatar: '/care/mascots/psikolog-4.png',
+    slot: 'Sen, 07/12 · 19:00 WIB',
   },
 ];
 
-const PRIVACY_PROMISES = [
-  'Tidak dipakai untuk iklan atau profil pengguna',
-  'Terisolasi penuh dari akun dan layanan Care',
-  'Bisa dikunci dengan PIN lokal di perangkatmu',
-  'Ekspor catatan atau hapus permanen kapan saja',
-];
+const CARE_MESH_STYLE = {
+  backgroundColor: '#E6F2F1',
+  backgroundImage:
+    'radial-gradient(ellipse 85% 78% at 10% 8%, rgba(208, 232, 229, 0.96) 0%, rgba(208, 232, 229, 0) 64%), radial-gradient(ellipse 80% 74% at 88% 82%, rgba(215, 236, 233, 0.85) 0%, rgba(215, 236, 233, 0) 68%), radial-gradient(ellipse 74% 68% at 14% 92%, rgba(246, 251, 250, 0.96) 0%, rgba(246, 251, 250, 0) 70%), linear-gradient(135deg, #D9ECE9 0%, #E6F2F1 50%, #F0F8F7 100%)',
+};
+
+const CARE_BANNER_STYLE = {
+  backgroundColor: '#E5F3ED',
+  backgroundImage:
+    'radial-gradient(ellipse 68% 85% at 78% 72%, rgba(248, 236, 206, 0.65) 0%, rgba(248, 236, 206, 0) 70%), linear-gradient(115deg, #E2F2EC 0%, #EBF6F2 56%, #E5F3ED 100%)',
+};
 
 export function CareAndPrivacySection() {
-  return (
-    <section id="care-privasi" className="bg-white py-5 lg:pb-11 lg:pt-4">
-      <div className="mx-auto max-w-[1440px] px-5 lg:px-[120px]">
-        <div className="mb-8 hidden grid-cols-[minmax(0,308px)_1fr] items-stretch rounded-[24px] border border-[#E1ECE8] bg-[#F7FAF9] px-8 py-6 lg:grid">
-          <div className="flex flex-col justify-center pr-6">
-            <img src={iconKalenderSun} alt="" aria-hidden="true" className="h-[54px] w-[54px] object-contain" />
-            <h3 className="mt-3 text-[22px] font-bold leading-[30px] tracking-[-0.01em] text-[#111817]">
-              Jaga ritme mingguan tanpa tebak-tebakan.
-            </h3>
-          </div>
+  const { user } = useAuth();
+  const { ref, visible } = useRevealOnScroll<HTMLElement>(0.14);
+  const careTo = user ? '/care' : '/signup';
 
-          <div className="grid grid-cols-3 divide-x divide-[#DDE7E4] border-l border-[#DDE7E4]">
-            {RHYTHM_ITEMS.map((item) => (
-              <div key={item.title} className="flex flex-col px-5 py-1">
-                <img src={item.image} alt={item.title} className="h-[82px] w-[82px] object-contain" />
-                <p className="mt-2.5 text-[16px] font-bold leading-[22px] text-[#111817]">
-                  {item.title}
-                </p>
-                <p className="mt-1.5 text-[13px] leading-[20px] text-[#566562]">{item.body}</p>
+  return (
+    <section id="dukungan" ref={ref} className="w-full bg-white py-20 sm:py-28">
+      <div className="mx-auto grid max-w-[1260px] grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-[560px_minmax(0,1fr)] lg:gap-14 lg:px-12">
+        <div data-visible={visible} className="uwind-reveal relative pt-10">
+          <img
+            src={pikoCarePeek}
+            alt="Piko menyapa dari atas pratinjau Uwind Care"
+            className="uwind-piko-bob pointer-events-none absolute -top-2 left-4 z-20 h-[106px] w-[106px] object-contain sm:h-[118px] sm:w-[118px]"
+          />
+
+          <div
+            style={CARE_MESH_STYLE}
+            className="overflow-hidden rounded-[27px] border border-[#C8E1DF] pl-5 pt-6 shadow-[0_18px_48px_rgba(24,58,52,0.06)] transition-transform duration-500 hover:-translate-y-1 sm:pl-9 sm:pt-8"
+          >
+            <div className="overflow-hidden rounded-tl-[24px] bg-white pb-4 pl-3.5 pr-3 pt-3.5 shadow-[0_4px_18px_rgba(0,0,0,0.10)] sm:pl-4 sm:pr-4 sm:pt-4">
+              <div className="flex gap-3">
+                <div className="hidden flex-col items-center gap-2 sm:flex">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#356059]">
+                    <img src={uwindMark} alt="" className="h-4 w-4 object-contain" />
+                  </span>
+                  <div className="flex flex-col items-center gap-2 rounded-full border border-[#E5EEEC] px-1.5 py-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#CBD9D5]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#CBD9D5]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#CBD9D5]" />
+                    <span className="h-5 w-5 rounded-full bg-[#E5B35C]" />
+                  </div>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div
+                    style={CARE_BANNER_STYLE}
+                    className="relative overflow-hidden rounded-[14px] border border-[#CBE2D9] px-4 pb-6 pt-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[13px] font-bold text-[#111817]">
+                          Hai Raka, yuk cari <span className="text-[#356059]">teman ngobrol.</span>
+                        </p>
+                        <p className="mt-0.5 text-[9.5px] text-[#4E605C]">
+                          Pilih spesialisasi yang pas sama ceritamu. Jurnal curhat tetap aman.
+                        </p>
+                      </div>
+                      <img
+                        src={pikoCareHero}
+                        alt=""
+                        className="h-12 w-12 shrink-0 object-contain"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="relative z-10 mx-2 -mt-3.5 flex items-center justify-between rounded-[10px] border border-[#CBE2D9] bg-white px-3 py-1.5 text-[9.5px] text-[#7A8A87] shadow-[0_6px_15px_-4px_rgba(24,54,51,0.08)]">
+                    <span className="truncate">Cari topik keluhan atau nama psikolog...</span>
+                    <span className="rounded-full bg-[#2B5B5E] px-2.5 py-0.5 font-semibold text-white">
+                      Cari
+                    </span>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    {MINI_PSIKOLOGS.map((psy) => (
+                      <div
+                        key={psy.name}
+                        className="rounded-[12px] border border-[#DCE8E6] bg-white p-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#BFD9CF] hover:shadow-sm"
+                      >
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={psy.avatar}
+                            alt=""
+                            className="h-8 w-8 shrink-0 rounded-[8px] bg-[#F2F7F5] object-contain p-0.5"
+                          />
+                          <div className="min-w-0">
+                            <span
+                              style={{ backgroundColor: psy.tagBg, color: psy.tagInk }}
+                              className="inline-block rounded-full px-1.5 py-0.5 text-[8px] font-bold"
+                            >
+                              {psy.tag}
+                            </span>
+                            <p className="mt-0.5 truncate text-[9.5px] font-bold text-[#111817]">
+                              {psy.name}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between border-t border-[#EFF4F2] pt-1.5 text-[8.5px]">
+                          <span className="font-uwind-mono text-[#4B5B58]">{psy.slot}</span>
+                          <span className="rounded-[6px] bg-[#2B5B5E] px-1.5 py-0.5 font-semibold text-white">
+                            Pilih Jadwal
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-2.5 rounded-[8px] bg-[#FBECE8] px-2.5 py-1.5 text-center text-[8.5px] font-semibold text-[#8E3522]">
+                    Butuh bantuan darurat 24 jam? Hubungi Hotline 119 ext. 8 atau 112 · Care terjadwal
+                  </div>
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,636fr)_minmax(0,540fr)] lg:gap-6">
-          <article className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-[#C6DFDD] bg-[linear-gradient(135deg,#D9ECEA_0%,#E7F3F2_50%,#F4FAF9_100%)] p-5 lg:min-h-[388px] lg:rounded-[28px] lg:p-8">
-            <div className="relative z-10 flex items-start justify-between gap-3">
-              <div className="max-w-[224px] lg:max-w-[386px]">
-                <span className="inline-flex h-7 items-center rounded-full bg-[#2B5B5E] px-3.5 text-[11px] font-semibold text-white lg:h-[30px] lg:text-[12px]">
-                  Kanal Psikolog (Care)
-                </span>
-                <h3 className="mt-3.5 text-[20px] font-bold leading-[26px] tracking-[-0.012em] text-[#111817] lg:mt-4 lg:text-[28px] lg:leading-[36px]">
-                  Butuh teman bicara profesional?
-                </h3>
-              </div>
-              <img
-                src={pikoCareHug}
-                alt="Piko Care"
-                className="h-[86px] w-[86px] shrink-0 object-contain lg:hidden"
-              />
-            </div>
+        <div data-visible={visible} style={{ transitionDelay: '150ms' }} className="uwind-reveal">
+          <p className="font-uwind-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#356059]">
+            UWIND CARE
+          </p>
+          <h2 className="mt-2.5 text-[30px] font-extrabold leading-[1.18] tracking-[-0.02em] text-[#111817] sm:text-[38px]">
+            Kalau Lelahnya Udah Nggak Cukup{' '}
+            <span className="underline decoration-[#FFE58F] decoration-[3px] underline-offset-[6px]">
+              Diberesin Sendiri
+            </span>
+          </h2>
+          <p className="mt-4 max-w-[520px] text-[15px] leading-[25px] text-[#566562]">
+            Ada kalanya kepala butuh teman cerita yang lebih ahli dari sekadar jeda 5 menit. Uwind
+            Care merangkum daftar psikolog dan layanan konseling profesional yang terkurasi, sesuai
+            kebutuhanmu, dan ramah di kantong mahasiswa maupun pekerja awal.
+          </p>
 
-            <p className="relative z-10 mt-3 text-[14px] leading-[21px] text-[#254A4D] lg:mt-2.5 lg:max-w-[386px] lg:text-[15px] lg:leading-[24px]">
-              <span className="lg:hidden">
-                Terhubung dengan psikolog berizin SIPP. Curhat harianmu tetap terpisah penuh.
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link
+              to={careTo}
+              className="group inline-flex h-11 items-center gap-2 rounded-full border border-[#356059] bg-white px-6 text-[13.5px] font-semibold text-[#356059] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#F5FAF8]"
+            >
+              <span>Coba Sekarang</span>
+              <span
+                aria-hidden="true"
+                className="inline-block transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              >
+                &#8599;
               </span>
-              <span className="hidden lg:inline">
-                Pilih jadwal sesi online bersama psikolog klinis berizin SIPP. Catatan curhat
-                harianmu tetap terpisah penuh kecuali kamu sendiri yang memilih membagikan ringkasan
-                tren.
-              </span>
-            </p>
-
-            <img
-              src={pikoCareHug}
-              alt="Piko Care"
-              className="pointer-events-none absolute right-4 top-[98px] hidden h-[184px] w-[184px] object-contain lg:block"
-            />
-
-            <div className="relative z-10 mt-6 rounded-[12px] bg-[#FBECE8] px-3.5 py-3 text-center text-[12px] font-bold leading-[19px] text-[#7D3022] lg:mt-12 lg:py-3 lg:text-[13px] lg:leading-[20px]">
-              <span className="lg:hidden">
-                Bukan layanan darurat 24 jam.
-                <br />
-                Darurat Jiwa: 119 ext. 8 · Umum: 112
-              </span>
-              <span className="hidden lg:inline">
-                Bukan layanan darurat 24 jam &nbsp;·&nbsp; Darurat Jiwa: 119 ext. 8 &nbsp;·&nbsp;
-                Umum: 112
-              </span>
-            </div>
-          </article>
-
-          <article
-            id="privasi"
-            className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-[#DCE8E4] bg-white p-5 lg:min-h-[388px] lg:rounded-[28px] lg:p-8"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex h-7 items-center rounded-full bg-[#E5F2EC] px-3.5 text-[11px] font-semibold text-[#234A42] lg:h-[30px] lg:text-[12px]">
-                  4 Janji Privasi
-                </span>
-                <h3 className="mt-3.5 text-[20px] font-bold leading-[26px] tracking-[-0.012em] text-[#111817] lg:mt-4 lg:max-w-[340px] lg:text-[26px] lg:leading-[34px]">
-                  <span className="lg:hidden">Curhatmu milikmu.</span>
-                  <span className="hidden lg:inline">Curhatmu sepenuhnya milikmu.</span>
-                </h3>
-              </div>
-              <img
-                src={pikoPrivacy}
-                alt="Piko privasi"
-                className="-mr-1 -mt-1.5 h-[74px] w-[74px] shrink-0 object-contain lg:-mt-3 lg:h-[104px] lg:w-[104px]"
-              />
-            </div>
-
-            <ul className="mt-5 flex flex-col gap-3.5 lg:mt-6 lg:gap-[18px]">
-              {PRIVACY_PROMISES.map((promise) => (
-                <li key={promise} className="flex items-center gap-2.5 lg:gap-3.5">
-                  <span className="lg:hidden">
-                    <DuotoneCheckIcon size="sm" />
-                  </span>
-                  <span className="hidden lg:inline-flex">
-                    <DuotoneCheckIcon size="md" />
-                  </span>
-                  <span className="text-[13px] font-medium leading-[18px] text-[#253835] lg:text-[15px] lg:leading-[22px]">
-                    {promise}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </article>
+            </Link>
+            <Link
+              to="/privasi"
+              className="text-[13.5px] font-semibold text-[#356059] hover:underline"
+            >
+              Baca Jaminan Privasi &rarr;
+            </Link>
+          </div>
         </div>
       </div>
     </section>

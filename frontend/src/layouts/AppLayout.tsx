@@ -50,7 +50,7 @@ export function useAppShell(): AppShellContextValue {
 export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isDemo, onboardingProfile, enterDemoMode, logout } = useAuth();
+  const { user, isDemo, initializingSession, onboardingProfile, enterDemoMode, logout } = useAuth();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
   const defaultDateLabel = useMemo(
@@ -149,6 +149,10 @@ export function AppLayout() {
     () => ({ setShellConfig, showNotice, openSettings, historyRevision }),
     [setShellConfig, showNotice, openSettings, historyRevision],
   );
+
+  if (initializingSession) {
+    return null;
+  }
 
   if (!user) {
     return <Navigate to="/login" replace />;

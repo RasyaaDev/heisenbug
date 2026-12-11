@@ -10,16 +10,16 @@ import { SignupPage } from './pages/auth/SignupPage';
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { CarePage } from './pages/CarePage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ErrorPage } from './pages/ErrorPage';
 import { FocusTimerPage } from './pages/FocusTimerPage';
 import { InsightPage } from './pages/InsightPage';
 import { KalenderPage } from './pages/KalenderPage';
 import { LandingPage } from './pages/LandingPage';
 import { OnboardingPage } from './pages/OnboardingPage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RehatPage } from './pages/RehatPage';
 import { TutupHariPage } from './pages/TutupHariPage';
-
-const uwindMark = '/brand/uwind-mark.png';
 
 function GuestOnlyRoute({ children }: { children: ReactElement }) {
   const { user, onboardingCompleted } = useAuth();
@@ -30,7 +30,10 @@ function GuestOnlyRoute({ children }: { children: ReactElement }) {
 }
 
 function ProtectedRoute({ children }: { children: ReactElement }) {
-  const { user } = useAuth();
+  const { user, initializingSession } = useAuth();
+  if (initializingSession) {
+    return null;
+  }
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -38,27 +41,14 @@ function ProtectedRoute({ children }: { children: ReactElement }) {
 }
 
 export default function App() {
-  const { initializingSession } = useAuth();
-
-  if (initializingSession) {
-    return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center gap-4 bg-white font-manrope text-uwind-ink">
-        <span className="relative inline-block h-12 w-12 rounded-full bg-uwind-badge">
-          <img
-            src={uwindMark}
-            alt="Uwind"
-            className="absolute left-[11px] top-[10px] h-[27px] w-[27px] object-contain"
-          />
-        </span>
-        <p className="text-[14px] text-uwind-ink-muted">Memeriksa sesi tersimpan...</p>
-      </div>
-    );
-  }
-
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/landing" element={<LandingPage />} />
+      <Route path="/privasi" element={<PrivacyPolicyPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/error" element={<ErrorPage />} />
+      <Route path="/404" element={<ErrorPage />} />
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<DashboardPage />} />
@@ -127,7 +117,7 @@ export default function App() {
           </GuestOnlyRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<ErrorPage />} />
     </Routes>
   );
 }

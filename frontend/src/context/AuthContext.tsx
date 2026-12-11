@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      await refreshHealth();
+      void refreshHealth();
       const restored = await restoreSession();
       if (!active) return;
 
