@@ -2,7 +2,7 @@ import { loadStudioTheme, saveStudioTheme } from './timerStorage';
 
 export type AppThemeMode = 'light' | 'dark' | 'system';
 export type TextScaleMode = 'small' | 'standard' | 'large';
-export type SettingsTabId = 'schedule' | 'notifications' | 'appearance' | 'privacy' | 'account';
+export type SettingsTabId = 'schedule' | 'notifications' | 'privacy' | 'account';
 
 export interface NotificationPrefs {
   morningCurhat: boolean;

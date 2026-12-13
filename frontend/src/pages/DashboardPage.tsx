@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FirstDayWelcomeView } from '../components/dashboard/FirstDayWelcomeView';
 import { FokusPlanView } from '../components/dashboard/FokusPlanView';
-import { HomeCurhatView, type HomeComposerMode, type MoodChipId } from '../components/dashboard/HomeCurhatView';
+import { HomeCurhatView, type HomeComposerMode } from '../components/dashboard/HomeCurhatView';
 import { type ClarificationTurn } from '../components/dashboard/PikoClarificationPanel';
 import { PlanSortingView } from '../components/dashboard/PlanSortingView';
 import type { AppNavId } from '../components/nav';
@@ -27,13 +27,11 @@ import {
   getTodayIsoDate,
   hasSeenFirstDayWelcome,
   loadCurhatDraft,
-  loadHydrationCount,
   markFirstDayWelcomeSeen,
   normalizeClarifyingPrompts,
   planHasTasks,
   planNeedsBlockingClarification,
   saveCurhatDraft,
-  saveHydrationCount,
   type ClarificationAnswerEntry,
   type DraftManualTask,
 } from '../utils/dashboardUtils';
@@ -63,9 +61,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   );
   const [composerMode, setComposerMode] = useState<HomeComposerMode>('curhat');
   const [curhatText, setCurhatText] = useState<string>(() => loadCurhatDraft(todayIso));
-  const [selectedMood, setSelectedMood] = useState<MoodChipId>('agak_capek');
   const [manualDrafts, setManualDrafts] = useState<DraftManualTask[]>(DEFAULT_MANUAL_DRAFTS);
-  const [hydrationCount, setHydrationCount] = useState<number>(() => loadHydrationCount(todayIso));
   const [submittingManual, setSubmittingManual] = useState(false);
   const [submittingClarification, setSubmittingClarification] = useState(false);
   const [clarificationPlan, setClarificationPlan] = useState<DailyPlan | null>(null);
@@ -175,11 +171,6 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     saveCurhatDraft(todayIso, text);
   }
 
-  function handleHydrationChange(next: number) {
-    setHydrationCount(next);
-    saveHydrationCount(todayIso, next);
-  }
-
   function handleStartFromWelcome(initialText?: string) {
     markFirstDayWelcomeSeen();
     if (initialText) {
@@ -196,15 +187,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
       return;
     }
 
-    const moodHint =
-      selectedMood === 'agak_capek'
-        ? 'Kondisi saat ini: agak capek.'
-        : selectedMood === 'kepala_penuh'
-          ? 'Kondisi saat ini: kepala terasa penuh.'
-          : '';
-    const payloadDump = moodHint && !cleaned.includes('Kondisi saat ini:')
-      ? `${cleaned}\n\n${moodHint}`
-      : cleaned;
+    const payloadDump = cleaned;
 
     setErrorMessage(null);
     setScreen('sorting');
@@ -474,6 +457,10 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         navigate('/care');
         return;
       }
+      if (nav === 'tutup-hari') {
+        navigate('/tutup-hari');
+        return;
+      }
     },
     [plan, showNotice, navigate],
   );
@@ -575,31 +562,18 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
           }}
           curhatText={curhatText}
           onCurhatChange={handleCurhatChange}
-          selectedMood={selectedMood}
-          onMoodChange={setSelectedMood}
           manualDrafts={manualDrafts}
           onManualDraftsChange={setManualDrafts}
           activePlan={plan}
           clarificationPlan={clarificationPlan}
           clarificationTurns={clarificationTurns}
           submittingClarification={submittingClarification}
-          onboardingProfile={onboardingProfile}
-          hydrationCount={hydrationCount}
-          onHydrationChange={handleHydrationChange}
           submittingManual={submittingManual}
           errorMessage={errorMessage}
           onSubmitCurhat={() => void handleSubmitCurhat()}
           onReplyClarification={(answers) => void handleReplyClarification(answers, 'blocking')}
           onResetClarification={handleResetClarification}
           onSubmitManualPlan={(openNow) => void handleSubmitManualPlan(openNow)}
-          onOpenFokus={() => {
-            if (planHasTasks(plan)) {
-              setScreen('fokus');
-            } else {
-              showNotice('Belum ada daftar tugas hari ini. Lengkapi obrolan dengan Piko atau susun manual dulu ya.');
-            }
-          }}
-          onNotifyNotice={showNotice}
         />
       )}
     </>

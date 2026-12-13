@@ -503,8 +503,8 @@ export function ProfilePage() {
                 Sapaan Piko: Hangat &amp; Santai
               </p>
               <p className="mt-1 text-[12px] leading-[18px] text-[#566562]">
-                Jadwal, notifikasi, tampilan, dan privasi bisa kamu atur kapan saja lewat jendela
-                Pengaturan tanpa pindah halaman.
+                Jadwal, notifikasi, dan privasi bisa kamu atur kapan saja lewat jendela Pengaturan
+                tanpa pindah halaman.
               </p>
             </div>
           </div>

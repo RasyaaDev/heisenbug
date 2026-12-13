@@ -75,20 +75,6 @@ export function SettingsTabIcon({ id, active }: { id: SettingsTabId; active: boo
     );
   }
 
-  if (id === 'appearance') {
-    return (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="4" stroke={stroke} strokeWidth="1.8" />
-        <path
-          d="M12 3V5M12 19V21M3 12H5M19 12H21M5.6 5.6L7.1 7.1M16.9 16.9L18.4 18.4M18.4 5.6L16.9 7.1M7.1 16.9L5.6 18.4"
-          stroke={stroke}
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
   if (id === 'privacy') {
     return (
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">

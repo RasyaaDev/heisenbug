@@ -185,23 +185,6 @@ export function SettingsPrivacyTab({
           </form>
         )}
 
-        <div className="flex items-center justify-between gap-4 border-b border-[#EAF0EE] py-4">
-          <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-[#111817]">
-              Izinkan Ringkasan Beban 7 Hari Dibagikan ke Psikolog Care
-            </p>
-            <p className="mt-0.5 text-[12.5px] text-[#566562]">
-              Default mati. Hanya membagikan skor 1-5 tanpa teks jurnal bila kamu aktifkan saat
-              booking.
-            </p>
-          </div>
-          <SettingsToggle
-            checked={prefs.shareWeeklyLoadWithCare}
-            onChange={(val) => onChangePrefs({ ...prefs, shareWeeklyLoadWithCare: val })}
-            ariaLabel="Izinkan Ringkasan Beban 7 Hari Dibagikan ke Psikolog Care"
-          />
-        </div>
-
         <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <p className="text-[14px] font-semibold text-[#111817]">Ekspor Salinan Data Pribadi</p>

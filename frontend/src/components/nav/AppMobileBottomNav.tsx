@@ -19,7 +19,7 @@ export function AppMobileBottomNav({ activeNav, onSelectNav }: AppMobileBottomNa
             key={item.id}
             type="button"
             onClick={() => onSelectNav(item.id)}
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full ${
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-[14px] ${
               active ? 'bg-[#E5B35C]' : 'text-[#566562]'
             }`}
             aria-label={item.label}

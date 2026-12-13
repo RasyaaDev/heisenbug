@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
-  applyAppearancePreferences,
   loadSettingsPrefs,
   saveSettingsPrefs,
-  type AppearancePrefs,
   type NotificationPrefs,
   type PrivacyPrefs,
   type SettingsTabId,
   type UwindSettingsPrefs,
 } from '../../utils/settingsStorage';
 import { SettingsAccountTab } from './SettingsAccountTab';
-import { SettingsAppearanceTab } from './SettingsAppearanceTab';
 import { SettingsNotificationsTab } from './SettingsNotificationsTab';
 import { SettingsTabIcon } from './SettingsPrimitives';
 import { SettingsPrivacyTab } from './SettingsPrivacyTab';
@@ -21,7 +18,9 @@ import { SettingsScheduleTab } from './SettingsScheduleTab';
 interface SettingsModalProps {
   open: boolean;
   initialTab?: SettingsTabId;
+  isDemo?: boolean;
   onClose: () => void;
+  onResetDemo?: () => void;
   onSignOut: () => void;
   onHistoryCleared?: () => void;
   onAccountDeleted: () => void;
@@ -30,7 +29,6 @@ interface SettingsModalProps {
 const SETTINGS_TABS: Array<{ id: SettingsTabId; navLabel: string; headerTitle: string }> = [
   { id: 'schedule', navLabel: 'Jadwal & Ritme', headerTitle: 'Jadwal & Ritme' },
   { id: 'notifications', navLabel: 'Notifikasi', headerTitle: 'Notifikasi & Pengingat' },
-  { id: 'appearance', navLabel: 'Tampilan', headerTitle: 'Tampilan & Mode Fokus' },
   { id: 'privacy', navLabel: 'Privasi & Data', headerTitle: 'Privasi & Data' },
   { id: 'account', navLabel: 'Akun & Keamanan', headerTitle: 'Akun & Keamanan' },
 ];
@@ -38,7 +36,9 @@ const SETTINGS_TABS: Array<{ id: SettingsTabId; navLabel: string; headerTitle: s
 export function SettingsModal({
   open,
   initialTab = 'schedule',
+  isDemo = false,
   onClose,
+  onResetDemo,
   onSignOut,
   onHistoryCleared,
   onAccountDeleted,
@@ -78,13 +78,6 @@ export function SettingsModal({
     const updated: UwindSettingsPrefs = { ...prefs, notifications: next };
     setPrefs(updated);
     saveSettingsPrefs(updated);
-  }
-
-  function handleAppearanceApply(next: AppearancePrefs) {
-    const updated: UwindSettingsPrefs = { ...prefs, appearance: next };
-    setPrefs(updated);
-    saveSettingsPrefs(updated);
-    applyAppearancePreferences(next);
   }
 
   function handlePrivacyChange(next: PrivacyPrefs) {
@@ -139,14 +132,14 @@ export function SettingsModal({
             </nav>
           </div>
 
-          <div className="hidden border-t border-[#EAF0EE] px-3 py-3 md:block">
+          <div className="flex flex-col gap-2 border-t border-[#EAF0EE] px-3 py-3">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 navigate('/profile');
               }}
-              className="flex w-full items-center gap-2.5 rounded-[10px] px-1.5 py-1 text-left transition-colors hover:bg-[#E5F2EC]/70"
+              className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left transition-colors hover:bg-[#E5F2EC]/70"
             >
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E5F2EC]">
                 <img
@@ -157,8 +150,38 @@ export function SettingsModal({
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-semibold text-[#111817]">{user.nama}</p>
-                <p className="truncate text-[11.5px] text-[#566562]">{user.email}</p>
+                <p className="truncate text-[11.5px] text-[#356059]">Lihat Profil Saya</p>
               </div>
+            </button>
+
+            {isDemo && onResetDemo && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onResetDemo();
+                }}
+                className="flex h-9 w-full items-center justify-center rounded-[10px] border border-[#CBE0D8] bg-white px-3 text-[12.5px] font-semibold text-[#356059] transition-colors hover:bg-[#EFF5F1]"
+              >
+                Reset Data Demo
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[#F0D4CE] bg-[#FDF2F0] px-3 text-[13px] font-semibold text-[#8C2D19] transition-colors hover:bg-[#FBE4DF]"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M14 4H6.5C5.67 4 5 4.67 5 5.5V18.5C5 19.33 5.67 20 6.5 20H14M10 12H20M20 12L16.5 8.5M20 12L16.5 15.5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>{isDemo ? 'Keluar Mode Demo' : 'Keluar'}</span>
             </button>
           </div>
         </aside>
@@ -169,26 +192,21 @@ export function SettingsModal({
               {activeMeta.headerTitle}
             </h3>
 
-            <div className="flex items-center gap-2.5">
-              <span className="hidden h-7 items-center rounded-[7px] bg-[#F2F7F5] px-2.5 font-uwind-mono text-[11px] font-semibold text-[#566562] sm:inline-flex">
-                Esc
-              </span>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Tutup pengaturan"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#4B5B58] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
-              >
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path
-                    d="M3 3L13 13M13 3L3 13"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup pengaturan"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#4B5B58] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M3 3L13 13M13 3L3 13"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
           </header>
 
           <div className="min-h-0 flex-1">
@@ -210,13 +228,6 @@ export function SettingsModal({
               />
             )}
 
-            {activeTab === 'appearance' && (
-              <SettingsAppearanceTab
-                prefs={prefs.appearance}
-                onApply={handleAppearanceApply}
-              />
-            )}
-
             {activeTab === 'privacy' && (
               <SettingsPrivacyTab
                 prefs={prefs.privacy}
@@ -229,9 +240,7 @@ export function SettingsModal({
 
             {activeTab === 'account' && (
               <SettingsAccountTab
-                user={user}
                 onPasswordChanged={setAuthenticatedUser}
-                onSignOut={onSignOut}
                 onAccountDeleted={onAccountDeleted}
               />
             )}

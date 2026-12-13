@@ -76,7 +76,7 @@ export function AppLayout() {
       return { activeNav: 'care', showTopBar: false, dateLabel: defaultDateLabel };
     }
     if (path.startsWith('/tutup-hari')) {
-      return { activeNav: null, showTopBar: true, dateLabel: defaultDateLabel };
+      return { activeNav: 'tutup-hari', showTopBar: true, dateLabel: defaultDateLabel };
     }
     if (path.startsWith('/profile')) {
       return { activeNav: null, showTopBar: false, dateLabel: defaultDateLabel };
@@ -190,6 +190,10 @@ export function AppLayout() {
       navigate('/care');
       return;
     }
+    if (nav === 'tutup-hari') {
+      navigate('/tutup-hari');
+      return;
+    }
   }
 
   function handleToggleSettings() {
@@ -198,13 +202,6 @@ export function AppLayout() {
       return;
     }
     openSettings('schedule');
-  }
-
-  function handleOpenTutupHari() {
-    if (settingsOpen) {
-      closeSettings();
-    }
-    navigate('/tutup-hari');
   }
 
   async function handleSignOut() {
@@ -231,13 +228,11 @@ export function AppLayout() {
       <div className="min-h-dvh w-full bg-white font-manrope text-[#111817]">
         <div className="flex min-h-dvh w-full">
           <AppLeftRail
+            user={user}
             activeNav={config.activeNav}
             settingsOpen={settingsOpen}
-            tutupHariActive={!settingsOpen && location.pathname.startsWith('/tutup-hari')}
             onSelectNav={handleSelectNav}
             onOpenSettings={handleToggleSettings}
-            onOpenTutupHari={handleOpenTutupHari}
-            onSignOut={() => void handleSignOut()}
           />
 
           <div
@@ -252,8 +247,6 @@ export function AppLayout() {
               isDemo={isDemo}
               onboardingProfile={onboardingProfile}
               onOpenSettings={openSettings}
-              onResetDemo={handleResetDemo}
-              onSignOut={() => void handleSignOut()}
             />
 
             {noticeBanner && (
@@ -283,7 +276,9 @@ export function AppLayout() {
         <SettingsModal
           open={settingsOpen}
           initialTab={settingsTab}
+          isDemo={isDemo}
           onClose={closeSettings}
+          onResetDemo={handleResetDemo}
           onSignOut={() => void handleSignOut()}
           onHistoryCleared={() => {
             setHistoryRevision((prev) => prev + 1);

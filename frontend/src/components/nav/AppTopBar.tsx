@@ -11,8 +11,6 @@ interface AppTopBarProps {
   isDemo?: boolean;
   onboardingProfile: OnboardingProfile | null;
   onOpenSettings: (tab?: SettingsTabId) => void;
-  onResetDemo?: () => void;
-  onSignOut: () => void;
 }
 
 const uwindMark = '/brand/uwind-mark.png';
@@ -24,17 +22,13 @@ export function AppTopBar({
   isDemo = false,
   onboardingProfile,
   onOpenSettings,
-  onResetDemo,
-  onSignOut,
 }: AppTopBarProps) {
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setProfileMenuOpen(false);
         setNotifOpen(false);
       }
     }
@@ -73,10 +67,11 @@ export function AppTopBar({
           </button>
           <button
             type="button"
-            onClick={onSignOut}
-            className="inline-flex h-9 items-center rounded-full border border-[#E3ECE9] bg-white px-3 text-[12px] font-semibold text-[#111817]"
+            aria-label="Profil dan Pengaturan"
+            onClick={() => onOpenSettings('schedule')}
+            className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#DCE8E6] bg-[#E5F2EC]"
           >
-            {isDemo ? 'Keluar Demo' : 'Keluar'}
+            <img src={avatarSrc} alt={user.nama} className="h-full w-full object-cover" />
           </button>
         </div>
       </div>
@@ -116,10 +111,7 @@ export function AppTopBar({
             <button
               type="button"
               aria-label="Notifikasi pengingat"
-              onClick={() => {
-                setNotifOpen((prev) => !prev);
-                setProfileMenuOpen(false);
-              }}
+              onClick={() => setNotifOpen((prev) => !prev)}
               className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E3ECE9] bg-white text-[#111817] transition-colors hover:bg-[#F7FAF9]"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -139,31 +131,8 @@ export function AppTopBar({
               </svg>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setProfileMenuOpen((prev) => !prev);
-                setNotifOpen(false);
-              }}
-              className="inline-flex h-11 items-center gap-2.5 rounded-full border border-[#E3ECE9] bg-white pl-[7px] pr-3.5 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#F7FAF9]"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#E5F2EC]">
-                <img src={avatarSrc} alt={user.nama} className="h-full w-full object-cover" />
-              </span>
-              <span className="max-w-[140px] truncate">{user.nama}</span>
-              <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
-                <path
-                  d="M1 1L5 5L9 1"
-                  stroke="#566562"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-
             {notifOpen && (
-              <div className="absolute right-14 top-14 z-40 w-[280px] rounded-[16px] border border-[#DCE8E6] bg-white p-4 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
+              <div className="absolute right-0 top-14 z-40 w-[280px] rounded-[16px] border border-[#DCE8E6] bg-white p-4 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
                 <p className="text-[12px] font-bold text-[#111817]">Pengingat Pelan</p>
                 <p className="mt-1 text-[12.5px] leading-[18px] text-[#566562]">
                   {onboardingProfile?.nudges_enabled
@@ -179,61 +148,6 @@ export function AppTopBar({
                   className="mt-3 inline-flex text-[12px] font-semibold text-[#356059] hover:underline"
                 >
                   Ubah preferensi pengingat
-                </button>
-              </div>
-            )}
-
-            {profileMenuOpen && (
-              <div className="absolute right-0 top-14 z-40 w-[220px] rounded-[16px] border border-[#DCE8E6] bg-white p-2 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
-                <div className="border-b border-[#EAF0EE] px-3 py-2">
-                  <p className="truncate text-[13px] font-bold text-[#111817]">{user.nama}</p>
-                  <p className="truncate text-[11.5px] text-[#566562]">@{user.usn}</p>
-                </div>
-                <Link
-                  to="/profile"
-                  onClick={() => setProfileMenuOpen(false)}
-                  className="mt-1 flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#111817] hover:bg-[#F2F7F5]"
-                >
-                  Profil Saya
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileMenuOpen(false);
-                    onOpenSettings('schedule');
-                  }}
-                  className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#111817] hover:bg-[#F2F7F5]"
-                >
-                  Pengaturan
-                </button>
-                <Link
-                  to="/"
-                  onClick={() => setProfileMenuOpen(false)}
-                  className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#111817] hover:bg-[#F2F7F5]"
-                >
-                  Halaman Utama Publik
-                </Link>
-                {isDemo && onResetDemo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      onResetDemo();
-                    }}
-                    className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-[#356059] hover:bg-[#EFF5F1]"
-                  >
-                    Reset Data Demo
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileMenuOpen(false);
-                    onSignOut();
-                  }}
-                  className="mt-1 flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13px] font-semibold text-[#7D3022] hover:bg-[#FBECE8]"
-                >
-                  {isDemo ? 'Keluar Mode Demo' : 'Keluar'}
                 </button>
               </div>
             )}

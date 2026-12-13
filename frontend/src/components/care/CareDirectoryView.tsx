@@ -82,7 +82,7 @@ export function CareDirectoryView({
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <img
               src={pikoCareHero}
               alt="Piko menemani di Kanal Psikolog"

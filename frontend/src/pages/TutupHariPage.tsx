@@ -67,7 +67,7 @@ export function TutupHariPage() {
 
   useEffect(() => {
     setShellConfig({
-      activeNav: null,
+      activeNav: 'tutup-hari',
       showTopBar: true,
       dateLabel: fullDateLabel,
       onSelectNav: undefined,

@@ -1,62 +1,15 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiClientError, changePassword, deleteMyAccount } from '../../lib/api';
 import type { PublicUser } from '../../types/api';
 import { clearLocalCurhatAndBrainDump } from '../../utils/settingsStorage';
 
 interface SettingsAccountTabProps {
-  user: PublicUser;
   onPasswordChanged: (nextUser: PublicUser) => void;
-  onSignOut: () => void;
   onAccountDeleted: () => void;
 }
 
-function detectDeviceLabel(): string {
-  if (typeof navigator === 'undefined') return 'Desktop (Perangkat ini)';
-  const ua = navigator.userAgent;
-  const os = /Windows/i.test(ua)
-    ? 'Windows'
-    : /Mac OS X|Macintosh/i.test(ua)
-      ? 'macOS'
-      : /Android/i.test(ua)
-        ? 'Android'
-        : /iPhone|iPad/i.test(ua)
-          ? 'iOS'
-          : 'Linux';
-  const browser = /Edg\//i.test(ua)
-    ? 'Edge Desktop'
-    : /Chrome\//i.test(ua)
-      ? 'Chrome Desktop'
-      : /Firefox\//i.test(ua)
-        ? 'Firefox Desktop'
-        : /Safari\//i.test(ua)
-          ? 'Safari'
-          : 'Browser';
-  return `${os} · ${browser} (Perangkat ini)`;
-}
-
-function formatLastLogin(iso: string | null): string {
-  if (!iso) return 'Aktif sekarang';
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return 'Aktif sekarang';
-  const datePart = new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(dt);
-  const timePart = new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-    .format(dt)
-    .replace('.', ':');
-  return `Aktif sekarang · Masuk terakhir ${datePart} pukul ${timePart} WIB.`;
-}
-
 export function SettingsAccountTab({
-  user,
   onPasswordChanged,
-  onSignOut,
   onAccountDeleted,
 }: SettingsAccountTabProps) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -66,10 +19,6 @@ export function SettingsAccountTab({
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
-  const deviceLabel = useMemo(() => detectDeviceLabel(), []);
-  const hasGoogle = user.auth_providers?.includes('google') ?? false;
-  const isVerified = user.email_verified !== false;
 
   async function handleSavePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,25 +76,7 @@ export function SettingsAccountTab({
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 overflow-y-auto px-6 py-5 sm:px-7">
-        <div className="flex items-center justify-between gap-4 border-b border-[#EAF0EE] pb-4">
-          <div className="min-w-0">
-            <p className="truncate text-[14.5px] font-semibold text-[#111817]">{user.email}</p>
-            <p className="mt-0.5 text-[12.5px] text-[#566562]">
-              {hasGoogle
-                ? 'Terhubung dengan Akun Google untuk masuk cepat.'
-                : 'Terhubung dengan email dan kata sandi akun Uwind.'}
-            </p>
-          </div>
-          <span
-            className={`inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold ${
-              isVerified ? 'bg-[#E5F2EC] text-[#234A42]' : 'bg-[#FBF2E0] text-[#6B4812]'
-            }`}
-          >
-            {isVerified ? 'Terverifikasi' : 'Belum Verifikasi'}
-          </span>
-        </div>
-
-        <form onSubmit={(e) => void handleSavePassword(e)} className="border-b border-[#EAF0EE] py-5">
+        <form onSubmit={(e) => void handleSavePassword(e)} className="border-b border-[#EAF0EE] pb-5">
           <p className="text-[14px] font-semibold text-[#111817]">Ubah Kata Sandi</p>
 
           <div className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -195,23 +126,7 @@ export function SettingsAccountTab({
           </button>
         </form>
 
-        <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-          <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-[#111817]">{deviceLabel}</p>
-            <p className="mt-0.5 text-[12.5px] text-[#566562]">
-              {formatLastLogin(user.last_login_at)}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex h-10 shrink-0 items-center justify-center rounded-[10px] border border-[#2F5952] bg-white px-5 text-[13px] font-semibold text-[#111817] transition-colors hover:bg-[#F4F9F7]"
-          >
-            Keluar
-          </button>
-        </div>
-
-        <div className="mt-2 rounded-[14px] border border-[#F2D5CF] bg-[#FDF2F0] px-5 py-4">
+        <div className="mt-5 rounded-[14px] border border-[#F2D5CF] bg-[#FDF2F0] px-5 py-4">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="min-w-0">
               <p className="text-[14px] font-semibold text-[#8C2D19]">Hapus Akun Permanen</p>
