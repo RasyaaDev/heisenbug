@@ -12,12 +12,14 @@ interface KalenderMonthViewProps {
   year: number;
   monthIndex: number;
   todayIso: string;
+  selectedDate: string;
+  activePopupDate?: string | null;
   workDays: number[];
   events: CalendarEventItem[];
   onShiftMonth: (deltaMonths: number) => void;
   onSwitchView: (next: KalenderViewMode) => void;
-  onOpenAddEvent: () => void;
-  onOpenDayDetail: (iso: string) => void;
+  onOpenDayDetail: (iso: string, anchorEl?: HTMLElement | null) => void;
+  onClickEvent: (event: CalendarEventItem, anchorEl?: HTMLElement | null) => void;
 }
 
 const WEEKDAY_HEADERS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -27,12 +29,14 @@ export function KalenderMonthView({
   year,
   monthIndex,
   todayIso,
+  selectedDate,
+  activePopupDate,
   workDays,
   events,
   onShiftMonth,
   onSwitchView,
-  onOpenAddEvent,
   onOpenDayDetail,
+  onClickEvent,
 }: KalenderMonthViewProps) {
   const gridDates = buildMonthGridDates(year, monthIndex);
   const workDaySet = new Set(workDays);
@@ -47,13 +51,13 @@ export function KalenderMonthView({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-[#E5EEEC] bg-white px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E5EEEC] bg-white px-5 py-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Bulan sebelumnya"
             onClick={() => onShiftMonth(-1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
           >
             &lsaquo;
           </button>
@@ -64,7 +68,7 @@ export function KalenderMonthView({
             type="button"
             aria-label="Bulan berikutnya"
             onClick={() => onShiftMonth(1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
           >
             &rsaquo;
           </button>
@@ -73,12 +77,12 @@ export function KalenderMonthView({
         <div
           role="tablist"
           aria-label="Mode tampilan kalender"
-          className="inline-flex h-10 items-center rounded-[12px] bg-[#EEF4F2] p-1"
+          className="inline-flex h-10 items-center rounded-[9px] bg-[#EEF4F2] p-1"
         >
           {(
             [
-              { id: 'week', label: 'Minggu' },
               { id: 'month', label: 'Bulan' },
+              { id: 'week', label: 'Minggu' },
               { id: 'day', label: 'Detail Hari' },
             ] as const
           ).map((item) => (
@@ -88,7 +92,7 @@ export function KalenderMonthView({
               role="tab"
               aria-selected={item.id === 'month'}
               onClick={() => onSwitchView(item.id)}
-              className={`inline-flex h-8 items-center rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors ${
+              className={`inline-flex h-8 items-center rounded-[7px] px-3.5 text-[12.5px] font-semibold transition-colors ${
                 item.id === 'month'
                   ? 'bg-white text-[#111817] shadow-xs'
                   : 'text-[#566562] hover:text-[#111817]'
@@ -98,17 +102,9 @@ export function KalenderMonthView({
             </button>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={onOpenAddEvent}
-          className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#FBE78B] px-4 text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#F3DC74]"
-        >
-          + Tambah Acara
-        </button>
       </div>
 
-      <div className="overflow-x-auto rounded-[22px] border border-[#E5EEEC] bg-white p-4">
+      <div className="overflow-x-auto rounded-[14px] border border-[#E5EEEC] bg-white p-4">
         <div className="min-w-[740px]">
           <div className="grid grid-cols-7 gap-2 pb-2.5 text-center">
             {WEEKDAY_HEADERS.map((day, idx) => (
@@ -128,6 +124,7 @@ export function KalenderMonthView({
               const dt = parseIsoDateUtc(iso);
               const inMonth = dt.getUTCMonth() === monthIndex;
               const isToday = iso === todayIso;
+              const isSelected = iso === selectedDate && !isToday;
               const dayNum = dt.getUTCDate();
               const isOffDay = !workDaySet.has(getIsoWeekday(iso));
               const dayEvents = eventsByDate.get(iso) ?? [];
@@ -135,30 +132,49 @@ export function KalenderMonthView({
                 ? String(dayNum)
                 : `${dayNum} ${SHORT_MONTHS[dt.getUTCMonth()] ?? ''}`;
 
+              const isPopupActive = iso === activePopupDate;
+
               return (
-                <button
+                <div
                   key={iso}
-                  type="button"
-                  onClick={() => onOpenDayDetail(iso)}
-                  className={`flex min-h-[112px] flex-col items-start rounded-[14px] border p-2.5 text-left transition-colors ${
-                    isToday
-                      ? 'border-[#2F5952] bg-[#F2F8F5]'
-                      : 'border-[#EDF3F1] bg-[#FAFDFC] hover:border-[#CBE0D8] hover:bg-white'
+                  data-day-cell={iso}
+                  data-calendar-trigger="true"
+                  onClick={(e) => onOpenDayDetail(iso, e.currentTarget)}
+                  className={`flex min-h-[var(--uwind-cal-cell-min-h)] cursor-pointer flex-col items-start rounded-[8px] border p-2.5 text-left transition-colors ${
+                    isPopupActive
+                      ? 'border-[#2F5952] bg-white ring-2 ring-[#2F5952]/20'
+                      : isToday
+                        ? 'border-[#2F5952] bg-[#F2F8F5]'
+                        : isSelected
+                          ? 'border-[#8FB3A8] bg-white'
+                          : 'border-[#E6EFEC] bg-[#FAFDFC] hover:border-[#CBE0D8] hover:bg-white'
                   }`}
                 >
-                  {isToday ? (
-                    <span className="inline-flex items-center rounded-full bg-[#2F5952] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                      {dayNum} · Hari Ini
-                    </span>
-                  ) : (
-                    <span
-                      className={`text-[12.5px] font-bold ${
-                        inMonth ? 'text-[#111817]' : 'text-[#8FA09D]'
-                      }`}
-                    >
-                      {dateTag}
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    data-calendar-trigger="true"
+                    aria-label={`Buka jadwal tanggal ${dayNum} ${formatMonthYearId(year, monthIndex)}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const cell = e.currentTarget.closest('[data-day-cell]') as HTMLElement | null;
+                      onOpenDayDetail(iso, cell ?? e.currentTarget);
+                    }}
+                    className="text-left"
+                  >
+                    {isToday ? (
+                      <span className="inline-flex items-center rounded-[6px] bg-[#2F5952] px-2 py-0.5 text-[11px] font-bold text-white">
+                        {dayNum} · Hari Ini
+                      </span>
+                    ) : (
+                      <span
+                        className={`text-[12.5px] font-bold ${
+                          inMonth ? 'text-[#111817]' : 'text-[#8FA09D]'
+                        }`}
+                      >
+                        {dateTag}
+                      </span>
+                    )}
+                  </button>
 
                   <div className="mt-2 flex w-full flex-col gap-1">
                     {dayEvents.length === 0 && isOffDay && inMonth ? (
@@ -167,26 +183,42 @@ export function KalenderMonthView({
                       dayEvents.slice(0, 2).map((evt) => {
                         const style = getEventVisualStyle(evt);
                         return (
-                          <span
+                          <button
                             key={evt.id}
+                            type="button"
+                            data-calendar-trigger="true"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onClickEvent(evt, e.currentTarget);
+                            }}
                             style={{
                               backgroundColor: style.bg,
+                              borderLeftColor: style.accent,
                               color: style.metaColor,
                             }}
-                            className="block w-full truncate rounded-[7px] px-2 py-1 text-[11px] font-semibold"
+                            className="block w-full truncate rounded-[5px] border-l-[3px] px-2 py-1 text-left text-[11px] font-semibold transition-opacity hover:opacity-85"
                           >
                             {evt.title}
-                          </span>
+                          </button>
                         );
                       })
                     )}
                     {dayEvents.length > 2 && (
-                      <span className="px-1 text-[10.5px] font-semibold text-[#4B5B58]">
+                      <button
+                        type="button"
+                        data-calendar-trigger="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const cell = e.currentTarget.closest('[data-day-cell]') as HTMLElement | null;
+                          onOpenDayDetail(iso, cell ?? e.currentTarget);
+                        }}
+                        className="px-1 text-left text-[10.5px] font-semibold text-[#4B5B58] hover:text-[#111817]"
+                      >
                         +{dayEvents.length - 2} lainnya
-                      </span>
+                      </button>
                     )}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>

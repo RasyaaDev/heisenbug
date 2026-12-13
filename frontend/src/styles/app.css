@@ -21,6 +21,155 @@
 }
 
 @layer base {
+  :root {
+    --uwind-root-base: 15px;
+    --uwind-text-scale-factor: 1;
+    --uwind-shell-max-w: 1344px;
+    --uwind-rail-w-collapsed: 72px;
+    --uwind-rail-w-expanded: 224px;
+    --uwind-rail-py: 12px;
+    --uwind-rail-gap: 10px;
+    --uwind-rail-logo-size: 42px;
+    --uwind-rail-item-h: 40px;
+    --uwind-rail-profile-h: 50px;
+    --uwind-topbar-py: 10px;
+    --uwind-topbar-mb: 12px;
+    --uwind-topbar-btn-h: 38px;
+    --uwind-page-h1-size: 22px;
+    --uwind-hero-h1-size: 30px;
+    --uwind-landing-h1-size: 54px;
+    --uwind-curhat-max-w: 720px;
+    --uwind-curhat-manual-max-w: 790px;
+    --uwind-curhat-textarea-min-h: 112px;
+    --uwind-welcome-hero-min-h: 292px;
+    --uwind-welcome-mascot-h: 216px;
+    --uwind-welcome-card-min-h: 212px;
+    --uwind-fokus-hero-py: 18px;
+    --uwind-fokus-mascot-size: 122px;
+    --uwind-fokus-card-py: 13px;
+    --uwind-timer-dial-size: 312px;
+    --uwind-timer-digit-idle: 58px;
+    --uwind-timer-digit-run: 48px;
+    --uwind-rehat-card-min-h: 224px;
+    --uwind-rehat-ring-size: 148px;
+    --uwind-rehat-mascot-size: 124px;
+    --uwind-cal-sidebar-w: 258px;
+    --uwind-cal-cell-min-h: 94px;
+    --uwind-cal-week-col-min-h: 476px;
+    --uwind-cal-stat-min-h: 128px;
+    --uwind-insight-hero-py: 12px;
+    --uwind-insight-piko-h: 58px;
+    --uwind-insight-chart-h: 168px;
+    --uwind-care-hero-pb: 36px;
+    --uwind-care-hero-mascot-h: 74px;
+    --uwind-care-avatar-size: 52px;
+    --uwind-tutup-summary-min-h: 548px;
+    --uwind-tutup-textarea-min-h: 192px;
+    --uwind-auth-showcase-max-h: 810px;
+    --uwind-settings-modal-h: 620px;
+    --uwind-modal-max-w: 520px;
+  }
+
+  html {
+    font-size: calc(var(--uwind-root-base) * var(--uwind-text-scale-factor));
+  }
+
+  html[data-display-preset='1440x900'] {
+    --uwind-root-base: 15px;
+    --uwind-shell-max-w: 1344px;
+    --uwind-rail-w-collapsed: 72px;
+    --uwind-rail-w-expanded: 224px;
+    --uwind-rail-py: 12px;
+    --uwind-rail-gap: 10px;
+    --uwind-rail-logo-size: 42px;
+    --uwind-rail-item-h: 40px;
+    --uwind-rail-profile-h: 50px;
+    --uwind-topbar-py: 10px;
+    --uwind-topbar-mb: 12px;
+    --uwind-topbar-btn-h: 38px;
+    --uwind-page-h1-size: 22px;
+    --uwind-hero-h1-size: 30px;
+    --uwind-landing-h1-size: 54px;
+    --uwind-curhat-max-w: 720px;
+    --uwind-curhat-manual-max-w: 790px;
+    --uwind-curhat-textarea-min-h: 112px;
+    --uwind-welcome-hero-min-h: 292px;
+    --uwind-welcome-mascot-h: 216px;
+    --uwind-welcome-card-min-h: 212px;
+    --uwind-fokus-hero-py: 18px;
+    --uwind-fokus-mascot-size: 122px;
+    --uwind-fokus-card-py: 13px;
+    --uwind-timer-dial-size: 312px;
+    --uwind-timer-digit-idle: 58px;
+    --uwind-timer-digit-run: 48px;
+    --uwind-rehat-card-min-h: 224px;
+    --uwind-rehat-ring-size: 148px;
+    --uwind-rehat-mascot-size: 124px;
+    --uwind-cal-sidebar-w: 258px;
+    --uwind-cal-cell-min-h: 94px;
+    --uwind-cal-week-col-min-h: 476px;
+    --uwind-cal-stat-min-h: 128px;
+    --uwind-insight-hero-py: 12px;
+    --uwind-insight-piko-h: 58px;
+    --uwind-insight-chart-h: 168px;
+    --uwind-care-hero-pb: 36px;
+    --uwind-care-hero-mascot-h: 74px;
+    --uwind-care-avatar-size: 52px;
+    --uwind-tutup-summary-min-h: 548px;
+    --uwind-tutup-textarea-min-h: 192px;
+    --uwind-auth-showcase-max-h: 810px;
+    --uwind-settings-modal-h: 620px;
+    --uwind-modal-max-w: 520px;
+  }
+
+  html[data-display-preset='1440x1024'] {
+    --uwind-root-base: 16.5px;
+    --uwind-shell-max-w: 1376px;
+    --uwind-rail-w-collapsed: 80px;
+    --uwind-rail-w-expanded: 248px;
+    --uwind-rail-py: 22px;
+    --uwind-rail-gap: 16px;
+    --uwind-rail-logo-size: 50px;
+    --uwind-rail-item-h: 46px;
+    --uwind-rail-profile-h: 60px;
+    --uwind-topbar-py: 16px;
+    --uwind-topbar-mb: 22px;
+    --uwind-topbar-btn-h: 44px;
+    --uwind-page-h1-size: 26px;
+    --uwind-hero-h1-size: 36px;
+    --uwind-landing-h1-size: 64px;
+    --uwind-curhat-max-w: 780px;
+    --uwind-curhat-manual-max-w: 850px;
+    --uwind-curhat-textarea-min-h: 164px;
+    --uwind-welcome-hero-min-h: 368px;
+    --uwind-welcome-mascot-h: 272px;
+    --uwind-welcome-card-min-h: 272px;
+    --uwind-fokus-hero-py: 32px;
+    --uwind-fokus-mascot-size: 158px;
+    --uwind-fokus-card-py: 18px;
+    --uwind-timer-dial-size: 388px;
+    --uwind-timer-digit-idle: 78px;
+    --uwind-timer-digit-run: 64px;
+    --uwind-rehat-card-min-h: 296px;
+    --uwind-rehat-ring-size: 188px;
+    --uwind-rehat-mascot-size: 158px;
+    --uwind-cal-sidebar-w: 284px;
+    --uwind-cal-cell-min-h: 124px;
+    --uwind-cal-week-col-min-h: 616px;
+    --uwind-cal-stat-min-h: 176px;
+    --uwind-insight-hero-py: 18px;
+    --uwind-insight-piko-h: 76px;
+    --uwind-insight-chart-h: 216px;
+    --uwind-care-hero-pb: 48px;
+    --uwind-care-hero-mascot-h: 94px;
+    --uwind-care-avatar-size: 64px;
+    --uwind-tutup-summary-min-h: 700px;
+    --uwind-tutup-textarea-min-h: 272px;
+    --uwind-auth-showcase-max-h: 916px;
+    --uwind-settings-modal-h: 740px;
+    --uwind-modal-max-w: 580px;
+  }
+
   *,
   *::before,
   *::after {
@@ -60,6 +209,18 @@
   }
 }
 
+[data-dev-preview-frame='true'] {
+  transform: translateZ(0);
+}
+
+[data-dev-preview-frame='true'] .h-dvh {
+  height: var(--uwind-preview-frame-h, 900px);
+}
+
+[data-dev-preview-frame='true'] .min-h-dvh {
+  min-height: var(--uwind-preview-frame-h, 900px);
+}
+
 .auth-showcase {
   container-type: size;
 }
@@ -86,11 +247,11 @@ html[data-reduce-motion='true'] *::after {
 }
 
 html[data-text-scale='small'] {
-  font-size: 14.5px;
+  --uwind-text-scale-factor: 0.91;
 }
 
 html[data-text-scale='large'] {
-  font-size: 17.5px;
+  --uwind-text-scale-factor: 1.09;
 }
 
 @keyframes uwindMarqueeLeft {

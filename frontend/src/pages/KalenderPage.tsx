@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { KalenderDayDetailView } from '../components/kalender/KalenderDayDetailView';
 import {
-  KalenderEventFormView,
-  type KalenderEventFormState,
-} from '../components/kalender/KalenderEventFormView';
+  KalenderDayModal,
+  type KalenderModalEventInput,
+} from '../components/kalender/KalenderDayModal';
 import {
   KalenderLeftSidebar,
   type KalenderFilters,
@@ -22,7 +22,6 @@ import {
   buildMonthGridDates,
   deleteCustomCalendarEvent,
   getWeekDates,
-  hhmmToMinutes,
   loadCustomCalendarEvents,
   parseIsoDateUtc,
   shiftIsoDate,
@@ -41,11 +40,13 @@ export function KalenderPage() {
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const initialDateObj = useMemo(() => parseIsoDateUtc(todayIso), [todayIso]);
-  const [view, setView] = useState<KalenderViewMode>('week');
+  const [view, setView] = useState<KalenderViewMode>('month');
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [miniYear, setMiniYear] = useState<number>(initialDateObj.getUTCFullYear());
   const [miniMonth, setMiniMonth] = useState<number>(initialDateObj.getUTCMonth());
   const [plans, setPlans] = useState<PlanHistoryItem[]>([]);
+  const [loadingPlans, setLoadingPlans] = useState<boolean>(true);
+  const [plansError, setPlansError] = useState<string | null>(null);
   const [customEvents, setCustomEvents] = useState<CalendarEventItem[]>(() =>
     loadCustomCalendarEvents(),
   );
@@ -57,16 +58,10 @@ export function KalenderPage() {
     care: true,
     showShutdownLine: false,
   });
-  const [formState, setFormState] = useState<KalenderEventFormState>({
-    title: '',
-    date: todayIso,
-    startTime: '15:30',
-    endTime: '16:15',
-    category: 'meeting',
-    mentalLoad: 3,
-    note: '',
-  });
-  const [formError, setFormError] = useState<string | null>(null);
+  const [dayModalDate, setDayModalDate] = useState<string | null>(null);
+  const [modalAnchorEl, setModalAnchorEl] = useState<HTMLElement | null>(null);
+  const [modalFocusedEvent, setModalFocusedEvent] = useState<CalendarEventItem | null>(null);
+  const [modalEditEvent, setModalEditEvent] = useState<CalendarEventItem | null>(null);
 
   useEffect(() => {
     setShellConfig({
@@ -77,25 +72,25 @@ export function KalenderPage() {
     });
   }, [setShellConfig, fullDateLabel]);
 
-  useEffect(() => {
-    let active = true;
-    async function loadData() {
-      try {
-        const res = await getPlanHistory({ limit: 60 });
-        if (active) setPlans(res.data.items);
-      } catch {
-        if (active) setPlans([]);
-      }
-      if (active) {
-        setCustomEvents(loadCustomCalendarEvents());
-        setCareBookings(loadCareBookings());
-      }
+  const fetchCalendarPlans = useCallback(async () => {
+    setLoadingPlans(true);
+    setPlansError(null);
+    try {
+      const res = await getPlanHistory({ limit: 60 });
+      setPlans(res.data.items);
+    } catch {
+      setPlans([]);
+      setPlansError('Riwayat jadwal harian gagal dimuat. Acara lokalmu tetap tampil.');
+    } finally {
+      setLoadingPlans(false);
     }
-    void loadData();
-    return () => {
-      active = false;
-    };
-  }, [historyRevision]);
+    setCustomEvents(loadCustomCalendarEvents());
+    setCareBookings(loadCareBookings());
+  }, []);
+
+  useEffect(() => {
+    void fetchCalendarPlans();
+  }, [fetchCalendarPlans, historyRevision]);
 
   const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
   const monthGridDates = useMemo(
@@ -105,8 +100,9 @@ export function KalenderPage() {
 
   const visibleDates = useMemo(() => {
     const union = new Set<string>([...weekDates, ...monthGridDates, selectedDate]);
+    if (dayModalDate) union.add(dayModalDate);
     return Array.from(union);
-  }, [weekDates, monthGridDates, selectedDate]);
+  }, [weekDates, monthGridDates, selectedDate, dayModalDate]);
 
   const allMergedEvents = useMemo(
     () =>
@@ -163,6 +159,15 @@ export function KalenderPage() {
   );
   const dayHydrationCount = useMemo(() => loadHydrationCount(selectedDate), [selectedDate, view]);
 
+  const modalDayPlan = useMemo(
+    () => (dayModalDate ? plans.find((p) => p.plan_date === dayModalDate) ?? null : null),
+    [plans, dayModalDate],
+  );
+  const modalDayEvents = useMemo(
+    () => (dayModalDate ? allMergedEvents.filter((e) => e.date === dayModalDate) : []),
+    [allMergedEvents, dayModalDate],
+  );
+
   const workDays = normalizeWorkDays(onboardingProfile?.work_days);
   const workEnd = normalizeHhmm(onboardingProfile?.work_end, '17:00');
 
@@ -181,9 +186,6 @@ export function KalenderPage() {
   function handleSelectDate(iso: string) {
     setSelectedDate(iso);
     syncMiniCalendarToIso(iso);
-    if (view === 'add' || view === 'edit') {
-      setFormState((prev) => ({ ...prev, date: iso }));
-    }
   }
 
   function handleShiftWeek(deltaWeeks: number) {
@@ -192,86 +194,78 @@ export function KalenderPage() {
     syncMiniCalendarToIso(nextIso);
   }
 
-  function handleOpenAddEvent(initialDate?: string) {
-    const targetDate = initialDate ?? selectedDate;
-    setFormError(null);
-    setFormState({
-      title: '',
-      date: targetDate,
-      startTime: '15:30',
-      endTime: '16:15',
-      category: 'meeting',
-      mentalLoad: 3,
-      note: '',
-    });
-    setView('add');
+  function handleOpenDayModal(
+    iso: string,
+    editEvent: CalendarEventItem | null = null,
+    anchorEl: HTMLElement | null = null,
+    focusedEvent: CalendarEventItem | null = null,
+  ) {
+    if (
+      dayModalDate === iso &&
+      anchorEl &&
+      modalAnchorEl === anchorEl &&
+      !editEvent &&
+      (focusedEvent?.id ?? null) === (modalFocusedEvent?.id ?? null)
+    ) {
+      setDayModalDate(null);
+      setModalAnchorEl(null);
+      setModalFocusedEvent(null);
+      setModalEditEvent(null);
+      return;
+    }
+    setSelectedDate(iso);
+    syncMiniCalendarToIso(iso);
+    setModalAnchorEl(anchorEl);
+    setModalEditEvent(editEvent);
+    setModalFocusedEvent(focusedEvent);
+    setDayModalDate(iso);
   }
 
-  function handleOpenEditEvent(evt: CalendarEventItem) {
-    if (evt.source !== 'custom') {
-      setSelectedDate(evt.date);
-      syncMiniCalendarToIso(evt.date);
-      setView('day');
-      return;
-    }
-    setFormError(null);
-    setFormState({
-      id: evt.id,
-      title: evt.title,
-      date: evt.date,
-      startTime: evt.startTime,
-      endTime: evt.endTime,
-      category: evt.category,
-      mentalLoad: evt.mentalLoad,
-      note: evt.note,
-    });
-    setSelectedDate(evt.date);
-    syncMiniCalendarToIso(evt.date);
-    setView('edit');
+  function handleClickCalendarEvent(
+    evt: CalendarEventItem,
+    anchorEl: HTMLElement | null = null,
+  ) {
+    handleOpenDayModal(evt.date, null, anchorEl, evt);
   }
 
-  function handleSaveEvent() {
-    const cleanedTitle = formState.title.trim();
-    if (cleanedTitle.length < 2) {
-      setFormError('Judul acara minimal 2 karakter ya.');
-      return;
-    }
-    if (hhmmToMinutes(formState.endTime) <= hhmmToMinutes(formState.startTime)) {
-      setFormError('Jam selesai harus lebih lambat dari jam mulai.');
-      return;
-    }
-
+  function handleSaveModalEvent(input: KalenderModalEventInput): CalendarEventItem | undefined {
+    const existingIds = new Set(customEvents.map((item) => item.id));
     const updated = upsertCustomCalendarEvent({
-      id: view === 'edit' ? formState.id : undefined,
-      title: cleanedTitle,
-      date: formState.date,
-      startTime: formState.startTime,
-      endTime: formState.endTime,
-      category: formState.category,
-      mentalLoad: formState.mentalLoad,
-      note: formState.note.trim(),
+      id: input.id,
+      title: input.title,
+      date: input.date,
+      startTime: input.startTime,
+      endTime: input.endTime,
+      category: input.category,
+      mentalLoad: input.mentalLoad,
+      note: input.note,
       subtitleTag:
-        formState.category === 'meeting'
+        input.category === 'meeting'
           ? 'Meeting'
-          : formState.category === 'fokus'
+          : input.category === 'fokus'
             ? 'Fokus'
-            : formState.category === 'care'
+            : input.category === 'care'
               ? 'Sesi Care · Privat'
               : 'Rehat Fisik',
     });
+    const saved = input.id
+      ? updated.find((item) => item.id === input.id)
+      : updated.find((item) => !existingIds.has(item.id)) ?? updated[updated.length - 1];
     setCustomEvents(updated);
-    setSelectedDate(formState.date);
-    syncMiniCalendarToIso(formState.date);
-    showNotice(view === 'edit' ? 'Perubahan acara tersimpan di kalender.' : 'Acara baru ditambahkan ke kalender.');
-    setView('week');
+    setModalEditEvent(null);
+    if (saved) {
+      setModalFocusedEvent(saved);
+    }
+    showNotice(input.id ? 'Perubahan acara tersimpan di kalender.' : 'Acara baru ditambahkan ke kalender.');
+    return saved;
   }
 
-  function handleDeleteEvent() {
-    if (!formState.id) return;
-    const remaining = deleteCustomCalendarEvent(formState.id);
+  function handleDeleteModalEvent(eventId: string) {
+    const remaining = deleteCustomCalendarEvent(eventId);
     setCustomEvents(remaining);
+    setModalEditEvent(null);
+    setModalFocusedEvent(null);
     showNotice('Acara dihapus dari kalender.');
-    setView('week');
   }
 
   return (
@@ -299,91 +293,114 @@ export function KalenderPage() {
         dayPlan={dayPlan}
         dayRehatCount={dayRehatCount}
         dayHydrationCount={dayHydrationCount}
-        draftPreview={{
-          title: formState.title,
-          date: formState.date,
-          startTime: formState.startTime,
-          endTime: formState.endTime,
-          category: formState.category,
-          mentalLoad: formState.mentalLoad,
-        }}
-        onOpenEventDetail={handleOpenEditEvent}
-        onOpenTodayDetail={() => {
-          setSelectedDate(todayIso);
-          syncMiniCalendarToIso(todayIso);
-          setView('day');
-        }}
+        onOpenEventDetail={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
+        onOpenTodayDetail={(anchorEl) => handleOpenDayModal(todayIso, null, anchorEl ?? null)}
       />
 
-      {view === 'month' ? (
-        <KalenderMonthView
-          year={miniYear}
-          monthIndex={miniMonth}
-          todayIso={todayIso}
-          workDays={workDays}
-          events={allMergedEvents}
-          onShiftMonth={handleChangeMiniMonth}
-          onSwitchView={setView}
-          onOpenAddEvent={() => handleOpenAddEvent()}
-          onOpenDayDetail={(iso) => {
-            setSelectedDate(iso);
-            syncMiniCalendarToIso(iso);
-            setView('day');
-          }}
-        />
-      ) : view === 'day' ? (
-        <KalenderDayDetailView
-          selectedDate={selectedDate}
-          todayIso={todayIso}
-          dayPlan={dayPlan}
-          dayEvents={dayEvents}
-          rehatCount={dayRehatCount}
-          hydrationCount={dayHydrationCount}
-          workEnd={workEnd}
-          timezone={timezone}
-          onSelectDate={(iso) => {
-            setSelectedDate(iso);
-            syncMiniCalendarToIso(iso);
-          }}
-          onBackToCalendar={() => setView('week')}
-          onEditCustomEvent={handleOpenEditEvent}
-          onOpenAddEvent={() => handleOpenAddEvent(selectedDate)}
-        />
-      ) : view === 'add' || view === 'edit' ? (
-        <KalenderEventFormView
-          mode={view}
-          form={formState}
-          todayIso={todayIso}
-          timezone={timezone}
-          errorMessage={formError}
-          onChange={(patch) => {
-            setFormError(null);
-            setFormState((prev) => ({ ...prev, ...patch }));
-          }}
-          onSubmit={handleSaveEvent}
-          onCancel={() => setView('week')}
-          onDelete={view === 'edit' ? handleDeleteEvent : undefined}
-        />
-      ) : (
-        <KalenderWeekView
-          weekDates={weekDates}
-          todayIso={todayIso}
-          selectedDate={selectedDate}
-          events={filteredWeekEvents}
-          showShutdownLine={filters.showShutdownLine}
-          workEnd={workEnd}
-          timezone={timezone}
-          onShiftWeek={handleShiftWeek}
-          onSwitchView={setView}
-          onOpenAddEvent={() => handleOpenAddEvent()}
-          onOpenDayDetail={(iso) => {
-            setSelectedDate(iso);
-            syncMiniCalendarToIso(iso);
-            setView('day');
-          }}
-          onClickEvent={handleOpenEditEvent}
-        />
-      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        {loadingPlans && (
+          <div
+            role="status"
+            className="flex items-center justify-between rounded-[10px] border border-[#E5EEEC] bg-white px-4 py-2 text-[12.5px] font-medium text-[#566562]"
+          >
+            <span>Memuat jadwal harianmu...</span>
+          </div>
+        )}
+
+        {plansError && !loadingPlans && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#EABEB4] bg-[#FBECE8] px-4 py-2.5 text-[12.5px] font-medium text-[#7D3022]"
+          >
+            <span>{plansError}</span>
+            <button
+              type="button"
+              onClick={() => void fetchCalendarPlans()}
+              className="rounded-[6px] bg-white px-3 py-1 text-[12px] font-bold text-[#7D3022] hover:bg-[#FFF8F6]"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        )}
+
+        {view === 'month' ? (
+          <KalenderMonthView
+            year={miniYear}
+            monthIndex={miniMonth}
+            todayIso={todayIso}
+            selectedDate={selectedDate}
+            activePopupDate={dayModalDate}
+            workDays={workDays}
+            events={allMergedEvents}
+            onShiftMonth={handleChangeMiniMonth}
+            onSwitchView={setView}
+            onOpenDayDetail={(iso, anchorEl) => handleOpenDayModal(iso, null, anchorEl ?? null)}
+            onClickEvent={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
+          />
+        ) : view === 'day' ? (
+          <KalenderDayDetailView
+            selectedDate={selectedDate}
+            todayIso={todayIso}
+            dayPlan={dayPlan}
+            dayEvents={dayEvents}
+            rehatCount={dayRehatCount}
+            hydrationCount={dayHydrationCount}
+            workEnd={workEnd}
+            timezone={timezone}
+            onSelectDate={handleSelectDate}
+            onBackToCalendar={() => setView('month')}
+            onEditCustomEvent={(evt, anchorEl) =>
+              handleOpenDayModal(evt.date, evt, anchorEl ?? null)
+            }
+            onOpenAddEvent={(anchorEl) => handleOpenDayModal(selectedDate, null, anchorEl ?? null)}
+          />
+        ) : (
+          <KalenderWeekView
+            weekDates={weekDates}
+            todayIso={todayIso}
+            selectedDate={selectedDate}
+            events={filteredWeekEvents}
+            showShutdownLine={filters.showShutdownLine}
+            workEnd={workEnd}
+            timezone={timezone}
+            onShiftWeek={handleShiftWeek}
+            onSwitchView={setView}
+            onOpenDayDetail={(iso, anchorEl) => handleOpenDayModal(iso, null, anchorEl ?? null)}
+            onClickEvent={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
+          />
+        )}
+      </div>
+
+      <KalenderDayModal
+        openDate={dayModalDate}
+        anchorEl={modalAnchorEl}
+        todayIso={todayIso}
+        workDays={workDays}
+        workEnd={workEnd}
+        timezone={timezone}
+        onboardingProfile={onboardingProfile}
+        dayPlan={modalDayPlan}
+        dayEvents={modalDayEvents}
+        initialFocusedEvent={modalFocusedEvent}
+        initialEditEvent={modalEditEvent}
+        onClose={() => {
+          setDayModalDate(null);
+          setModalAnchorEl(null);
+          setModalFocusedEvent(null);
+          setModalEditEvent(null);
+        }}
+        onSaveEvent={handleSaveModalEvent}
+        onDeleteEvent={handleDeleteModalEvent}
+        onOpenFullDayView={(iso) => {
+          setSelectedDate(iso);
+          syncMiniCalendarToIso(iso);
+          setView('day');
+          setDayModalDate(null);
+          setModalAnchorEl(null);
+          setModalFocusedEvent(null);
+          setModalEditEvent(null);
+        }}
+      />
     </div>
   );
 }

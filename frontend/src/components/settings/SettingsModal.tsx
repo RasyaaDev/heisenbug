@@ -98,7 +98,7 @@ export function SettingsModal({
         }
       }}
     >
-      <div className="flex h-[min(680px,90dvh)] w-full max-w-[920px] flex-col overflow-hidden rounded-[20px] border border-[#DDE7E4] bg-white shadow-[0_24px_60px_rgba(15,23,22,0.22)] md:flex-row">
+      <div className="flex h-[min(var(--uwind-settings-modal-h),90dvh)] w-full max-w-[920px] flex-col overflow-hidden rounded-[20px] border border-[#DDE7E4] bg-white shadow-[0_24px_60px_rgba(15,23,22,0.22)] md:flex-row">
         <aside className="flex shrink-0 flex-col justify-between border-b border-[#EAF0EE] bg-[#F7FAF9] md:w-[236px] md:border-b-0 md:border-r">
           <div className="px-4 pb-3 pt-5 md:px-3 md:pb-4">
             <div className="px-2">

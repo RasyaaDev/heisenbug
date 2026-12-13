@@ -1,5 +1,9 @@
 import type { ReactElement } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import {
+  DeveloperModeDock,
+  DeveloperModeStage,
+} from './components/dev/DeveloperModeDock';
 import { useAuth } from './context/AuthContext';
 import { AppLayout } from './layouts/AppLayout';
 import { CheckEmailPage } from './pages/auth/CheckEmailPage';
@@ -46,83 +50,88 @@ function ProtectedRoute({ children }: { children: ReactElement }) {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/landing" element={<LandingPage />} />
-      <Route path="/privasi" element={<PrivacyPolicyPage />} />
-      <Route path="/privacy" element={<PrivacyPolicyPage />} />
-      <Route path="/error" element={<ErrorPage />} />
-      <Route path="/404" element={<ErrorPage />} />
-      <Route path="/onboarding" element={<OnboardingPage />} />
-      <Route path="/psikolog" element={<PsychologistPage />} />
-      <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/fokus" element={<DashboardPage initialSection="fokus" />} />
-        <Route path="/rehat" element={<RehatPage />} />
-        <Route path="/kalender" element={<KalenderPage />} />
-        <Route path="/insight" element={<InsightPage />} />
-        <Route path="/care" element={<CarePage />} />
-        <Route path="/tutup-hari" element={<TutupHariPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/settings" element={<DashboardPage />} />
-      </Route>
-      <Route
-        path="/timer"
-        element={
-          <ProtectedRoute>
-            <FocusTimerPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/login"
-        element={
-          <GuestOnlyRoute>
-            <LoginPage />
-          </GuestOnlyRoute>
-        }
-      />
-      <Route
-        path="/signup"
-        element={
-          <GuestOnlyRoute>
-            <SignupPage />
-          </GuestOnlyRoute>
-        }
-      />
-      <Route
-        path="/forgot-password"
-        element={
-          <GuestOnlyRoute>
-            <ForgotPasswordPage />
-          </GuestOnlyRoute>
-        }
-      />
-      <Route
-        path="/check-email"
-        element={
-          <GuestOnlyRoute>
-            <CheckEmailPage />
-          </GuestOnlyRoute>
-        }
-      />
-      <Route
-        path="/verify-email"
-        element={
-          <GuestOnlyRoute>
-            <VerifyEmailPage />
-          </GuestOnlyRoute>
-        }
-      />
-      <Route
-        path="/reset-password"
-        element={
-          <GuestOnlyRoute>
-            <ResetPasswordPage />
-          </GuestOnlyRoute>
-        }
-      />
-      <Route path="*" element={<ErrorPage />} />
-    </Routes>
+    <>
+      <DeveloperModeStage>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/landing" element={<LandingPage />} />
+          <Route path="/privasi" element={<PrivacyPolicyPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/error" element={<ErrorPage />} />
+          <Route path="/404" element={<ErrorPage />} />
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route path="/psikolog" element={<PsychologistPage />} />
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/fokus" element={<DashboardPage initialSection="fokus" />} />
+            <Route path="/rehat" element={<RehatPage />} />
+            <Route path="/kalender" element={<KalenderPage />} />
+            <Route path="/insight" element={<InsightPage />} />
+            <Route path="/care" element={<CarePage />} />
+            <Route path="/tutup-hari" element={<TutupHariPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/settings" element={<DashboardPage />} />
+          </Route>
+          <Route
+            path="/timer"
+            element={
+              <ProtectedRoute>
+                <FocusTimerPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <GuestOnlyRoute>
+                <LoginPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              <GuestOnlyRoute>
+                <SignupPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/forgot-password"
+            element={
+              <GuestOnlyRoute>
+                <ForgotPasswordPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/check-email"
+            element={
+              <GuestOnlyRoute>
+                <CheckEmailPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/verify-email"
+            element={
+              <GuestOnlyRoute>
+                <VerifyEmailPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/reset-password"
+            element={
+              <GuestOnlyRoute>
+                <ResetPasswordPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route path="*" element={<ErrorPage />} />
+        </Routes>
+      </DeveloperModeStage>
+      <DeveloperModeDock />
+    </>
   );
 }

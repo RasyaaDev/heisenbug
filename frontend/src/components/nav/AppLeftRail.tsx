@@ -69,23 +69,40 @@ export function AppLeftRail({
   return (
     <aside
       data-sidebar-expanded={expanded ? 'true' : 'false'}
-      className={`sticky top-0 z-40 hidden h-dvh shrink-0 flex-col justify-between gap-3 py-5 pl-3 pr-2 transition-[width] duration-200 ease-out lg:flex [@media(max-height:760px)]:gap-2 [@media(max-height:760px)]:py-3 ${
-        expanded ? 'w-[236px]' : 'w-[78px] [@media(max-height:760px)]:w-[72px]'
-      }`}
+      style={{
+        width: expanded ? 'var(--uwind-rail-w-expanded)' : 'var(--uwind-rail-w-collapsed)',
+        paddingTop: 'var(--uwind-rail-py)',
+        paddingBottom: 'var(--uwind-rail-py)',
+        gap: 'var(--uwind-rail-gap)',
+      }}
+      className="sticky top-0 z-40 hidden h-dvh shrink-0 flex-col justify-between pl-3 pr-2 transition-[width,padding] duration-200 ease-out lg:flex"
     >
-      <div className="flex w-full flex-col gap-4 [@media(max-height:760px)]:gap-2.5">
+      <div className="flex w-full flex-col gap-[var(--uwind-rail-gap)]">
         <div className="group/logo relative w-full">
           <Link
             to="/"
             aria-label={expanded ? 'Beranda Uwind' : 'Beranda Publik Uwind'}
-            className="flex h-12 w-full items-center overflow-hidden rounded-[16px] transition-opacity hover:opacity-90 [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:rounded-[14px]"
+            style={{ height: 'var(--uwind-rail-logo-size)' }}
+            className="flex w-full items-center overflow-hidden rounded-[14px] transition-opacity hover:opacity-90"
           >
-            <span className="inline-flex h-12 w-[58px] shrink-0 items-center justify-center [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:w-[52px]">
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-[16px] bg-[#3F615C] [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:w-10 [@media(max-height:760px)]:rounded-[14px]">
+            <span
+              style={{
+                height: 'var(--uwind-rail-logo-size)',
+                width: 'calc(var(--uwind-rail-w-collapsed) - 20px)',
+              }}
+              className="inline-flex shrink-0 items-center justify-center"
+            >
+              <span
+                style={{
+                  height: 'var(--uwind-rail-logo-size)',
+                  width: 'var(--uwind-rail-logo-size)',
+                }}
+                className="inline-flex items-center justify-center rounded-[14px] bg-[#3F615C]"
+              >
                 <img
                   src={uwindMark}
                   alt="Uwind"
-                  className="h-[25px] w-[25px] object-contain [@media(max-height:760px)]:h-[21px] [@media(max-height:760px)]:w-[21px]"
+                  className="h-[52%] w-[52%] object-contain"
                 />
               </span>
             </span>
@@ -102,7 +119,7 @@ export function AppLeftRail({
           {!expanded && (
             <div
               role="tooltip"
-              className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/logo:translate-x-0 group-focus-within/logo:opacity-100 group-hover/logo:translate-x-0 group-hover/logo:opacity-100"
+              className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/logo:translate-x-0 group-hover/logo:opacity-100"
             >
               <span
                 aria-hidden="true"
@@ -126,13 +143,14 @@ export function AppLeftRail({
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectNav(item.id)}
-                  className={`flex h-11 w-full items-center overflow-hidden rounded-[14px] transition-colors [@media(max-height:760px)]:h-9 [@media(max-height:760px)]:rounded-[12px] ${
+                  style={{ height: 'var(--uwind-rail-item-h)' }}
+                  className={`flex w-full items-center overflow-hidden rounded-[12px] transition-colors ${
                     active
                       ? 'bg-[#E5B35C] font-semibold text-[#1E1608]'
                       : 'font-medium text-[#566562] hover:bg-[#F2F7F5] hover:text-[#111817]'
                   }`}
                 >
-                  <span className="inline-flex h-full w-11 shrink-0 items-center justify-center [@media(max-height:760px)]:w-[42px]">
+                  <span className="inline-flex h-full w-11 shrink-0 items-center justify-center">
                     <AppNavIcon id={item.id} active={active} />
                   </span>
                   <span
@@ -148,7 +166,7 @@ export function AppLeftRail({
                 {!expanded && (
                   <div
                     role="tooltip"
-                    className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/nav:translate-x-0 group-focus-within/nav:opacity-100 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
+                    className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
                   >
                     <span
                       aria-hidden="true"
@@ -169,9 +187,10 @@ export function AppLeftRail({
               onClick={toggleSidebar}
               aria-label={expanded ? 'Tutup sidebar' : 'Toggle sidebar'}
               aria-expanded={expanded}
-              className="flex h-11 w-full items-center overflow-hidden rounded-[14px] font-medium text-[#566562] transition-colors hover:bg-[#EFF5F1] hover:text-[#234A42] [@media(max-height:760px)]:h-9 [@media(max-height:760px)]:rounded-[12px]"
+              style={{ height: 'var(--uwind-rail-item-h)' }}
+              className="flex w-full items-center overflow-hidden rounded-[12px] font-medium text-[#566562] transition-colors hover:bg-[#EFF5F1] hover:text-[#234A42]"
             >
-              <span className="inline-flex h-full w-11 shrink-0 items-center justify-center [@media(max-height:760px)]:w-[42px]">
+              <span className="inline-flex h-full w-11 shrink-0 items-center justify-center">
                 <SidebarToggleIcon />
               </span>
               <span
@@ -187,7 +206,7 @@ export function AppLeftRail({
             {!expanded && (
               <div
                 role="tooltip"
-                className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 flex -translate-x-1 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/toggle:translate-x-0 group-focus-within/toggle:opacity-100 group-hover/toggle:translate-x-0 group-hover/toggle:opacity-100"
+                className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 flex -translate-x-1 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/toggle:translate-x-0 group-hover/toggle:opacity-100"
               >
                 <span
                   aria-hidden="true"
@@ -209,7 +228,8 @@ export function AppLeftRail({
           aria-label="Profil dan Pengaturan"
           aria-pressed={settingsOpen}
           onClick={onOpenSettings}
-          className={`flex h-[58px] w-full items-center overflow-hidden rounded-[16px] border bg-white p-[5px] text-left transition-colors [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:p-[4px] ${
+          style={{ height: 'var(--uwind-rail-profile-h)' }}
+          className={`flex w-full items-center overflow-hidden rounded-[14px] border bg-white p-[5px] text-left transition-colors ${
             settingsOpen
               ? 'border-[#E5B35C] ring-2 ring-[#E5B35C]/45'
               : 'border-[#DCE8E6] hover:border-[#356059]'
@@ -236,7 +256,7 @@ export function AppLeftRail({
         {!expanded && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/profile:translate-x-0 group-focus-within/profile:opacity-100 group-hover/profile:translate-x-0 group-hover/profile:opacity-100"
+            className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/profile:translate-x-0 group-hover/profile:opacity-100"
           >
             <span
               aria-hidden="true"

@@ -148,7 +148,7 @@ export function HeroSection() {
 
         <div className="relative mx-auto mt-10 flex max-w-[1160px] flex-col items-center text-center sm:mt-14">
           <h1
-            className="uwind-enter max-w-[780px] text-[36px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#09090B] sm:text-[52px] lg:text-[62px]"
+            className="uwind-enter max-w-[780px] text-[36px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#09090B] sm:text-[52px] lg:text-[length:var(--uwind-landing-h1-size)]"
             style={{ animationDelay: '40ms' }}
           >
             Tumpahin Isi Kepala,

@@ -63,12 +63,27 @@ export function AppTopBar({
       </div>
 
       {showDesktopBar && (
-        <header className="sticky top-0 z-30 -ml-5 -mr-8 mb-5 hidden items-center justify-between border-b border-[#E6EFEC] bg-white py-3.5 pl-6 pr-8 lg:flex">
-          <div className="inline-flex h-11 items-center pl-1 text-[13px] font-medium text-[#566562]">
+        <header
+          style={{
+            paddingTop: 'var(--uwind-topbar-py)',
+            paddingBottom: 'var(--uwind-topbar-py)',
+            marginBottom: 'var(--uwind-topbar-mb)',
+          }}
+          className="sticky top-0 z-30 -ml-5 -mr-8 hidden items-center justify-between border-b border-[#E6EFEC] bg-white pl-6 pr-8 lg:flex"
+        >
+          <div
+            style={{ height: 'var(--uwind-topbar-btn-h)' }}
+            className="inline-flex items-center pl-1 text-[13px] font-medium text-[#566562]"
+          >
             {dateLabel}
           </div>
 
           <div className="flex items-center gap-3">
+            {user.account_role === 'superadmin' && (
+              <span className="inline-flex h-9 items-center rounded-full border border-[#CBE0D8] bg-[#E8F3EE] px-3 text-[12px] font-bold text-[#234A42]">
+                Superadmin
+              </span>
+            )}
             {isDemo && (
               <span className="inline-flex h-9 items-center rounded-full border border-[#E7CE97] bg-[#FBF2E0] px-3 text-[12px] font-bold text-[#6B4812]">
                 Mode Akun Demo
@@ -77,7 +92,8 @@ export function AppTopBar({
             <button
               type="button"
               onClick={() => onOpenSettings('schedule')}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E3ECE9] bg-white px-4 text-[12px] font-semibold text-[#356059] transition-colors hover:bg-[#F7FAF9]"
+              style={{ height: 'var(--uwind-topbar-btn-h)' }}
+              className="inline-flex items-center gap-2 rounded-full border border-[#E3ECE9] bg-white px-4 text-[12px] font-semibold text-[#356059] transition-colors hover:bg-[#F7FAF9]"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="8.5" stroke="#356059" strokeWidth="1.9" />

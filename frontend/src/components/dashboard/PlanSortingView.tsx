@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 interface PlanSortingViewProps {
   shortDate: string;
   workEndLabel: string;
-  phase?: 'running' | 'finishing';
+  phase?: 'running' | 'paused' | 'finishing';
+  sidePanel?: ReactNode;
 }
 
 const pikoSorting = '/dashboard/mascots/piko-sorting.png';
@@ -39,10 +40,16 @@ export function PlanSortingView({
   shortDate,
   workEndLabel,
   phase = 'running',
+  sidePanel,
 }: PlanSortingViewProps) {
   const [activeStep, setActiveStep] = useState<1 | 2 | 3 | 4>(1);
   const [progress, setProgress] = useState<number>(12);
   const [tipIndex, setTipIndex] = useState<number>(0);
+  const progressRef = useRef<number>(12);
+
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
 
   useEffect(() => {
     if (phase === 'finishing') {
@@ -51,17 +58,27 @@ export function PlanSortingView({
       return;
     }
 
-    const startMs = Date.now();
-    setActiveStep(1);
-    setProgress(12);
+    if (phase === 'paused') {
+      return;
+    }
 
-    const t1 = window.setTimeout(() => setActiveStep(2), 1400);
-    const t2 = window.setTimeout(() => setActiveStep(3), 3000);
+    const initialProgress = progressRef.current >= 92 ? 12 : progressRef.current;
+    const startedAt = Date.now();
+    const baseElapsedSec = Math.max(0, -4.2 * Math.log(Math.max(0.05, (92 - initialProgress) / 80)));
+
+    const t1 =
+      activeStep < 2
+        ? window.setTimeout(() => setActiveStep((prev) => (prev < 2 ? 2 : prev)), 1200)
+        : undefined;
+    const t2 =
+      activeStep < 3
+        ? window.setTimeout(() => setActiveStep((prev) => (prev < 3 ? 3 : prev)), 2600)
+        : undefined;
 
     const progressTimer = window.setInterval(() => {
-      const elapsedSec = (Date.now() - startMs) / 1000;
+      const elapsedSec = baseElapsedSec + (Date.now() - startedAt) / 1000;
       const eased = Math.min(92, Math.round(12 + 80 * (1 - Math.exp(-elapsedSec / 4.2))));
-      setProgress(eased);
+      setProgress((prev) => Math.max(prev, eased));
     }, 160);
 
     const tipTimer = window.setInterval(() => {
@@ -69,25 +86,33 @@ export function PlanSortingView({
     }, 4400);
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      if (t1 !== undefined) window.clearTimeout(t1);
+      if (t2 !== undefined) window.clearTimeout(t2);
       window.clearInterval(progressTimer);
       window.clearInterval(tipTimer);
     };
   }, [phase]);
 
   const isFinishing = phase === 'finishing' || activeStep === 4;
+  const isPaused = phase === 'paused';
+  const showSidePanel = isPaused && Boolean(sidePanel);
   const currentStepMeta =
     SORTING_STEPS[Math.min(SORTING_STEPS.length - 1, Math.max(0, activeStep - 1))] ??
     SORTING_STEPS[0]!;
 
   return (
-    <div className="mx-auto flex w-full max-w-[840px] flex-1 flex-col items-center px-1 py-4">
-      <div className="my-auto w-full rounded-[20px] border border-[#DCE8E4] bg-white p-5 shadow-[0_14px_38px_rgba(23,54,48,0.06)] sm:p-6">
+    <div className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col items-center justify-center px-1 py-4">
+      <div className="my-auto flex w-full flex-col items-center justify-center lg:flex-row lg:items-stretch">
+        <div
+          className={`w-full rounded-[20px] border border-[#DCE8E4] bg-white p-5 shadow-[0_14px_38px_rgba(23,54,48,0.06)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-6 ${
+            showSidePanel ? 'lg:max-w-[740px] lg:flex-1' : 'max-w-[820px]'
+          }`}
+        >
         <div className="relative overflow-hidden rounded-[18px] bg-[linear-gradient(125deg,#EAF4EE_0%,#F2F8F5_55%,#E1F0E9_100%)] px-6 py-7 sm:px-8 sm:py-8">
           <div
             aria-hidden="true"
             className="uwind-ambient-drift pointer-events-none absolute -right-14 -top-16 h-[220px] w-[280px] rounded-full bg-[#BBDCD3] opacity-45 blur-[58px]"
+            style={isPaused ? { animationPlayState: 'paused' } : undefined}
           />
           <div
             aria-hidden="true"
@@ -99,11 +124,13 @@ export function PlanSortingView({
               <div
                 aria-hidden="true"
                 className="uwind-breath-halo pointer-events-none absolute left-1/2 top-1/2 h-[146px] w-[146px] rounded-full bg-[#C6E4D8]/75 blur-[14px]"
+                style={isPaused ? { animationPlayState: 'paused' } : undefined}
               />
               <svg
                 aria-hidden="true"
                 viewBox="0 0 180 180"
                 className="uwind-orbit-slow pointer-events-none absolute inset-0 h-full w-full"
+                style={isPaused ? { animationPlayState: 'paused' } : undefined}
               >
                 <circle
                   cx="90"
@@ -122,12 +149,16 @@ export function PlanSortingView({
               <span
                 aria-hidden="true"
                 className="uwind-sort-chip absolute -left-1 top-3 rounded-[10px] border border-[#CFE2DB] bg-white/95 px-2 py-1 font-uwind-mono text-[10.5px] font-bold text-[#234A42] shadow-xs"
+                style={isPaused ? { animationPlayState: 'paused' } : undefined}
               >
                 #1 Prioritas
               </span>
               <span
                 aria-hidden="true"
-                style={{ animationDelay: '0.9s' }}
+                style={{
+                  animationDelay: '0.9s',
+                  ...(isPaused ? { animationPlayState: 'paused' } : {}),
+                }}
                 className="uwind-sort-chip absolute -right-2 bottom-5 rounded-[10px] border border-[#EBD6A8] bg-[#FFFBF2]/95 px-2 py-1 font-uwind-mono text-[10.5px] font-bold text-[#7A5216] shadow-xs"
               >
                 Beban 1-5
@@ -138,6 +169,7 @@ export function PlanSortingView({
                 alt="Piko sedang memilah rencana harianmu"
                 width={154}
                 height={154}
+                style={isPaused ? { animationPlayState: 'paused' } : undefined}
                 className="uwind-piko-bob-calm relative z-10 h-[136px] w-[136px] object-contain sm:h-[154px] sm:w-[154px]"
               />
             </div>
@@ -145,16 +177,26 @@ export function PlanSortingView({
             <div className="min-w-0 flex-1 text-center sm:text-left">
               <div className="inline-flex items-center gap-2 rounded-[10px] bg-white/85 px-3 py-1">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="uwind-beacon-ring absolute inline-flex h-full w-full rounded-full bg-[#356059]" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#356059]" />
+                  {!isPaused && (
+                    <span className="uwind-beacon-ring absolute inline-flex h-full w-full rounded-full bg-[#356059]" />
+                  )}
+                  <span
+                    className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                      isPaused ? 'bg-[#C48224]' : 'bg-[#356059]'
+                    }`}
+                  />
                 </span>
                 <span className="font-uwind-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#234A42]">
-                  PIKO MENYUSUN PLAN · {shortDate}
+                  {isPaused
+                    ? `PIKO JEDA SEBENTAR · ${shortDate}`
+                    : `PIKO MENYUSUN PLAN · ${shortDate}`}
                 </span>
               </div>
 
               <h1 className="mt-3 text-[22px] font-bold leading-[30px] tracking-[-0.02em] text-[#111817] sm:text-[26px] sm:leading-[34px]">
-                Bentar ya, Piko pilah pelan-pelan biar harimu nggak berasa penuh.
+                {isPaused
+                  ? 'Sebentar ya, Piko butuh konfirmasi kecil sebelum lanjut.'
+                  : 'Bentar ya, Piko pilah pelan-pelan biar harimu nggak berasa penuh.'}
               </h1>
 
               <p className="mt-2 text-[13.5px] leading-[21px] text-[#4B5B58]">
@@ -165,8 +207,14 @@ export function PlanSortingView({
               <div className="mt-5">
                 <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-[#234A42]">
-                    <span>{isFinishing ? 'Rencana siap dibuka' : currentStepMeta.title}</span>
-                    {!isFinishing && (
+                    <span>
+                      {isPaused
+                        ? 'Menunggu jawabanmu...'
+                        : isFinishing
+                          ? 'Rencana siap dibuka'
+                          : currentStepMeta.title}
+                    </span>
+                    {!isFinishing && !isPaused && (
                       <span className="inline-flex items-center gap-1" aria-hidden="true">
                         <span
                           className="uwind-dot-wave h-1.5 w-1.5 rounded-full bg-[#356059]"
@@ -188,13 +236,19 @@ export function PlanSortingView({
 
                 <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/90">
                   <div
-                    className="relative h-full overflow-hidden rounded-full bg-[linear-gradient(90deg,#2F5952_0%,#457B71_100%)] transition-[width] duration-500 ease-out"
+                    className={`relative h-full overflow-hidden rounded-full transition-[width] duration-500 ease-out ${
+                      isPaused
+                        ? 'bg-[#D59C43]'
+                        : 'bg-[linear-gradient(90deg,#2F5952_0%,#457B71_100%)]'
+                    }`}
                     style={{ width: `${progress}%` }}
                   >
-                    <div
-                      aria-hidden="true"
-                      className="uwind-shimmer-sweep absolute inset-y-0 left-0 w-1/2 bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.45)_50%,transparent_100%)]"
-                    />
+                    {!isPaused && (
+                      <div
+                        aria-hidden="true"
+                        className="uwind-shimmer-sweep absolute inset-y-0 left-0 w-1/2 bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.45)_50%,transparent_100%)]"
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -227,7 +281,8 @@ export function PlanSortingView({
                           : 'text-[#6A7B77]'
                     }`}
                   >
-                    {step.num} · {isDone ? 'SELESAI' : isCurrent ? 'PROSES' : 'BERIKUTNYA'}
+                    {step.num} ·{' '}
+                    {isDone ? 'SELESAI' : isCurrent ? (isPaused ? 'JEDA' : 'PROSES') : 'BERIKUTNYA'}
                   </p>
                   {isDone ? (
                     <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#2F5952] text-[10px] font-bold text-white">
@@ -235,7 +290,9 @@ export function PlanSortingView({
                     </span>
                   ) : isCurrent ? (
                     <span className="relative flex h-2.5 w-2.5">
-                      <span className="uwind-beacon-ring absolute inline-flex h-full w-full rounded-full bg-[#D59C43]" />
+                      {!isPaused && (
+                        <span className="uwind-beacon-ring absolute inline-flex h-full w-full rounded-full bg-[#D59C43]" />
+                      )}
                       <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#C48224]" />
                     </span>
                   ) : null}
@@ -251,6 +308,17 @@ export function PlanSortingView({
           <span key={tipIndex} className="uwind-enter">
             {CALM_TIPS[tipIndex]}
           </span>
+        </div>
+        </div>
+
+        <div
+          className={`transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showSidePanel
+              ? 'mt-4 w-full translate-x-0 opacity-100 lg:ml-5 lg:mt-0 lg:w-[400px] lg:shrink-0'
+              : 'pointer-events-none h-0 w-full translate-x-6 overflow-hidden opacity-0 lg:ml-0 lg:h-auto lg:w-0'
+          }`}
+        >
+          {showSidePanel ? sidePanel : null}
         </div>
       </div>
     </div>
