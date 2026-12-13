@@ -4,8 +4,6 @@ import {
   describeTaskSessions,
   formatCompactDuration,
   getMentalLoadBadgeStyle,
-  normalizeClarifyingPrompts,
-  type ClarificationAnswerEntry,
 } from '../../utils/dashboardUtils';
 import { PikoClarificationPanel } from './PikoClarificationPanel';
 import { TaskEditModal } from './TaskEditModal';
@@ -16,10 +14,8 @@ interface FokusPlanViewProps {
   timezone: string;
   mutatingTaskId: string | null;
   addingSideTask: boolean;
-  submittingClarification: boolean;
   errorMessage: string | null;
   onNewCurhat: () => void;
-  onReplyClarification: (answers: ClarificationAnswerEntry[]) => void;
   onStartBotanicalStudio: (taskId?: string) => void;
   onToggleTaskDone: (task: PlanTask) => Promise<void>;
   onUpdateTask: (taskId: string, patch: UpdateTaskPayload) => Promise<void>;
@@ -34,10 +30,8 @@ export function FokusPlanView({
   plan,
   mutatingTaskId,
   addingSideTask,
-  submittingClarification,
   errorMessage,
   onNewCurhat,
-  onReplyClarification,
   onStartBotanicalStudio,
   onToggleTaskDone,
   onUpdateTask,
@@ -46,7 +40,6 @@ export function FokusPlanView({
   onDeleteTask,
 }: FokusPlanViewProps) {
   const [quickSideTitle, setQuickSideTitle] = useState('');
-  const [dismissedClarificationKey, setDismissedClarificationKey] = useState<string | null>(null);
   const [editingModalTaskId, setEditingModalTaskId] = useState<string | null>(null);
   const [inlineEditTaskId, setInlineEditTaskId] = useState<string | null>(null);
   const [inlineTitleDraft, setInlineTitleDraft] = useState('');
@@ -56,13 +49,6 @@ export function FokusPlanView({
   const inlineInputRef = useRef<HTMLInputElement | null>(null);
   const reorderMenuRef = useRef<HTMLDivElement | null>(null);
   const cancellingInlineRef = useRef(false);
-
-  const clarifyingPrompts = useMemo(() => normalizeClarifyingPrompts(plan), [plan]);
-  const clarificationKey = `${plan.id}:${clarifyingPrompts.map((p) => p.question).join('|')}`;
-  const showInteractiveClarification =
-    plan.ai_status === 'needs_clarification' &&
-    clarifyingPrompts.length > 0 &&
-    dismissedClarificationKey !== clarificationKey;
 
   const orderedQueue = useMemo(
     () => [...plan.main_tasks, ...plan.side_tasks],
@@ -294,18 +280,6 @@ export function FokusPlanView({
           prompts={[]}
           onSubmitAnswers={() => {}}
           onReset={onNewCurhat}
-        />
-      )}
-
-      {showInteractiveClarification && (
-        <PikoClarificationPanel
-          variant="inline"
-          aiStatus={plan.ai_status}
-          summary={plan.ai_summary}
-          prompts={clarifyingPrompts}
-          submitting={submittingClarification}
-          onSubmitAnswers={onReplyClarification}
-          onDismissInline={() => setDismissedClarificationKey(clarificationKey)}
         />
       )}
 

@@ -4,6 +4,7 @@ import { FirstDayWelcomeView } from '../components/dashboard/FirstDayWelcomeView
 import { FokusPlanView } from '../components/dashboard/FokusPlanView';
 import { HomeCurhatView, type HomeComposerMode } from '../components/dashboard/HomeCurhatView';
 import { type ClarificationTurn } from '../components/dashboard/PikoClarificationPanel';
+import { PikoSortingClarifyPanel } from '../components/dashboard/PikoSortingClarifyModal';
 import { PlanSortingView } from '../components/dashboard/PlanSortingView';
 import type { AppNavId } from '../components/nav';
 import { useAuth } from '../context/AuthContext';
@@ -46,7 +47,15 @@ interface DashboardPageProps {
 
 const DEFAULT_MANUAL_DRAFTS: DraftManualTask[] = [];
 const MIN_SORTING_DWELL_MS = 1700;
+const MIN_SORTING_CLARIFY_DWELL_MS = 1000;
 const SORTING_FINISH_BEAT_MS = 520;
+
+function planHasClarificationQuestions(targetPlan: DailyPlan): boolean {
+  return (
+    (targetPlan.ai_status === 'needs_clarification' || targetPlan.ai_status === 'no_tasks') &&
+    normalizeClarifyingPrompts(targetPlan).length > 0
+  );
+}
 
 function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -78,7 +87,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   const [clarificationContext, setClarificationContext] = useState<string>('');
   const [mutatingTaskId, setMutatingTaskId] = useState<string | null>(null);
   const [addingSideTask, setAddingSideTask] = useState(false);
-  const [sortingPhase, setSortingPhase] = useState<'running' | 'finishing'>('running');
+  const [sortingPhase, setSortingPhase] = useState<'running' | 'paused' | 'finishing'>('running');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const mountedRef = useRef(true);
 
@@ -230,12 +239,31 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         raw_dump: payloadDump.slice(0, 4000),
         force_regenerate: Boolean(plan),
       });
-      const stillMounted = await paceSortingFinish(startedAt);
-      if (!stillMounted) return;
-
       const nextPlan = res.data.plan;
       setPlan(nextPlan);
       setClarificationContext(payloadDump.slice(0, 4000));
+
+      if (planHasClarificationQuestions(nextPlan)) {
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < MIN_SORTING_CLARIFY_DWELL_MS) {
+          await sleepMs(MIN_SORTING_CLARIFY_DWELL_MS - elapsed);
+          if (!mountedRef.current) return;
+        }
+        setClarificationPlan(nextPlan);
+        setClarificationTurns([
+          {
+            id: `turn-${Date.now()}`,
+            userText: cleaned,
+            pikoSummary: nextPlan.ai_summary ?? '',
+            prompts: normalizeClarifyingPrompts(nextPlan),
+          },
+        ]);
+        setSortingPhase('paused');
+        return;
+      }
+
+      const stillMounted = await paceSortingFinish(startedAt);
+      if (!stillMounted) return;
       setSortingPhase('running');
 
       if (planHasTasks(nextPlan)) {
@@ -274,7 +302,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
 
   async function handleReplyClarification(
     answers: ClarificationAnswerEntry[],
-    source: 'blocking' | 'inline',
+    source: 'blocking' | 'sorting',
   ) {
     if (answers.length === 0 || submittingClarification) return;
     const baseContext = clarificationContext.trim() || curhatText.trim();
@@ -287,9 +315,10 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     setErrorMessage(null);
     setSubmittingClarification(true);
     const startedAt = Date.now();
-    if (source === 'blocking') {
-      setSortingPhase('running');
-      setScreen('sorting');
+    setSortingPhase('running');
+    setScreen('sorting');
+    if (source === 'sorting') {
+      setClarificationPlan(null);
     }
 
     try {
@@ -298,17 +327,35 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         raw_dump: combinedDump,
         force_regenerate: true,
       });
-      if (source === 'blocking') {
-        const stillMounted = await paceSortingFinish(startedAt);
-        if (!stillMounted) return;
-        setSortingPhase('running');
-      } else if (!mountedRef.current) {
-        return;
-      }
+      if (!mountedRef.current) return;
 
       const nextPlan = res.data.plan;
       setPlan(nextPlan);
       setClarificationContext(combinedDump);
+
+      if (planHasClarificationQuestions(nextPlan)) {
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < 750) {
+          await sleepMs(750 - elapsed);
+          if (!mountedRef.current) return;
+        }
+        setClarificationPlan(nextPlan);
+        setClarificationTurns((prev) => [
+          ...prev,
+          {
+            id: `turn-${Date.now()}`,
+            userText: replySummary,
+            pikoSummary: nextPlan.ai_summary ?? '',
+            prompts: normalizeClarifyingPrompts(nextPlan),
+          },
+        ]);
+        setSortingPhase('paused');
+        return;
+      }
+
+      const stillMounted = await paceSortingFinish(startedAt);
+      if (!stillMounted) return;
+      setSortingPhase('running');
 
       if (planHasTasks(nextPlan)) {
         setClarificationPlan(null);
@@ -316,9 +363,6 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         setCurhatText('');
         saveCurhatDraft(todayIso, '');
         setScreen('fokus');
-        if (source === 'inline') {
-          showNotice('Plan diperbarui sesuai jawabanmu untuk Piko.');
-        }
       } else {
         setClarificationPlan(nextPlan);
         setClarificationTurns((prev) => [
@@ -335,10 +379,8 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
       }
     } catch (err) {
       if (!mountedRef.current) return;
-      if (source === 'blocking') {
-        setSortingPhase('running');
-        setScreen('home');
-      }
+      setSortingPhase('running');
+      setScreen('home');
       if (err instanceof ApiClientError) {
         setErrorMessage(err.message);
       } else {
@@ -347,6 +389,20 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     } finally {
       setSubmittingClarification(false);
     }
+  }
+
+  async function handleAcceptTentativePlanFromSorting() {
+    if (!clarificationPlan || !planHasTasks(clarificationPlan)) return;
+    setPlan(clarificationPlan);
+    setClarificationPlan(null);
+    setClarificationTurns([]);
+    setCurhatText('');
+    saveCurhatDraft(todayIso, '');
+    setSortingPhase('finishing');
+    await sleepMs(SORTING_FINISH_BEAT_MS);
+    if (!mountedRef.current) return;
+    setSortingPhase('running');
+    setScreen('fokus');
   }
 
   function handleResetClarification() {
@@ -528,6 +584,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     (nav: AppNavId) => {
       if (nav === 'home') {
         markFirstDayWelcomeSeen();
+        setSortingPhase('running');
         setComposerMode('curhat');
         setScreen('home');
         navigate('/dashboard?view=curhat', { replace: true });
@@ -535,9 +592,12 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
       }
       if (nav === 'fokus') {
         if (planHasTasks(plan)) {
+          setClarificationPlan(null);
+          setSortingPhase('running');
           setScreen('fokus');
           navigate('/fokus', { replace: true });
         } else {
+          setSortingPhase('running');
           setScreen('home');
           showNotice('Belum ada daftar tugas hari ini. Lengkapi obrolan dengan Piko atau susun manual dulu ya.');
         }
@@ -627,6 +687,22 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
           shortDate={formatShortDate(todayIso)}
           workEndLabel={workEndLabel}
           phase={sortingPhase}
+          sidePanel={
+            sortingPhase === 'paused' && clarificationPlan ? (
+              <PikoSortingClarifyPanel
+                plan={clarificationPlan}
+                submitting={submittingClarification}
+                onSubmitAnswers={(answers) => void handleReplyClarification(answers, 'sorting')}
+                onUseTentativePlan={() => void handleAcceptTentativePlanFromSorting()}
+                onCancelToCurhat={() => {
+                  setClarificationPlan(null);
+                  setSortingPhase('running');
+                  setComposerMode('curhat');
+                  setScreen('home');
+                }}
+              />
+            ) : undefined
+          }
         />
       ) : screen === 'fokus' && plan ? (
         <FokusPlanView
@@ -635,14 +711,12 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
           timezone={timezone}
           mutatingTaskId={mutatingTaskId}
           addingSideTask={addingSideTask}
-          submittingClarification={submittingClarification}
           errorMessage={errorMessage}
           onNewCurhat={() => {
             handleResetClarification();
             setComposerMode('curhat');
             setScreen('home');
           }}
-          onReplyClarification={(answers) => void handleReplyClarification(answers, 'inline')}
           onStartBotanicalStudio={(taskId) => {
             navigate('/timer', { state: { plan, taskId } });
           }}
