@@ -102,7 +102,7 @@ export function AppLeftRail({
           {!expanded && (
             <div
               role="tooltip"
-              className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/logo:translate-x-0 group-focus-within/logo:opacity-100 group-hover/logo:translate-x-0 group-hover/logo:opacity-100"
+              className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/logo:translate-x-0 group-hover/logo:opacity-100"
             >
               <span
                 aria-hidden="true"
@@ -148,7 +148,7 @@ export function AppLeftRail({
                 {!expanded && (
                   <div
                     role="tooltip"
-                    className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/nav:translate-x-0 group-focus-within/nav:opacity-100 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
+                    className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
                   >
                     <span
                       aria-hidden="true"
@@ -187,7 +187,7 @@ export function AppLeftRail({
             {!expanded && (
               <div
                 role="tooltip"
-                className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 flex -translate-x-1 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/toggle:translate-x-0 group-focus-within/toggle:opacity-100 group-hover/toggle:translate-x-0 group-hover/toggle:opacity-100"
+                className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 flex -translate-x-1 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/toggle:translate-x-0 group-hover/toggle:opacity-100"
               >
                 <span
                   aria-hidden="true"
@@ -236,7 +236,7 @@ export function AppLeftRail({
         {!expanded && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-focus-within/profile:translate-x-0 group-focus-within/profile:opacity-100 group-hover/profile:translate-x-0 group-hover/profile:opacity-100"
+            className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/profile:translate-x-0 group-hover/profile:opacity-100"
           >
             <span
               aria-hidden="true"

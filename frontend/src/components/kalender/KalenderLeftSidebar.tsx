@@ -1,21 +1,17 @@
-import type { MentalLoadLevel, OnboardingProfile, PlanHistoryItem } from '../../types/api';
+import type { OnboardingProfile, PlanHistoryItem } from '../../types/api';
 import {
   buildMonthGridDates,
-  checkSlotRhythmSafety,
   formatDdMmYyyy,
   formatMonthYearId,
-  formatShortDayDateId,
-  getEventVisualStyle,
   getMentalLoadText,
   getWeekDates,
   parseIsoDateUtc,
-  type CalendarCategoryId,
   type CalendarEventItem,
 } from '../../utils/kalenderStorage';
 import { getTimezoneShortLabel, normalizeHhmm, normalizeWorkDays } from '../../utils/onboardingUtils';
 import { loadTutupHariByDate } from '../../utils/tutupHariStorage';
 
-export type KalenderViewMode = 'week' | 'month' | 'day' | 'add' | 'edit';
+export type KalenderViewMode = 'month' | 'week' | 'day';
 
 export interface KalenderFilters {
   fokus: boolean;
@@ -23,15 +19,6 @@ export interface KalenderFilters {
   rehat: boolean;
   care: boolean;
   showShutdownLine: boolean;
-}
-
-export interface EventDraftPreview {
-  title: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  category: CalendarCategoryId;
-  mentalLoad: MentalLoadLevel;
 }
 
 interface KalenderLeftSidebarProps {
@@ -52,20 +39,12 @@ interface KalenderLeftSidebarProps {
   dayPlan: PlanHistoryItem | null;
   dayRehatCount: number;
   dayHydrationCount: number;
-  draftPreview: EventDraftPreview;
   onOpenEventDetail: (event: CalendarEventItem) => void;
   onOpenTodayDetail: () => void;
 }
 
 const WEEKDAY_MINI = ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'];
 const pikoReminder = '/kalender/mascots/piko-reminder.png';
-
-const CATEGORY_PREVIEW_LABEL: Record<CalendarCategoryId, string> = {
-  fokus: 'Fokus',
-  meeting: 'Kerja',
-  rehat: 'Rehat',
-  care: 'Care',
-};
 
 export function KalenderLeftSidebar({
   view,
@@ -85,7 +64,6 @@ export function KalenderLeftSidebar({
   dayPlan,
   dayRehatCount,
   dayHydrationCount,
-  draftPreview,
   onOpenEventDetail,
   onOpenTodayDetail,
 }: KalenderLeftSidebarProps) {
@@ -104,32 +82,13 @@ export function KalenderLeftSidebar({
   const gridDates = buildMonthGridDates(miniYear, miniMonth);
   const activeWeekSet = new Set(getWeekDates(selectedDate));
 
-  const slotSafety = checkSlotRhythmSafety(
-    draftPreview.startTime,
-    draftPreview.endTime,
-    onboardingProfile,
-    timezone,
-  );
-
-  const previewStyle = getEventVisualStyle({
-    id: 'preview',
-    title: draftPreview.title || 'Acara Baru',
-    date: draftPreview.date,
-    startTime: draftPreview.startTime,
-    endTime: draftPreview.endTime,
-    category: draftPreview.category,
-    mentalLoad: draftPreview.mentalLoad,
-    note: '',
-    source: 'custom',
-  });
-
   const dayMainDone = dayPlan?.main_tasks.filter((t) => t.status === 'done').length ?? 0;
   const dayMainTotal = dayPlan?.main_tasks.length ?? 0;
   const dayShutdown = loadTutupHariByDate(selectedDate);
 
   return (
     <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-104px)] lg:w-[272px] lg:overflow-y-auto lg:pr-1">
-      <div className="rounded-[20px] border border-[#E5EEEC] bg-white p-4">
+      <div className="rounded-[14px] border border-[#E5EEEC] bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[14.5px] font-bold text-[#111817]">
             {formatMonthYearId(miniYear, miniMonth)}
@@ -139,7 +98,7 @@ export function KalenderLeftSidebar({
               type="button"
               aria-label="Bulan sebelumnya"
               onClick={() => onChangeMiniMonth(-1)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E5EEEC] text-[13px] font-bold text-[#4B5B58] hover:bg-[#EFF5F1]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#E5EEEC] text-[13px] font-bold text-[#4B5B58] hover:bg-[#EFF5F1]"
             >
               &lsaquo;
             </button>
@@ -147,7 +106,7 @@ export function KalenderLeftSidebar({
               type="button"
               aria-label="Bulan berikutnya"
               onClick={() => onChangeMiniMonth(1)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E5EEEC] text-[13px] font-bold text-[#4B5B58] hover:bg-[#EFF5F1]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#E5EEEC] text-[13px] font-bold text-[#4B5B58] hover:bg-[#EFF5F1]"
             >
               &rsaquo;
             </button>
@@ -174,7 +133,7 @@ export function KalenderLeftSidebar({
             return (
               <div
                 key={row[0] ?? rowIdx}
-                className={`grid grid-cols-7 items-center rounded-full py-0.5 ${
+                className={`grid grid-cols-7 items-center rounded-[8px] py-0.5 ${
                   isRowActiveWeek ? 'bg-[#E5F2EC]' : ''
                 }`}
               >
@@ -188,7 +147,7 @@ export function KalenderLeftSidebar({
                       key={iso}
                       type="button"
                       onClick={() => onSelectDate(iso)}
-                      className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-semibold transition-colors ${
+                      className={`mx-auto flex h-7 w-7 items-center justify-center rounded-[6px] text-[12px] font-semibold transition-colors ${
                         isSelected
                           ? 'bg-[#2F5952] text-white'
                           : isToday
@@ -208,55 +167,9 @@ export function KalenderLeftSidebar({
         </div>
       </div>
 
-      {view === 'add' || view === 'edit' ? (
+      {view === 'month' ? (
         <>
-          <div className="relative overflow-hidden rounded-[20px] bg-[#2E564F] p-4 text-white">
-            <div className="flex items-start gap-3">
-              <img src={pikoReminder} alt="Piko" className="h-11 w-11 shrink-0 object-contain" />
-              <div>
-                <p className="font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#A8D5C5]">
-                  JAGA RITME KERJA
-                </p>
-                <p className="mt-0.5 text-[14.5px] font-bold leading-[20px] text-white">
-                  {slotSafety.headline}
-                </p>
-              </div>
-            </div>
-            <p className="mt-3 text-[12px] leading-[18px] text-[#D7EAE3]">{slotSafety.detail}</p>
-          </div>
-
-          <div className="rounded-[20px] border border-[#E5EEEC] bg-white p-4">
-            <h3 className="text-[14px] font-bold text-[#111817]">Pratinjau Kartu Jadwal</h3>
-            <div
-              style={{
-                backgroundColor: previewStyle.bg,
-                borderColor: previewStyle.border,
-              }}
-              className="mt-3 rounded-[14px] border p-3.5"
-            >
-              <p
-                style={{ color: previewStyle.metaColor }}
-                className="font-uwind-mono text-[10.5px] font-semibold uppercase"
-              >
-                {draftPreview.startTime} - {draftPreview.endTime} {tzLabel} ·{' '}
-                {formatShortDayDateId(draftPreview.date)}
-              </p>
-              <p className="mt-1 text-[14px] font-bold text-[#111817]">
-                {draftPreview.title.trim() || 'Judul acara barumu'}
-              </p>
-              <p style={{ color: previewStyle.metaColor }} className="mt-1 text-[11.5px] font-semibold">
-                Kategori: {CATEGORY_PREVIEW_LABEL[draftPreview.category]} · Beban{' '}
-                {getMentalLoadText(draftPreview.mentalLoad)} ({draftPreview.mentalLoad}/5)
-              </p>
-            </div>
-            <p className="mt-3 text-[12px] leading-[18px] text-[#5E6E6B]">
-              Pengingat lembut akan muncul 10 menit sebelum acara dimulai.
-            </p>
-          </div>
-        </>
-      ) : view === 'month' ? (
-        <>
-          <div className="relative overflow-hidden rounded-[20px] bg-[#2E564F] p-4 text-white">
+          <div className="relative overflow-hidden rounded-[14px] bg-[#2E564F] p-4 text-white">
             <div className="flex items-start gap-3">
               <img src={pikoReminder} alt="Piko" className="h-11 w-11 shrink-0 object-contain" />
               <div>
@@ -274,28 +187,28 @@ export function KalenderLeftSidebar({
             <button
               type="button"
               onClick={onOpenTodayDetail}
-              className="mt-3.5 inline-flex h-10 w-full items-center justify-center rounded-[11px] bg-[#E5B35C] text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
+              className="mt-3.5 inline-flex h-10 w-full items-center justify-center rounded-[8px] bg-[#E5B35C] text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
             >
               Buka Detail Hari Ini
             </button>
           </div>
 
-          <div className="rounded-[20px] border border-[#E5EEEC] bg-white p-4">
+          <div className="rounded-[14px] border border-[#E5EEEC] bg-white p-4">
             <h3 className="text-[14px] font-bold text-[#111817]">Penanda Beban &amp; Kategori</h3>
             <div className="mt-3 flex flex-col gap-2">
-              <div className="rounded-[10px] bg-[#E8F3EE] px-3 py-2 text-[12px] font-semibold text-[#234A42]">
+              <div className="rounded-[8px] bg-[#E8F3EE] px-3 py-2 text-[12px] font-semibold text-[#234A42]">
                 Fokus / Beban Ringan (1-2/5)
               </div>
-              <div className="rounded-[10px] bg-[#FBF2DE] px-3 py-2 text-[12px] font-semibold text-[#7A5216]">
+              <div className="rounded-[8px] bg-[#FBF2DE] px-3 py-2 text-[12px] font-semibold text-[#7A5216]">
                 Meeting / Beban Sedang (3/5)
               </div>
-              <div className="rounded-[10px] bg-[#FBECE8] px-3 py-2 text-[12px] font-semibold text-[#8E3522]">
+              <div className="rounded-[8px] bg-[#FBECE8] px-3 py-2 text-[12px] font-semibold text-[#8E3522]">
                 Prioritas Berat (4-5/5)
               </div>
-              <div className="rounded-[10px] bg-[#E4F2F7] px-3 py-2 text-[12px] font-semibold text-[#1B576C]">
+              <div className="rounded-[8px] bg-[#E4F2F7] px-3 py-2 text-[12px] font-semibold text-[#1B576C]">
                 Istirahat &amp; Rehat Fisik
               </div>
-              <div className="rounded-[10px] bg-[#E5F2EE] px-3 py-2 text-[12px] font-semibold text-[#234A42]">
+              <div className="rounded-[8px] bg-[#E5F2EE] px-3 py-2 text-[12px] font-semibold text-[#234A42]">
                 Sesi Psikolog (Care)
               </div>
             </div>
@@ -303,7 +216,7 @@ export function KalenderLeftSidebar({
         </>
       ) : view === 'day' ? (
         <>
-          <div className="relative overflow-hidden rounded-[20px] bg-[#2E564F] p-4 text-white">
+          <div className="relative overflow-hidden rounded-[14px] bg-[#2E564F] p-4 text-white">
             <div className="flex items-start gap-3">
               <img src={pikoReminder} alt="Piko" className="h-11 w-11 shrink-0 object-contain" />
               <div>
@@ -326,9 +239,9 @@ export function KalenderLeftSidebar({
             </p>
           </div>
 
-          <div className="rounded-[20px] border border-[#E5EEEC] bg-white p-4">
+          <div className="rounded-[14px] border border-[#E5EEEC] bg-white p-4">
             <h3 className="text-[14px] font-bold text-[#111817]">Refleksi Tutup Hari</h3>
-            <div className="mt-3 rounded-[14px] bg-[#E8F3EE] p-3.5">
+            <div className="mt-3 rounded-[8px] bg-[#E8F3EE] p-3.5">
               <p className="font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#234A42]">
                 {dayShutdown?.reflection ? 'YANG BIKIN LEGA HARI ITU' : 'RINGKASAN PIKO'}
               </p>
@@ -340,7 +253,7 @@ export function KalenderLeftSidebar({
                     : 'Belum ada catatan refleksi pada tanggal ini. Tutup harimu lewat Ritual Tutup Hari agar terekam rapi.'}
               </p>
             </div>
-            <div className="mt-3 rounded-[14px] bg-[#F5F8F7] p-3.5">
+            <div className="mt-3 rounded-[8px] bg-[#F5F8F7] p-3.5">
               <p className="font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#566562]">
                 RITME HARIAN
               </p>
@@ -352,7 +265,7 @@ export function KalenderLeftSidebar({
         </>
       ) : (
         <>
-          <div className="relative overflow-hidden rounded-[20px] bg-[#2E564F] p-4 text-white">
+          <div className="relative overflow-hidden rounded-[14px] bg-[#2E564F] p-4 text-white">
             <div className="flex items-start gap-3">
               <img src={pikoReminder} alt="Piko" className="h-11 w-11 shrink-0 object-contain" />
               <div className="min-w-0">
@@ -378,13 +291,13 @@ export function KalenderLeftSidebar({
                   onOpenTodayDetail();
                 }
               }}
-              className="mt-3.5 inline-flex h-10 w-full items-center justify-center rounded-[11px] bg-[#E5B35C] text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
+              className="mt-3.5 inline-flex h-10 w-full items-center justify-center rounded-[8px] bg-[#E5B35C] text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
             >
               {nextUpcomingEvent ? 'Buka Detail Acara' : 'Buka Detail Hari Ini'}
             </button>
           </div>
 
-          <div className="rounded-[20px] border border-[#E5EEEC] bg-white p-4">
+          <div className="rounded-[14px] border border-[#E5EEEC] bg-white p-4">
             <h3 className="text-[14px] font-bold text-[#111817]">Filter Kategori</h3>
             <div className="mt-3 flex flex-col gap-2.5">
               {(
@@ -417,7 +330,7 @@ export function KalenderLeftSidebar({
             </div>
           </div>
 
-          <div className="rounded-[20px] border border-[#E5EEEC] bg-white p-4">
+          <div className="rounded-[14px] border border-[#E5EEEC] bg-white p-4">
             <h3 className="text-[14px] font-bold text-[#111817]">Ritme Kerja Aktif</h3>
             <p className="mt-1.5 font-uwind-mono text-[11.5px] text-[#4B5B58]">
               {workDaysLabel} · {workStart}-{workEnd} {tzLabel} · Rehat {firstBreak}

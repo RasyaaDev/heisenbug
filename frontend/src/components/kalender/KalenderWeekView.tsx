@@ -19,7 +19,6 @@ interface KalenderWeekViewProps {
   timezone: string;
   onShiftWeek: (deltaWeeks: number) => void;
   onSwitchView: (next: KalenderViewMode) => void;
-  onOpenAddEvent: () => void;
   onOpenDayDetail: (iso: string) => void;
   onClickEvent: (event: CalendarEventItem) => void;
 }
@@ -36,7 +35,6 @@ export function KalenderWeekView({
   timezone,
   onShiftWeek,
   onSwitchView,
-  onOpenAddEvent,
   onOpenDayDetail,
   onClickEvent,
 }: KalenderWeekViewProps) {
@@ -47,13 +45,13 @@ export function KalenderWeekView({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-[#E5EEEC] bg-white px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E5EEEC] bg-white px-5 py-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Minggu sebelumnya"
             onClick={() => onShiftWeek(-1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
           >
             &lsaquo;
           </button>
@@ -64,7 +62,7 @@ export function KalenderWeekView({
             type="button"
             aria-label="Minggu berikutnya"
             onClick={() => onShiftWeek(1)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E5EEEC] text-[14px] font-bold text-[#356059] hover:bg-[#EFF5F1]"
           >
             &rsaquo;
           </button>
@@ -73,12 +71,12 @@ export function KalenderWeekView({
         <div
           role="tablist"
           aria-label="Mode tampilan kalender"
-          className="inline-flex h-10 items-center rounded-[12px] bg-[#EEF4F2] p-1"
+          className="inline-flex h-10 items-center rounded-[9px] bg-[#EEF4F2] p-1"
         >
           {(
             [
-              { id: 'week', label: 'Minggu' },
               { id: 'month', label: 'Bulan' },
+              { id: 'week', label: 'Minggu' },
               { id: 'day', label: 'Detail Hari' },
             ] as const
           ).map((item) => (
@@ -88,7 +86,7 @@ export function KalenderWeekView({
               role="tab"
               aria-selected={item.id === 'week'}
               onClick={() => onSwitchView(item.id)}
-              className={`inline-flex h-8 items-center rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors ${
+              className={`inline-flex h-8 items-center rounded-[7px] px-3.5 text-[12.5px] font-semibold transition-colors ${
                 item.id === 'week'
                   ? 'bg-white text-[#111817] shadow-xs'
                   : 'text-[#566562] hover:text-[#111817]'
@@ -98,17 +96,9 @@ export function KalenderWeekView({
             </button>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={onOpenAddEvent}
-          className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#FBE78B] px-4 text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#F3DC74]"
-        >
-          + Tambah Acara
-        </button>
       </div>
 
-      <div className="overflow-x-auto rounded-[22px] border border-[#E5EEEC] bg-white p-3.5 sm:p-4">
+      <div className="overflow-x-auto rounded-[14px] border border-[#E5EEEC] bg-white p-3.5 sm:p-4">
         <div className="min-w-[820px]">
           <div className="grid grid-cols-[50px_repeat(7,minmax(0,1fr))] gap-2">
             <div className="flex items-center justify-center font-uwind-mono text-[10px] font-semibold text-[#566562]">
@@ -125,7 +115,7 @@ export function KalenderWeekView({
                   key={iso}
                   type="button"
                   onClick={() => onOpenDayDetail(iso)}
-                  className={`flex flex-col items-center justify-center rounded-[14px] px-1.5 py-2.5 text-center transition-colors ${
+                  className={`flex flex-col items-center justify-center rounded-[8px] px-1.5 py-2.5 text-center transition-colors ${
                     isToday || isSelected
                       ? 'bg-[#E5F2EC] text-[#234A42]'
                       : isWeekend
@@ -138,7 +128,7 @@ export function KalenderWeekView({
                   </span>
                   <span className="mt-0.5 text-[18px] font-bold leading-[22px]">{dayNum}</span>
                   {isToday && (
-                    <span className="mt-0.5 rounded-full bg-[#2F5952] px-1.5 py-0.5 text-[9.5px] font-semibold leading-none text-white">
+                    <span className="mt-0.5 rounded-[6px] bg-[#2F5952] px-1.5 py-0.5 text-[9.5px] font-semibold leading-none text-white">
                       Hari Ini
                     </span>
                   )}
@@ -161,7 +151,7 @@ export function KalenderWeekView({
               return (
                 <div
                   key={iso}
-                  className={`flex min-h-[540px] flex-col justify-between gap-2 rounded-[16px] border p-1.5 ${
+                  className={`flex min-h-[540px] flex-col justify-between gap-2 rounded-[10px] border p-1.5 ${
                     isToday
                       ? 'border-[#CEE3DC] bg-[#FAFDFC]'
                       : isWeekend
@@ -171,9 +161,13 @@ export function KalenderWeekView({
                 >
                   <div className="flex flex-col gap-2">
                     {colEvents.length === 0 ? (
-                      <div className="rounded-[12px] border border-dashed border-[#DCE8E4] px-2 py-5 text-center text-[11px] text-[#566562]">
+                      <button
+                        type="button"
+                        onClick={() => onOpenDayDetail(iso)}
+                        className="rounded-[8px] border border-dashed border-[#DCE8E4] px-2 py-5 text-center text-[11px] text-[#566562] transition-colors hover:border-[#9CB8AF] hover:bg-[#F7FAF9]"
+                      >
                         Kosong
-                      </div>
+                      </button>
                     ) : (
                       colEvents.map((evt) => {
                         const style = getEventVisualStyle(evt);
@@ -193,7 +187,7 @@ export function KalenderWeekView({
                               backgroundColor: style.bg,
                               borderColor: style.border,
                             }}
-                            className="flex w-full flex-col rounded-[12px] border p-2.5 text-left transition-transform hover:-translate-y-0.5"
+                            className="flex w-full flex-col rounded-[8px] border p-2.5 text-left transition-transform hover:-translate-y-0.5"
                           >
                             <span className="line-clamp-2 text-[12px] font-bold leading-[16px] text-[#111817]">
                               {evt.title}

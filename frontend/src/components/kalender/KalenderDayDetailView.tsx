@@ -75,12 +75,12 @@ export function KalenderDayDetailView({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-[#E5EEEC] bg-white px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E5EEEC] bg-white px-5 py-3">
         <h1 className="text-[18px] font-bold tracking-[-0.01em] text-[#111817]">
           {formatDdMmYyyy(selectedDate)}
         </h1>
 
-        <div className="inline-flex h-10 items-center rounded-[12px] bg-[#EEF4F2] p-1">
+        <div className="inline-flex h-10 items-center rounded-[9px] bg-[#EEF4F2] p-1">
           {quickDateTabs.map((tab) => {
             const active = selectedDate === tab.iso;
             return (
@@ -88,7 +88,7 @@ export function KalenderDayDetailView({
                 key={tab.iso}
                 type="button"
                 onClick={() => onSelectDate(tab.iso)}
-                className={`inline-flex h-8 items-center rounded-[9px] px-3 text-[12px] font-semibold transition-colors ${
+                className={`inline-flex h-8 items-center rounded-[7px] px-3 text-[12px] font-semibold transition-colors ${
                   active
                     ? 'bg-white text-[#111817] shadow-xs'
                     : 'text-[#566562] hover:text-[#111817]'
@@ -103,14 +103,14 @@ export function KalenderDayDetailView({
         <button
           type="button"
           onClick={onBackToCalendar}
-          className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#E5B35C] px-4 text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
+          className="inline-flex h-10 items-center justify-center rounded-[8px] bg-[#E5B35C] px-4 text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
         >
           Kembali ke Kalender
         </button>
       </div>
 
-      <div className="flex flex-col gap-5 rounded-[22px] border border-[#E5EEEC] bg-white p-5 sm:p-6">
-        <div className="rounded-[16px] bg-[#EDF5F1] px-5 py-4">
+      <div className="flex flex-col gap-5 rounded-[14px] border border-[#E5EEEC] bg-white p-5 sm:p-6">
+        <div className="rounded-[10px] bg-[#EDF5F1] px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#2F5952]">
               CURHAT PAGI · {formatShortDayDateId(selectedDate)}
@@ -154,7 +154,7 @@ export function KalenderDayDetailView({
 
           <div className="mt-3.5 flex flex-col gap-2.5">
             {mainTasks.length === 0 && customOrCareEvents.length === 0 ? (
-              <div className="rounded-[14px] border border-dashed border-[#D5E4DF] bg-[#F9FCFB] px-4 py-8 text-center text-[13.5px] text-[#566562]">
+              <div className="rounded-[8px] border border-dashed border-[#D5E4DF] bg-[#F9FCFB] px-4 py-8 text-center text-[13.5px] text-[#566562]">
                 Belum ada tugas utama atau acara khusus pada {formatDdMmYyyy(selectedDate)}.
               </div>
             ) : (
@@ -167,7 +167,7 @@ export function KalenderDayDetailView({
                     <div
                       key={task.id}
                       style={{ backgroundColor: rowBg }}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] px-4 py-3.5"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] px-4 py-3.5"
                     >
                       <div>
                         <p
@@ -192,7 +192,7 @@ export function KalenderDayDetailView({
                     <div
                       key={evt.id}
                       style={{ backgroundColor: style.bg }}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] px-4 py-3.5"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] px-4 py-3.5"
                     >
                       <div>
                         <p
@@ -232,7 +232,7 @@ export function KalenderDayDetailView({
         </div>
 
         <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
-          <div className="flex min-h-[160px] flex-col justify-center rounded-[18px] bg-[#F5F8F7] px-5 py-6">
+          <div className="flex min-h-[160px] flex-col justify-center rounded-[10px] bg-[#F5F8F7] px-5 py-6">
             <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#566562]">
               WAKTU FOKUS
             </p>
@@ -241,7 +241,7 @@ export function KalenderDayDetailView({
             </p>
           </div>
 
-          <div className="flex min-h-[160px] flex-col justify-center rounded-[18px] bg-[#E4F2F7] px-5 py-6">
+          <div className="flex min-h-[160px] flex-col justify-center rounded-[10px] bg-[#E4F2F7] px-5 py-6">
             <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#1B576C]">
               REHAT DIAMBIL
             </p>
@@ -250,7 +250,7 @@ export function KalenderDayDetailView({
             </p>
           </div>
 
-          <div className="flex min-h-[160px] flex-col justify-center rounded-[18px] bg-[#E8F3EE] px-5 py-6">
+          <div className="flex min-h-[160px] flex-col justify-center rounded-[10px] bg-[#E8F3EE] px-5 py-6">
             <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#234A42]">
               TUTUP HARI
             </p>
