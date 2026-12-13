@@ -5,6 +5,8 @@ interface StyledTimePickerProps {
   value: string;
   tzLabel: string;
   onChange: (nextHhmm: string) => void;
+  compact?: boolean;
+  align?: 'left' | 'right';
 }
 
 const HOURS = Array.from({ length: 24 }, (_, idx) => String(idx).padStart(2, '0'));
@@ -40,7 +42,14 @@ function usePopoverDismiss(open: boolean, onClose: () => void) {
   return containerRef;
 }
 
-export function StyledTimePicker({ id, value, tzLabel, onChange }: StyledTimePickerProps) {
+export function StyledTimePicker({
+  id,
+  value,
+  tzLabel,
+  onChange,
+  compact = false,
+  align = 'left',
+}: StyledTimePickerProps) {
   const [open, setOpen] = useState(false);
   const containerRef = usePopoverDismiss(open, () => setOpen(false));
 
@@ -64,7 +73,9 @@ export function StyledTimePicker({ id, value, tzLabel, onChange }: StyledTimePic
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-[8px] border px-3.5 text-left font-uwind-mono text-[13px] font-semibold text-[#111817] transition-colors ${
+        className={`flex w-full items-center justify-between gap-1.5 rounded-[8px] border text-left font-uwind-mono font-semibold text-[#111817] transition-colors ${
+          compact ? 'h-9 px-2.5 text-[12px]' : 'h-11 px-3.5 text-[13px]'
+        } ${
           open
             ? 'border-[#2F5952] bg-white ring-2 ring-[#2F5952]/15'
             : 'border-[#DCE7E4] bg-white hover:border-[#8DA5A0]'
@@ -91,7 +102,9 @@ export function StyledTimePicker({ id, value, tzLabel, onChange }: StyledTimePic
           role="dialog"
           aria-label="Pilih jam acara"
           data-time-picker-dialog="true"
-          className="absolute right-0 top-[calc(100%+6px)] z-50 w-[280px] rounded-[12px] border border-[#D4E4DF] bg-white p-3.5 shadow-[0_18px_40px_rgba(17,24,23,0.14)] sm:left-0 sm:right-auto"
+          className={`absolute top-[calc(100%+6px)] z-[70] rounded-[12px] border border-[#D4E4DF] bg-white p-3 shadow-[0_18px_40px_rgba(17,24,23,0.16)] ${
+            compact ? 'w-[236px]' : 'w-[280px]'
+          } ${align === 'right' ? 'right-0' : 'left-0'}`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-bold text-[#111817]">Pilih Waktu ({tzLabel})</span>

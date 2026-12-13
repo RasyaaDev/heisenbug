@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
+import { DisplayConfigProvider } from './context/DisplayConfigContext';
 import './styles/app.css';
 
 const rootElement = document.getElementById('root');
@@ -14,7 +15,9 @@ createRoot(rootElement).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <DisplayConfigProvider>
+          <App />
+        </DisplayConfigProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

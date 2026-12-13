@@ -40,12 +40,12 @@ const STARTER_CARDS = [
 export function FirstDayWelcomeView({ firstName, onStartCurhat }: FirstDayWelcomeViewProps) {
   return (
     <div className="flex w-full flex-col justify-center py-4 lg:py-8">
-      <section className="relative overflow-hidden rounded-[20px] bg-[#EFF5F1] px-6 py-8 lg:flex lg:min-h-[341px] lg:items-center lg:gap-12 lg:px-[53px] lg:py-[42px]">
+      <section className="relative overflow-hidden rounded-[20px] bg-[#EFF5F1] px-6 py-8 lg:flex lg:min-h-[var(--uwind-welcome-hero-min-h)] lg:items-center lg:gap-12 lg:px-[53px] lg:py-[36px]">
         <div className="flex justify-center lg:w-[240px] lg:shrink-0">
           <img
             src={pikoWelcome}
             alt="Piko menyambut hari pertamamu"
-            className="h-[190px] w-auto object-contain lg:h-[258px] lg:w-[225px]"
+            className="h-[190px] w-auto object-contain lg:h-[var(--uwind-welcome-mascot-h)] lg:w-auto"
           />
         </div>
 
@@ -94,7 +94,7 @@ export function FirstDayWelcomeView({ firstName, onStartCurhat }: FirstDayWelcom
               type="button"
               onClick={() => onStartCurhat(card.quote)}
               style={{ backgroundColor: card.bg }}
-              className="flex min-h-[238px] flex-col justify-between rounded-[24px] p-6 text-left transition-transform hover:-translate-y-0.5 lg:min-h-[258px]"
+              className="flex min-h-[212px] flex-col justify-between rounded-[24px] p-6 text-left transition-transform hover:-translate-y-0.5 lg:min-h-[var(--uwind-welcome-card-min-h)]"
             >
               <div>
                 <p

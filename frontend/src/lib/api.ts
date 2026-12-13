@@ -11,8 +11,10 @@ import type {
   CreateManualPlanPayload,
   CreateManualTaskPayload,
   DailyPlan,
+  DisplayPresetId,
   ForgotPasswordResponse,
   GeneratePlanPayload,
+  GlobalDisplayConfigDto,
   OnboardingProfile,
   PlanHistoryItem,
   PlanTask,
@@ -661,4 +663,19 @@ export async function updatePsychologistProfile(
       body: payload,
     },
   );
+}
+
+export async function getGlobalDisplayConfig(): Promise<ApiResult<GlobalDisplayConfigDto>> {
+  return request<GlobalDisplayConfigDto>('/api/v1/display-config', {
+    retryOnUnauthorized: false,
+  });
+}
+
+export async function updateGlobalDisplayConfig(
+  displayPreset: DisplayPresetId,
+): Promise<ApiResult<{ message: string; config: GlobalDisplayConfigDto }>> {
+  return request<{ message: string; config: GlobalDisplayConfigDto }>('/api/v1/display-config', {
+    method: 'PUT',
+    body: { display_preset: displayPreset },
+  });
 }

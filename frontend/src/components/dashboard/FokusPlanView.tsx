@@ -212,7 +212,10 @@ export function FokusPlanView({
 
   return (
     <div className="flex w-full flex-col gap-5 py-2 lg:py-4">
-      <section className="relative overflow-hidden rounded-[24px] border border-[#CBE2D9] bg-[linear-gradient(118deg,#DCF0E7_0%,#EBF6F1_56%,#F6F8EC_100%)] px-6 py-6 sm:px-8 sm:py-7">
+      <section
+        style={{ paddingTop: 'var(--uwind-fokus-hero-py)', paddingBottom: 'var(--uwind-fokus-hero-py)' }}
+        className="relative overflow-hidden rounded-[24px] border border-[#CBE2D9] bg-[linear-gradient(118deg,#DCF0E7_0%,#EBF6F1_56%,#F6F8EC_100%)] px-6 sm:px-8"
+      >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-10 -top-20 h-[280px] w-[340px] rounded-full bg-[#C4E3D7] opacity-65 blur-[65px]"
@@ -224,7 +227,7 @@ export function FokusPlanView({
 
         <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center lg:gap-8">
           <div className="min-w-0 flex-1">
-            <h1 className="flex flex-wrap items-center gap-2.5 text-[24px] font-bold leading-[32px] tracking-[-0.02em] text-[#111817] sm:text-[30px] sm:leading-[38px]">
+            <h1 className="flex flex-wrap items-center gap-2.5 text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[#111817] sm:text-[length:var(--uwind-hero-h1-size)]">
               <span>Mulai hari ini,</span>
               <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#356059] bg-white pl-1.5 pr-3.5 text-[13px] font-bold tracking-normal text-[#1E4648]">
                 <img
@@ -262,7 +265,7 @@ export function FokusPlanView({
               alt="Piko membawa checklist rencana harian"
               width={148}
               height={148}
-              className="hidden h-[138px] w-[138px] shrink-0 object-contain md:block lg:-ml-6 lg:h-[148px] lg:w-[148px]"
+              className="hidden h-[var(--uwind-fokus-mascot-size)] w-[var(--uwind-fokus-mascot-size)] shrink-0 object-contain md:block lg:-ml-6"
             />
 
             <button
@@ -377,7 +380,7 @@ export function FokusPlanView({
               onDragOver={(e) => handleDragOver(e, task.id)}
               onDrop={(e) => void handleDrop(e, task.id)}
               onDragEnd={handleDragEnd}
-              className={`group relative flex flex-col justify-between gap-4 rounded-[20px] bg-white px-4 py-4 transition-all sm:flex-row sm:items-center sm:px-5 ${
+              className={`group relative flex flex-col justify-between gap-4 rounded-[20px] bg-white px-4 py-[var(--uwind-fokus-card-py)] transition-all sm:flex-row sm:items-center sm:px-5 ${
                 isDragOver
                   ? 'border-2 border-[#356059] bg-[#F5FBF8] ring-2 ring-[#356059]/20'
                   : isPrimary

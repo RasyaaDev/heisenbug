@@ -159,7 +159,9 @@ export function HomeCurhatView({
     <div className="flex w-full flex-1 flex-col items-center px-1 pb-6 pt-2">
       <div
         className={`my-auto flex w-full flex-col items-center transition-all ${
-          mode === 'manual' ? 'max-w-[820px]' : 'max-w-[740px]'
+          mode === 'manual'
+            ? 'max-w-[var(--uwind-curhat-manual-max-w)]'
+            : 'max-w-[var(--uwind-curhat-max-w)]'
         }`}
       >
         <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
@@ -188,7 +190,7 @@ export function HomeCurhatView({
           )}
         </div>
 
-        <h1 className="text-center text-[28px] font-bold leading-[36px] tracking-[-0.025em] text-[#111817] sm:text-[34px] sm:leading-[42px]">
+        <h1 className="text-center text-[28px] font-bold leading-[1.24] tracking-[-0.025em] text-[#111817] sm:text-[length:var(--uwind-hero-h1-size)]">
           {mode === 'curhat'
             ? 'Kepala lagi penuh apa hari ini?'
             : 'Susun tugasmu langsung hari ini'}
@@ -251,7 +253,7 @@ export function HomeCurhatView({
                 maxLength={4000}
                 rows={4}
                 placeholder="Ceritain apa saja yang lagi memenuhi kepalamu hari ini, bebas pakai bahasa santai..."
-                className="min-h-[126px] w-full resize-none bg-transparent text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#6B7D79] focus:outline-none sm:text-[16px] sm:leading-[27px]"
+                className="min-h-[var(--uwind-curhat-textarea-min-h)] w-full resize-none bg-transparent text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#6B7D79] focus:outline-none sm:text-[16px] sm:leading-[27px]"
               />
 
               {errorMessage && (

@@ -24,8 +24,8 @@ interface KalenderDayDetailViewProps {
   timezone: string;
   onSelectDate: (iso: string) => void;
   onBackToCalendar: () => void;
-  onEditCustomEvent: (event: CalendarEventItem) => void;
-  onOpenAddEvent: () => void;
+  onEditCustomEvent: (event: CalendarEventItem, anchorEl?: HTMLElement | null) => void;
+  onOpenAddEvent: (anchorEl?: HTMLElement | null) => void;
 }
 
 export function KalenderDayDetailView({
@@ -144,7 +144,8 @@ export function KalenderDayDetailView({
               )}
               <button
                 type="button"
-                onClick={onOpenAddEvent}
+                data-calendar-trigger="true"
+                onClick={(e) => onOpenAddEvent(e.currentTarget)}
                 className="inline-flex h-8 items-center rounded-[9px] bg-[#F2F7F5] px-3 text-[12px] font-semibold text-[#234A42] hover:bg-[#E5F2EC]"
               >
                 + Tambah Acara
@@ -210,7 +211,8 @@ export function KalenderDayDetailView({
                       {evt.source === 'custom' ? (
                         <button
                           type="button"
-                          onClick={() => onEditCustomEvent(evt)}
+                          data-calendar-trigger="true"
+                          onClick={(e) => onEditCustomEvent(evt, e.currentTarget)}
                           className="rounded-[9px] bg-white/80 px-3 py-1.5 text-[12px] font-semibold text-[#234A42] hover:bg-white"
                         >
                           Edit Acara
@@ -232,7 +234,7 @@ export function KalenderDayDetailView({
         </div>
 
         <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
-          <div className="flex min-h-[160px] flex-col justify-center rounded-[10px] bg-[#F5F8F7] px-5 py-6">
+          <div className="flex min-h-[var(--uwind-cal-stat-min-h)] flex-col justify-center rounded-[10px] bg-[#F5F8F7] px-5 py-5">
             <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#566562]">
               WAKTU FOKUS
             </p>
@@ -241,7 +243,7 @@ export function KalenderDayDetailView({
             </p>
           </div>
 
-          <div className="flex min-h-[160px] flex-col justify-center rounded-[10px] bg-[#E4F2F7] px-5 py-6">
+          <div className="flex min-h-[var(--uwind-cal-stat-min-h)] flex-col justify-center rounded-[10px] bg-[#E4F2F7] px-5 py-5">
             <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#1B576C]">
               REHAT DIAMBIL
             </p>
@@ -250,7 +252,7 @@ export function KalenderDayDetailView({
             </p>
           </div>
 
-          <div className="flex min-h-[160px] flex-col justify-center rounded-[10px] bg-[#E8F3EE] px-5 py-6">
+          <div className="flex min-h-[var(--uwind-cal-stat-min-h)] flex-col justify-center rounded-[10px] bg-[#E8F3EE] px-5 py-5">
             <p className="font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#234A42]">
               TUTUP HARI
             </p>

@@ -65,7 +65,7 @@ export function CareDirectoryView({
   return (
     <div className="flex w-full flex-col">
       <section
-        className="relative overflow-hidden rounded-[22px] border border-[#D8E7E1] px-6 pb-10 pt-5 sm:px-7 sm:pb-11 sm:pt-5"
+        className="relative overflow-hidden rounded-[22px] border border-[#D8E7E1] px-6 pb-10 pt-5 sm:px-7 sm:pb-[var(--uwind-care-hero-pb)] sm:pt-5"
         style={{
           background: 'linear-gradient(120deg, #E8F4EE 0%, #EDF6F2 55%, #D5EAE2 100%)',
         }}
@@ -77,7 +77,7 @@ export function CareDirectoryView({
 
         <div className="relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111817] sm:text-[26px]">
+            <h1 className="text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111817] sm:text-[length:var(--uwind-page-h1-size)]">
               Hai {firstName}, yuk cari <span className="text-[#2F5952]">teman ngobrol.</span>
             </h1>
             <p className="mt-1.5 text-[13.5px] text-[#4E605C]">
@@ -89,7 +89,7 @@ export function CareDirectoryView({
             <img
               src={pikoCareHero}
               alt="Piko menemani di Kanal Psikolog"
-              className="hidden h-[84px] w-auto object-contain sm:block"
+              className="hidden h-[var(--uwind-care-hero-mascot-h)] w-auto object-contain sm:block"
             />
             <button
               type="button"
@@ -219,9 +219,9 @@ export function CareDirectoryView({
                   <div className="flex items-start gap-3.5">
                     <div
                       style={{ backgroundColor: psy.avatarBg }}
-                      className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-[15px]"
+                      className="flex h-[var(--uwind-care-avatar-size)] w-[var(--uwind-care-avatar-size)] shrink-0 items-center justify-center rounded-[15px]"
                     >
-                      <img src={psy.avatar} alt={psy.name} className="h-12 w-12 object-contain" />
+                      <img src={psy.avatar} alt={psy.name} className="h-[82%] w-[82%] object-contain" />
                     </div>
                     <div className="min-w-0">
                       <span

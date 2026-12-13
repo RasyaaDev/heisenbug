@@ -217,20 +217,21 @@ export function getEventVisualStyle(event: CalendarEventItem): {
   bg: string;
   border: string;
   metaColor: string;
+  accent: string;
 } {
   if (event.category === 'rehat') {
-    return { bg: '#E4F2F7', border: '#D1E7F0', metaColor: '#1B576C' };
+    return { bg: '#E4F2F7', border: '#D1E7F0', metaColor: '#1B576C', accent: '#2B85A4' };
   }
   if (event.category === 'care') {
-    return { bg: '#E5F2EE', border: '#CBE2DB', metaColor: '#234A42' };
+    return { bg: '#E5F2EE', border: '#CBE2DB', metaColor: '#234A42', accent: '#356059' };
   }
   if (event.mentalLoad >= 4) {
-    return { bg: '#FBECE8', border: '#F2D6CE', metaColor: '#8E3522' };
+    return { bg: '#FBECE8', border: '#F2D6CE', metaColor: '#8E3522', accent: '#C44332' };
   }
   if (event.category === 'meeting' || event.mentalLoad === 3) {
-    return { bg: '#FBF2DE', border: '#F1E2BE', metaColor: '#7A5216' };
+    return { bg: '#FBF2DE', border: '#F1E2BE', metaColor: '#7A5216', accent: '#D59C43' };
   }
-  return { bg: '#E8F3EE', border: '#D2E7DD', metaColor: '#234A42' };
+  return { bg: '#E8F3EE', border: '#D2E7DD', metaColor: '#234A42', accent: '#356059' };
 }
 
 export function checkSlotRhythmSafety(

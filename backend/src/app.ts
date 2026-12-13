@@ -15,6 +15,7 @@ import { authController } from './modules/auth/auth.controller.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { deleteAccountBodySchema, updateProfileBodySchema } from './modules/auth/auth.schema.js';
 import { careRouter } from './modules/care/care.routes.js';
+import { displayConfigRouter } from './modules/display-config/displayConfig.routes.js';
 import { onboardingRouter } from './modules/onboarding/onboarding.routes.js';
 import { plannerController } from './modules/planner/planner.controller.js';
 import { plansRouter, tasksRouter } from './modules/planner/planner.routes.js';
@@ -98,6 +99,7 @@ export function createApp(): Express {
   app.use('/api/v1/plans', plansRouter);
   app.use('/api/v1/tasks', tasksRouter);
   app.use('/api/v1/care', careRouter);
+  app.use('/api/v1/display-config', displayConfigRouter);
 
   app.get('/api/v1/me', requireAuth, (req, res) => authController.getMe(req, res));
   app.patch(

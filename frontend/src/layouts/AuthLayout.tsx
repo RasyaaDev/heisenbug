@@ -67,7 +67,7 @@ export function AuthLayout({
   return (
     <div className="min-h-dvh w-full bg-white font-manrope text-uwind-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-[1600px] flex-col lg:flex-row lg:items-center lg:py-[clamp(35px,calc(50dvh-432px),80px)] lg:pl-[clamp(24px,2.5vw,40px)] lg:pr-0">
-        <aside className="auth-showcase relative hidden overflow-hidden rounded-[24px] bg-uwind-mint lg:flex lg:h-[min(864px,calc(100dvh-70px))] lg:w-[min(720px,48vw)] lg:shrink-0 lg:flex-col">
+        <aside className="auth-showcase relative hidden overflow-hidden rounded-[24px] bg-uwind-mint lg:flex lg:h-[min(var(--uwind-auth-showcase-max-h),calc(100dvh-70px))] lg:w-[min(720px,48vw)] lg:shrink-0 lg:flex-col">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute left-[47.84%] top-[3.47%] h-[48.61%] w-[67.90%] rounded-full bg-uwind-glow-primary opacity-85 blur-[55px]"

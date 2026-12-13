@@ -19,8 +19,8 @@ interface KalenderWeekViewProps {
   timezone: string;
   onShiftWeek: (deltaWeeks: number) => void;
   onSwitchView: (next: KalenderViewMode) => void;
-  onOpenDayDetail: (iso: string) => void;
-  onClickEvent: (event: CalendarEventItem) => void;
+  onOpenDayDetail: (iso: string, anchorEl?: HTMLElement | null) => void;
+  onClickEvent: (event: CalendarEventItem, anchorEl?: HTMLElement | null) => void;
 }
 
 const TIME_MARKERS = ['09:00', '10:30', '12:00', '14:00', '15:30', '17:00'];
@@ -114,7 +114,8 @@ export function KalenderWeekView({
                 <button
                   key={iso}
                   type="button"
-                  onClick={() => onOpenDayDetail(iso)}
+                  data-calendar-trigger="true"
+                  onClick={(e) => onOpenDayDetail(iso, e.currentTarget)}
                   className={`flex flex-col items-center justify-center rounded-[8px] px-1.5 py-2.5 text-center transition-colors ${
                     isToday || isSelected
                       ? 'bg-[#E5F2EC] text-[#234A42]'
@@ -151,7 +152,7 @@ export function KalenderWeekView({
               return (
                 <div
                   key={iso}
-                  className={`flex min-h-[540px] flex-col justify-between gap-2 rounded-[10px] border p-1.5 ${
+                  className={`flex min-h-[var(--uwind-cal-week-col-min-h)] flex-col justify-between gap-2 rounded-[10px] border p-1.5 ${
                     isToday
                       ? 'border-[#CEE3DC] bg-[#FAFDFC]'
                       : isWeekend
@@ -163,7 +164,8 @@ export function KalenderWeekView({
                     {colEvents.length === 0 ? (
                       <button
                         type="button"
-                        onClick={() => onOpenDayDetail(iso)}
+                        data-calendar-trigger="true"
+                        onClick={(e) => onOpenDayDetail(iso, e.currentTarget)}
                         className="rounded-[8px] border border-dashed border-[#DCE8E4] px-2 py-5 text-center text-[11px] text-[#566562] transition-colors hover:border-[#9CB8AF] hover:bg-[#F7FAF9]"
                       >
                         Kosong
@@ -182,12 +184,14 @@ export function KalenderWeekView({
                           <button
                             key={evt.id}
                             type="button"
-                            onClick={() => onClickEvent(evt)}
+                            data-calendar-trigger="true"
+                            onClick={(e) => onClickEvent(evt, e.currentTarget)}
                             style={{
                               backgroundColor: style.bg,
                               borderColor: style.border,
+                              borderLeftColor: style.accent,
                             }}
-                            className="flex w-full flex-col rounded-[8px] border p-2.5 text-left transition-transform hover:-translate-y-0.5"
+                            className="flex w-full flex-col rounded-[8px] border border-l-[3px] p-2.5 text-left transition-transform hover:-translate-y-0.5"
                           >
                             <span className="line-clamp-2 text-[12px] font-bold leading-[16px] text-[#111817]">
                               {evt.title}

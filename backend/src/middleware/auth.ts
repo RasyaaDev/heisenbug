@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 
-export type AccountRole = 'user' | 'psychologist';
+export type AccountRole = 'user' | 'psychologist' | 'superadmin';
 
 export interface AuthContext {
   userId: string;
@@ -15,7 +15,10 @@ export const JWT_ISSUER = 'heisenbug-api';
 export const JWT_AUDIENCE = 'heisenbug-web';
 
 function parseAccountRole(value: unknown): AccountRole {
-  return value === 'psychologist' ? 'psychologist' : 'user';
+  if (value === 'psychologist' || value === 'superadmin') {
+    return value;
+  }
+  return 'user';
 }
 
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {

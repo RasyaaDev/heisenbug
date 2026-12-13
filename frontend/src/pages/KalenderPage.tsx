@@ -59,6 +59,8 @@ export function KalenderPage() {
     showShutdownLine: false,
   });
   const [dayModalDate, setDayModalDate] = useState<string | null>(null);
+  const [modalAnchorEl, setModalAnchorEl] = useState<HTMLElement | null>(null);
+  const [modalFocusedEvent, setModalFocusedEvent] = useState<CalendarEventItem | null>(null);
   const [modalEditEvent, setModalEditEvent] = useState<CalendarEventItem | null>(null);
 
   useEffect(() => {
@@ -192,18 +194,42 @@ export function KalenderPage() {
     syncMiniCalendarToIso(nextIso);
   }
 
-  function handleOpenDayModal(iso: string, editEvent: CalendarEventItem | null = null) {
+  function handleOpenDayModal(
+    iso: string,
+    editEvent: CalendarEventItem | null = null,
+    anchorEl: HTMLElement | null = null,
+    focusedEvent: CalendarEventItem | null = null,
+  ) {
+    if (
+      dayModalDate === iso &&
+      anchorEl &&
+      modalAnchorEl === anchorEl &&
+      !editEvent &&
+      (focusedEvent?.id ?? null) === (modalFocusedEvent?.id ?? null)
+    ) {
+      setDayModalDate(null);
+      setModalAnchorEl(null);
+      setModalFocusedEvent(null);
+      setModalEditEvent(null);
+      return;
+    }
     setSelectedDate(iso);
     syncMiniCalendarToIso(iso);
+    setModalAnchorEl(anchorEl);
     setModalEditEvent(editEvent);
+    setModalFocusedEvent(focusedEvent);
     setDayModalDate(iso);
   }
 
-  function handleClickCalendarEvent(evt: CalendarEventItem) {
-    handleOpenDayModal(evt.date, evt.source === 'custom' ? evt : null);
+  function handleClickCalendarEvent(
+    evt: CalendarEventItem,
+    anchorEl: HTMLElement | null = null,
+  ) {
+    handleOpenDayModal(evt.date, null, anchorEl, evt);
   }
 
-  function handleSaveModalEvent(input: KalenderModalEventInput) {
+  function handleSaveModalEvent(input: KalenderModalEventInput): CalendarEventItem | undefined {
+    const existingIds = new Set(customEvents.map((item) => item.id));
     const updated = upsertCustomCalendarEvent({
       id: input.id,
       title: input.title,
@@ -222,15 +248,23 @@ export function KalenderPage() {
               ? 'Sesi Care · Privat'
               : 'Rehat Fisik',
     });
+    const saved = input.id
+      ? updated.find((item) => item.id === input.id)
+      : updated.find((item) => !existingIds.has(item.id)) ?? updated[updated.length - 1];
     setCustomEvents(updated);
     setModalEditEvent(null);
+    if (saved) {
+      setModalFocusedEvent(saved);
+    }
     showNotice(input.id ? 'Perubahan acara tersimpan di kalender.' : 'Acara baru ditambahkan ke kalender.');
+    return saved;
   }
 
   function handleDeleteModalEvent(eventId: string) {
     const remaining = deleteCustomCalendarEvent(eventId);
     setCustomEvents(remaining);
     setModalEditEvent(null);
+    setModalFocusedEvent(null);
     showNotice('Acara dihapus dari kalender.');
   }
 
@@ -259,8 +293,8 @@ export function KalenderPage() {
         dayPlan={dayPlan}
         dayRehatCount={dayRehatCount}
         dayHydrationCount={dayHydrationCount}
-        onOpenEventDetail={handleClickCalendarEvent}
-        onOpenTodayDetail={() => handleOpenDayModal(todayIso)}
+        onOpenEventDetail={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
+        onOpenTodayDetail={(anchorEl) => handleOpenDayModal(todayIso, null, anchorEl ?? null)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -295,11 +329,13 @@ export function KalenderPage() {
             monthIndex={miniMonth}
             todayIso={todayIso}
             selectedDate={selectedDate}
+            activePopupDate={dayModalDate}
             workDays={workDays}
             events={allMergedEvents}
             onShiftMonth={handleChangeMiniMonth}
             onSwitchView={setView}
-            onOpenDayDetail={(iso) => handleOpenDayModal(iso)}
+            onOpenDayDetail={(iso, anchorEl) => handleOpenDayModal(iso, null, anchorEl ?? null)}
+            onClickEvent={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
           />
         ) : view === 'day' ? (
           <KalenderDayDetailView
@@ -313,8 +349,10 @@ export function KalenderPage() {
             timezone={timezone}
             onSelectDate={handleSelectDate}
             onBackToCalendar={() => setView('month')}
-            onEditCustomEvent={(evt) => handleOpenDayModal(evt.date, evt)}
-            onOpenAddEvent={() => handleOpenDayModal(selectedDate)}
+            onEditCustomEvent={(evt, anchorEl) =>
+              handleOpenDayModal(evt.date, evt, anchorEl ?? null)
+            }
+            onOpenAddEvent={(anchorEl) => handleOpenDayModal(selectedDate, null, anchorEl ?? null)}
           />
         ) : (
           <KalenderWeekView
@@ -327,14 +365,15 @@ export function KalenderPage() {
             timezone={timezone}
             onShiftWeek={handleShiftWeek}
             onSwitchView={setView}
-            onOpenDayDetail={(iso) => handleOpenDayModal(iso)}
-            onClickEvent={handleClickCalendarEvent}
+            onOpenDayDetail={(iso, anchorEl) => handleOpenDayModal(iso, null, anchorEl ?? null)}
+            onClickEvent={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
           />
         )}
       </div>
 
       <KalenderDayModal
         openDate={dayModalDate}
+        anchorEl={modalAnchorEl}
         todayIso={todayIso}
         workDays={workDays}
         workEnd={workEnd}
@@ -342,13 +381,25 @@ export function KalenderPage() {
         onboardingProfile={onboardingProfile}
         dayPlan={modalDayPlan}
         dayEvents={modalDayEvents}
+        initialFocusedEvent={modalFocusedEvent}
         initialEditEvent={modalEditEvent}
         onClose={() => {
           setDayModalDate(null);
+          setModalAnchorEl(null);
+          setModalFocusedEvent(null);
           setModalEditEvent(null);
         }}
         onSaveEvent={handleSaveModalEvent}
         onDeleteEvent={handleDeleteModalEvent}
+        onOpenFullDayView={(iso) => {
+          setSelectedDate(iso);
+          syncMiniCalendarToIso(iso);
+          setView('day');
+          setDayModalDate(null);
+          setModalAnchorEl(null);
+          setModalFocusedEvent(null);
+          setModalEditEvent(null);
+        }}
       />
     </div>
   );

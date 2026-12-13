@@ -86,7 +86,10 @@ export function serializeUser(row: UserRow): PublicUserDto {
     email: row.email,
     timezone: row.timezone,
     role: row.role,
-    account_role: row.account_role === 'psychologist' ? 'psychologist' : 'user',
+    account_role:
+      row.account_role === 'psychologist' || row.account_role === 'superadmin'
+        ? row.account_role
+        : 'user',
     piko_nickname: row.piko_nickname ?? null,
     personal_focus: row.personal_focus ?? null,
     avatar_id: row.avatar_id ?? null,

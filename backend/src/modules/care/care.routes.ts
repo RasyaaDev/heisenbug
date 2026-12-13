@@ -16,14 +16,14 @@ careRouter.get('/psychologists', requireAuth, (req, res) =>
   careController.listPsychologists(req, res),
 );
 
-careRouter.get('/bookings', requireAuth, requireAccountRole('user'), (req, res) =>
+careRouter.get('/bookings', requireAuth, requireAccountRole('user', 'superadmin'), (req, res) =>
   careController.listClientBookings(req, res),
 );
 
 careRouter.post(
   '/bookings',
   requireAuth,
-  requireAccountRole('user'),
+  requireAccountRole('user', 'superadmin'),
   validate({ body: createCareBookingBodySchema }),
   (req, res) => careController.createClientBooking(req, res),
 );
@@ -31,7 +31,7 @@ careRouter.post(
 careRouter.patch(
   '/bookings/:id',
   requireAuth,
-  requireAccountRole('user'),
+  requireAccountRole('user', 'superadmin'),
   validate({ params: bookingIdParamSchema, body: clientUpdateCareBookingBodySchema }),
   (req, res) => careController.updateClientBooking(req, res),
 );

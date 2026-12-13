@@ -22,7 +22,7 @@ export function RehatHomeView({
     <div className="flex w-full flex-1 flex-col">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-[22px] font-bold leading-[30px] tracking-[-0.02em] text-[#111817] sm:text-[24px]">
+          <h1 className="text-[22px] font-bold leading-[1.3] tracking-[-0.02em] text-[#111817] sm:text-[length:var(--uwind-page-h1-size)]">
             Butuh jeda yang mana sekarang?
           </h1>
           <p className="mt-0.5 text-[13.5px] text-[#566562]">
@@ -34,7 +34,7 @@ export function RehatHomeView({
       </div>
 
       <div className="mt-4 grid flex-1 grid-cols-1 gap-5 lg:grid-cols-2 lg:grid-rows-2">
-        <article className="relative flex min-h-[244px] flex-col justify-between overflow-hidden rounded-[22px] bg-[#E5F2F7] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
+        <article className="relative flex min-h-[var(--uwind-rehat-card-min-h)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#E5F2F7] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
           <div className="flex max-w-[320px] flex-col justify-between gap-4 sm:h-full">
             <div>
               <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#1B4F61]">
@@ -60,7 +60,7 @@ export function RehatHomeView({
             </div>
           </div>
 
-          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full bg-white/75 sm:mx-0 sm:h-[172px] sm:w-[172px]">
+          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full bg-white/75 sm:mx-0 sm:h-[var(--uwind-rehat-ring-size)] sm:w-[var(--uwind-rehat-ring-size)]">
             <svg
               aria-hidden="true"
               viewBox="0 0 220 220"
@@ -78,12 +78,12 @@ export function RehatHomeView({
             <img
               src={pikoStretch}
               alt="Piko melakukan peregangan meja"
-              className="relative z-10 h-[134px] w-[134px] object-contain sm:h-[148px] sm:w-[148px]"
+              className="relative z-10 h-[134px] w-[134px] object-contain sm:h-[var(--uwind-rehat-mascot-size)] sm:w-[var(--uwind-rehat-mascot-size)]"
             />
           </div>
         </article>
 
-        <article className="relative flex min-h-[244px] flex-col justify-between overflow-hidden rounded-[22px] bg-[#E5F2EC] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
+        <article className="relative flex min-h-[var(--uwind-rehat-card-min-h)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#E5F2EC] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
           <div className="flex max-w-[320px] flex-col justify-between gap-4 sm:h-full">
             <div>
               <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#234A42]">
@@ -109,18 +109,18 @@ export function RehatHomeView({
             </div>
           </div>
 
-          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full border border-[#C6DFD4] bg-white/55 sm:mx-0 sm:h-[172px] sm:w-[172px]">
-            <div className="flex h-[138px] w-[138px] items-center justify-center rounded-full border border-[#BBD7CB] bg-[#EDF6F2]">
+          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full border border-[#C6DFD4] bg-white/55 sm:mx-0 sm:h-[var(--uwind-rehat-ring-size)] sm:w-[var(--uwind-rehat-ring-size)]">
+            <div className="flex h-[82%] w-[82%] items-center justify-center rounded-full border border-[#BBD7CB] bg-[#EDF6F2]">
               <img
                 src={pikoNapas}
                 alt="Piko menarik napas tenang"
-                className="h-[122px] w-[122px] object-contain"
+                className="h-[88%] w-[88%] object-contain"
               />
             </div>
           </div>
         </article>
 
-        <article className="relative flex min-h-[244px] flex-col justify-between overflow-hidden rounded-[22px] bg-[#FBF1DC] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
+        <article className="relative flex min-h-[var(--uwind-rehat-card-min-h)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#FBF1DC] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
           <div className="flex max-w-[320px] flex-col justify-between gap-4 sm:h-full">
             <div>
               <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B4812]">
@@ -146,16 +146,16 @@ export function RehatHomeView({
             </div>
           </div>
 
-          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full bg-white/70 sm:mx-0 sm:h-[172px] sm:w-[172px]">
+          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full bg-white/70 sm:mx-0 sm:h-[var(--uwind-rehat-ring-size)] sm:w-[var(--uwind-rehat-ring-size)]">
             <img
               src={pikoMata}
               alt="Piko mengistirahatkan mata"
-              className="relative z-10 h-[132px] w-[132px] object-contain sm:h-[146px] sm:w-[146px]"
+              className="relative z-10 h-[132px] w-[132px] object-contain sm:h-[var(--uwind-rehat-mascot-size)] sm:w-[var(--uwind-rehat-mascot-size)]"
             />
           </div>
         </article>
 
-        <article className="relative flex min-h-[244px] flex-col justify-between overflow-hidden rounded-[22px] bg-[#F5F9F8] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
+        <article className="relative flex min-h-[var(--uwind-rehat-card-min-h)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#F5F9F8] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
           <div className="flex max-w-[320px] flex-col justify-between gap-4 sm:h-full">
             <div>
               <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#285E70]">
@@ -181,11 +181,11 @@ export function RehatHomeView({
             </div>
           </div>
 
-          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full bg-[#EAF4F8] sm:mx-0 sm:h-[172px] sm:w-[172px]">
+          <div className="relative mx-auto flex h-[156px] w-[156px] shrink-0 items-center justify-center rounded-full bg-[#EAF4F8] sm:mx-0 sm:h-[var(--uwind-rehat-ring-size)] sm:w-[var(--uwind-rehat-ring-size)]">
             <img
               src={pikoMinum}
               alt="Piko memegang segelas air putih"
-              className="relative z-10 h-[132px] w-[132px] object-contain sm:h-[146px] sm:w-[146px]"
+              className="relative z-10 h-[132px] w-[132px] object-contain sm:h-[var(--uwind-rehat-mascot-size)] sm:w-[var(--uwind-rehat-mascot-size)]"
             />
           </div>
         </article>

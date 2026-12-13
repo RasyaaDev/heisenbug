@@ -129,7 +129,7 @@ export function FocusDial({
       aria-valuenow={Math.round(remainingSeconds / 60)}
       aria-valuetext={`${Math.round(remainingSeconds / 60)} menit`}
       onKeyDown={handleKeyDown}
-      className="relative flex h-[288px] w-[288px] select-none items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[336px] sm:w-[336px] lg:h-[352px] lg:w-[352px]"
+      className="relative flex h-[min(var(--uwind-timer-dial-size),78vw)] w-[min(var(--uwind-timer-dial-size),78vw)] select-none items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70"
     >
       <svg
         ref={svgRef}
@@ -221,7 +221,7 @@ export function FocusDial({
         {isIdle ? (
           <>
             <span
-              className={`text-[62px] font-light leading-none tracking-[-0.04em] tabular-nums sm:text-[72px] ${
+              className={`text-[54px] font-light leading-none tracking-[-0.04em] tabular-nums sm:text-[length:var(--uwind-timer-digit-idle)] ${
                 dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
               }`}
             >
@@ -237,7 +237,7 @@ export function FocusDial({
           </>
         ) : (
           <span
-            className={`text-[50px] font-normal leading-none tracking-[-0.025em] tabular-nums sm:text-[58px] ${
+            className={`text-[46px] font-normal leading-none tracking-[-0.025em] tabular-nums sm:text-[length:var(--uwind-timer-digit-run)] ${
               dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
             }`}
           >

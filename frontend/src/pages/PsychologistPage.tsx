@@ -228,8 +228,18 @@ export function PsychologistPage() {
             </button>
           </div>
 
-          <header className="sticky top-0 z-30 -ml-5 -mr-8 mb-5 hidden items-center justify-between border-b border-[#E6EFEC] bg-white py-3.5 pl-6 pr-8 lg:flex">
-            <div className="inline-flex h-10 items-center gap-2.5 pl-1 text-[13px] font-medium text-[#566562]">
+          <header
+            style={{
+              paddingTop: 'var(--uwind-topbar-py)',
+              paddingBottom: 'var(--uwind-topbar-py)',
+              marginBottom: 'var(--uwind-topbar-mb)',
+            }}
+            className="sticky top-0 z-30 -ml-5 -mr-8 hidden items-center justify-between border-b border-[#E6EFEC] bg-white pl-6 pr-8 lg:flex"
+          >
+            <div
+              style={{ height: 'var(--uwind-topbar-btn-h)' }}
+              className="inline-flex items-center gap-2.5 pl-1 text-[13px] font-medium text-[#566562]"
+            >
               <span>{fullDateLabel}</span>
               <span className="h-1 w-1 rounded-full bg-[#B5C6C2]" />
               <span className="font-semibold text-[#234A42]">Uwind Care · Mitra Psikolog</span>
@@ -287,7 +297,7 @@ export function PsychologistPage() {
             </div>
           )}
 
-          <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col">
+          <main className="mx-auto flex w-full max-w-[var(--uwind-shell-max-w)] flex-1 flex-col">
             {loading || !dashboard ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-[#566562]">
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#DCE8E6] border-t-[#2F5952]" />

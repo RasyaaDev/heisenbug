@@ -227,7 +227,7 @@ export function InsightWeeklyView({
   return (
     <div className="flex w-full flex-col gap-3.5">
       <section
-        className="relative overflow-hidden rounded-[20px] border border-[#D8E7E1] px-5 py-3 sm:px-6 sm:py-3.5"
+        className="relative overflow-hidden rounded-[20px] border border-[#D8E7E1] px-5 py-3 sm:px-6 sm:py-[var(--uwind-insight-hero-py)]"
         style={{
           background: 'linear-gradient(125deg, #ECF5F0 0%, #E7F2ED 54%, #CFE6DE 100%)',
         }}
@@ -310,7 +310,7 @@ export function InsightWeeklyView({
               alt="Piko membawa papan catatan mingguan"
               width={70}
               height={70}
-              className="h-[62px] w-auto shrink-0 object-contain drop-shadow-sm sm:h-[70px]"
+              className="h-[62px] w-auto shrink-0 object-contain drop-shadow-sm sm:h-[var(--uwind-insight-piko-h)]"
             />
             <button
               type="button"
@@ -688,7 +688,7 @@ export function InsightWeeklyView({
                     onPointerCancel={handleChartPointerUp}
                     onKeyDown={handleChartKeyDown}
                     style={{ touchAction: 'none' }}
-                    className={`relative h-[184px] min-w-0 flex-1 select-none rounded-[10px] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059] ${
+                    className={`relative h-[var(--uwind-insight-chart-h)] min-w-0 flex-1 select-none rounded-[10px] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059] ${
                       draggingChart ? 'cursor-grabbing' : 'cursor-pointer'
                     }`}
                   >

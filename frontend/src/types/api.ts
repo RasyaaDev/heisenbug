@@ -1,5 +1,16 @@
 export type UserRole = 'worker' | 'student' | 'hybrid' | null;
-export type AccountRole = 'user' | 'psychologist';
+export type AccountRole = 'user' | 'psychologist' | 'superadmin';
+export type DisplayPresetId = '1440x900' | '1440x1024';
+
+export interface GlobalDisplayConfigDto {
+  display_preset: DisplayPresetId;
+  viewport: {
+    width: 1440;
+    height: 900 | 1024;
+  };
+  updated_at: string | null;
+  updated_by_name: string | null;
+}
 export type StretchIntervalMinutes = 45 | 60 | 90;
 export type AvatarId =
   | 'avatar-01'

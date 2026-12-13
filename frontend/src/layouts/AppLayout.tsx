@@ -256,7 +256,7 @@ export function AppLayout() {
             {noticeBanner && (
               <div
                 role="status"
-                className="mx-auto mb-4 flex w-full max-w-[1360px] items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 py-2.5 text-[13px] font-medium text-[#234A42]"
+                className="mx-auto mb-4 flex w-full max-w-[var(--uwind-shell-max-w)] items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 py-2.5 text-[13px] font-medium text-[#234A42]"
               >
                 <span>{noticeBanner}</span>
                 <button
@@ -269,7 +269,7 @@ export function AppLayout() {
               </div>
             )}
 
-            <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col">
+            <main className="mx-auto flex w-full max-w-[var(--uwind-shell-max-w)] flex-1 flex-col">
               <Outlet />
             </main>
           </div>

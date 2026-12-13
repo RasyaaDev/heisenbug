@@ -39,8 +39,8 @@ interface KalenderLeftSidebarProps {
   dayPlan: PlanHistoryItem | null;
   dayRehatCount: number;
   dayHydrationCount: number;
-  onOpenEventDetail: (event: CalendarEventItem) => void;
-  onOpenTodayDetail: () => void;
+  onOpenEventDetail: (event: CalendarEventItem, anchorEl?: HTMLElement | null) => void;
+  onOpenTodayDetail: (anchorEl?: HTMLElement | null) => void;
 }
 
 const WEEKDAY_MINI = ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'];
@@ -87,7 +87,7 @@ export function KalenderLeftSidebar({
   const dayShutdown = loadTutupHariByDate(selectedDate);
 
   return (
-    <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-104px)] lg:w-[272px] lg:overflow-y-auto lg:pr-1">
+    <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-104px)] lg:w-[var(--uwind-cal-sidebar-w)] lg:overflow-y-auto lg:pr-1">
       <div className="rounded-[14px] border border-[#E5EEEC] bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[14.5px] font-bold text-[#111817]">
@@ -186,7 +186,8 @@ export function KalenderLeftSidebar({
             </p>
             <button
               type="button"
-              onClick={onOpenTodayDetail}
+              data-calendar-trigger="true"
+              onClick={(e) => onOpenTodayDetail(e.currentTarget)}
               className="mt-3.5 inline-flex h-10 w-full items-center justify-center rounded-[8px] bg-[#E5B35C] text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
             >
               Buka Detail Hari Ini
@@ -284,11 +285,12 @@ export function KalenderLeftSidebar({
             </p>
             <button
               type="button"
-              onClick={() => {
+              data-calendar-trigger="true"
+              onClick={(e) => {
                 if (nextUpcomingEvent) {
-                  onOpenEventDetail(nextUpcomingEvent);
+                  onOpenEventDetail(nextUpcomingEvent, e.currentTarget);
                 } else {
-                  onOpenTodayDetail();
+                  onOpenTodayDetail(e.currentTarget);
                 }
               }}
               className="mt-3.5 inline-flex h-10 w-full items-center justify-center rounded-[8px] bg-[#E5B35C] text-[13px] font-bold text-[#111817] transition-colors hover:bg-[#DDA84C]"
