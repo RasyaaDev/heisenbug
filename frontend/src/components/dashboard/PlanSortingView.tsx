@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 interface PlanSortingViewProps {
   shortDate: string;
   workEndLabel: string;
+  phase?: 'running' | 'finishing';
 }
 
 const pikoSorting = '/dashboard/mascots/piko-sorting.png';
@@ -34,25 +35,38 @@ const CALM_TIPS = [
   'Tugas yang belum mendesak otomatis ditaruh ke daftar sampingan opsional.',
 ];
 
-export function PlanSortingView({ shortDate, workEndLabel }: PlanSortingViewProps) {
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
-  const [progress, setProgress] = useState<number>(14);
+export function PlanSortingView({
+  shortDate,
+  workEndLabel,
+  phase = 'running',
+}: PlanSortingViewProps) {
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3 | 4>(1);
+  const [progress, setProgress] = useState<number>(12);
   const [tipIndex, setTipIndex] = useState<number>(0);
 
   useEffect(() => {
+    if (phase === 'finishing') {
+      setActiveStep(4);
+      setProgress(100);
+      return;
+    }
+
     const startMs = Date.now();
-    const t1 = window.setTimeout(() => setActiveStep(2), 1200);
-    const t2 = window.setTimeout(() => setActiveStep(3), 2900);
+    setActiveStep(1);
+    setProgress(12);
+
+    const t1 = window.setTimeout(() => setActiveStep(2), 1400);
+    const t2 = window.setTimeout(() => setActiveStep(3), 3000);
 
     const progressTimer = window.setInterval(() => {
       const elapsedSec = (Date.now() - startMs) / 1000;
-      const eased = Math.min(95, Math.round(14 + 81 * (1 - Math.exp(-elapsedSec / 3.4))));
+      const eased = Math.min(92, Math.round(12 + 80 * (1 - Math.exp(-elapsedSec / 4.2))));
       setProgress(eased);
-    }, 120);
+    }, 160);
 
     const tipTimer = window.setInterval(() => {
       setTipIndex((prev) => (prev + 1) % CALM_TIPS.length);
-    }, 3200);
+    }, 4400);
 
     return () => {
       window.clearTimeout(t1);
@@ -60,9 +74,12 @@ export function PlanSortingView({ shortDate, workEndLabel }: PlanSortingViewProp
       window.clearInterval(progressTimer);
       window.clearInterval(tipTimer);
     };
-  }, []);
+  }, [phase]);
 
-  const currentStepMeta = SORTING_STEPS[activeStep - 1] ?? SORTING_STEPS[0]!;
+  const isFinishing = phase === 'finishing' || activeStep === 4;
+  const currentStepMeta =
+    SORTING_STEPS[Math.min(SORTING_STEPS.length - 1, Math.max(0, activeStep - 1))] ??
+    SORTING_STEPS[0]!;
 
   return (
     <div className="mx-auto flex w-full max-w-[840px] flex-1 flex-col items-center px-1 py-4">
@@ -119,7 +136,9 @@ export function PlanSortingView({ shortDate, workEndLabel }: PlanSortingViewProp
               <img
                 src={pikoSorting}
                 alt="Piko sedang memilah rencana harianmu"
-                className="uwind-piko-bob relative z-10 h-[136px] w-[136px] object-contain sm:h-[154px] sm:w-[154px]"
+                width={154}
+                height={154}
+                className="uwind-piko-bob-calm relative z-10 h-[136px] w-[136px] object-contain sm:h-[154px] sm:w-[154px]"
               />
             </div>
 
@@ -146,33 +165,35 @@ export function PlanSortingView({ shortDate, workEndLabel }: PlanSortingViewProp
               <div className="mt-5">
                 <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-[#234A42]">
-                    <span>{currentStepMeta.title}</span>
-                    <span className="inline-flex items-center gap-1" aria-hidden="true">
-                      <span
-                        className="uwind-dot-wave h-1.5 w-1.5 rounded-full bg-[#356059]"
-                        style={{ animationDelay: '0ms' }}
-                      />
-                      <span
-                        className="uwind-dot-wave h-1.5 w-1.5 rounded-full bg-[#356059]"
-                        style={{ animationDelay: '180ms' }}
-                      />
-                      <span
-                        className="uwind-dot-wave h-1.5 w-1.5 rounded-full bg-[#356059]"
-                        style={{ animationDelay: '360ms' }}
-                      />
-                    </span>
+                    <span>{isFinishing ? 'Rencana siap dibuka' : currentStepMeta.title}</span>
+                    {!isFinishing && (
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span
+                          className="uwind-dot-wave h-1.5 w-1.5 rounded-full bg-[#356059]"
+                          style={{ animationDelay: '0ms' }}
+                        />
+                        <span
+                          className="uwind-dot-wave h-1.5 w-1.5 rounded-full bg-[#356059]"
+                          style={{ animationDelay: '240ms' }}
+                        />
+                        <span
+                          className="uwind-dot-wave h-1.5 w-1.5 rounded-full bg-[#356059]"
+                          style={{ animationDelay: '480ms' }}
+                        />
+                      </span>
+                    )}
                   </span>
                   <span className="font-uwind-mono font-bold text-[#2F5952]">{progress}%</span>
                 </div>
 
                 <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/90">
                   <div
-                    className="relative h-full overflow-hidden rounded-full bg-[linear-gradient(90deg,#2F5952_0%,#457B71_100%)] transition-[width] duration-300 ease-out"
+                    className="relative h-full overflow-hidden rounded-full bg-[linear-gradient(90deg,#2F5952_0%,#457B71_100%)] transition-[width] duration-500 ease-out"
                     style={{ width: `${progress}%` }}
                   >
                     <div
                       aria-hidden="true"
-                      className="uwind-shimmer-sweep absolute inset-y-0 left-0 w-1/2 bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.5)_50%,transparent_100%)]"
+                      className="uwind-shimmer-sweep absolute inset-y-0 left-0 w-1/2 bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.45)_50%,transparent_100%)]"
                     />
                   </div>
                 </div>

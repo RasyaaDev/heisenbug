@@ -100,7 +100,7 @@ function formatCompactMmSs(totalSeconds: number): string {
 export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [stepRemaining, setStepRemaining] = useState<number>(STRETCH_STEPS[0]!.durationSec);
-  const [running, setRunning] = useState(true);
+  const [running, setRunning] = useState(false);
   const audioRef = useRef<BotanicalAmbientEngine | null>(null);
 
   const currentStep = STRETCH_STEPS[stepIndex] ?? STRETCH_STEPS[0]!;
@@ -136,7 +136,7 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
   function handleSelectStep(idx: number) {
     setStepIndex(idx);
     setStepRemaining(STRETCH_STEPS[idx]!.durationSec);
-    setRunning(true);
+    setRunning(false);
   }
 
   function handleNextOrFinish() {
@@ -170,47 +170,57 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:items-center lg:gap-12">
-        <div className="flex min-h-[560px] flex-col items-center justify-between rounded-[24px] bg-[#EEF5F2] px-6 py-8">
+      <div className="mt-5 grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:items-center lg:gap-10">
+        <div className="flex min-h-[470px] flex-col items-center justify-between rounded-[24px] bg-[#EEF5F2] px-6 py-7">
           <span className="inline-flex h-8 items-center rounded-full border border-[#DDE7E4] bg-white px-4 font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#2F5952]">
             {currentStep.sideLabel}
           </span>
 
-          <div className="relative my-5 flex h-[280px] w-[280px] items-center justify-center rounded-full border border-dashed border-[#BFD4CC]">
-            <span className="absolute right-2 top-5 z-20 inline-flex h-7 items-center rounded-full bg-[#DCEFF6] px-3 text-[11px] font-semibold text-[#1B4F61]">
+          <div className="relative my-4 flex h-[244px] w-[244px] items-center justify-center rounded-full border border-dashed border-[#BFD4CC]">
+            <span className="absolute right-1 top-4 z-20 inline-flex h-7 items-center rounded-full bg-[#DCEFF6] px-3 text-[11px] font-semibold text-[#1B4F61]">
               {currentStep.directionBadge}
             </span>
 
-            <div className="flex h-[242px] w-[242px] items-center justify-center rounded-full bg-white">
+            <div className="flex h-[210px] w-[210px] items-center justify-center rounded-full bg-white">
               <img
                 src={pikoStretch}
                 alt={currentStep.title}
-                className="h-[196px] w-[196px] object-contain"
+                width={172}
+                height={172}
+                className="h-[172px] w-[172px] object-contain"
               />
             </div>
           </div>
 
           <div className="flex flex-col items-center text-center">
-            <p className="tabular font-uwind-mono text-[44px] font-bold leading-none tracking-[-0.02em] text-[#2F5952]">
+            <p className="tabular font-uwind-mono text-[42px] font-bold leading-none tracking-[-0.02em] text-[#2F5952]">
               {formatMmSs(stepRemaining)}
             </p>
-            <p className="mt-2.5 text-[13px] text-[#4B5B58]">{currentStep.cue}</p>
+            <p className="mt-2 text-[13px] text-[#4B5B58]">{currentStep.cue}</p>
 
             <button
               type="button"
-              aria-label={running ? 'Jeda timer stretch' : 'Lanjutkan timer stretch'}
+              aria-label={running ? 'Jeda timer stretch' : 'Mulai timer stretch'}
               onClick={() => setRunning((prev) => !prev)}
-              className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#2F5952] bg-white text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
+              className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-[12px] border-2 border-[#2F5952] bg-white px-5 text-[13px] font-semibold text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
             >
               {running ? (
-                <svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true">
-                  <rect x="2" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
-                  <rect x="8.8" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
-                </svg>
+                <>
+                  <svg width="13" height="14" viewBox="0 0 14 16" fill="none" aria-hidden="true">
+                    <rect x="2" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                    <rect x="8.8" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                  </svg>
+                  <span>Jeda Timer</span>
+                </>
               ) : (
-                <svg width="13" height="15" viewBox="0 0 13 15" fill="none" aria-hidden="true">
-                  <path d="M2 1.8L11.5 7.5L2 13.2V1.8Z" fill="currentColor" />
-                </svg>
+                <>
+                  <svg width="12" height="14" viewBox="0 0 13 15" fill="none" aria-hidden="true">
+                    <path d="M2 1.8L11.5 7.5L2 13.2V1.8Z" fill="currentColor" />
+                  </svg>
+                  <span>
+                    {stepRemaining === currentStep.durationSec ? 'Mulai Timer' : 'Lanjut Timer'}
+                  </span>
+                </>
               )}
             </button>
           </div>

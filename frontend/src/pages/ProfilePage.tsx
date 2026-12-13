@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppShell } from '../layouts/AppLayout';
 import { ApiClientError, updateMyProfile } from '../lib/api';
 import type { AvatarId } from '../types/api';
-import { formatShortDate, getFirstName, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, getFirstName, getTodayIsoDate } from '../utils/dashboardUtils';
 import {
   getTimezoneShortLabel,
   normalizeHhmm,
@@ -76,7 +76,7 @@ export function ProfilePage() {
   const { setShellConfig, openSettings, showNotice } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayLabel = useMemo(() => formatShortDate(getTodayIsoDate(timezone)), [timezone]);
+  const todayLabel = useMemo(() => formatFullIndonesianDate(getTodayIsoDate(timezone)), [timezone]);
 
   const [nama, setNama] = useState(user?.nama ?? '');
   const [pikoNickname, setPikoNickname] = useState(

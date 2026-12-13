@@ -10,6 +10,7 @@ import {
   planDateParamsSchema,
   planHistoryQuerySchema,
   planIdParamsSchema,
+  reorderPlanTasksBodySchema,
   taskIdParamsSchema,
   updateTaskBodySchema,
 } from './planner.schema.js';
@@ -51,6 +52,12 @@ plansRouter.post(
   '/:planId/tasks',
   validate({ params: planIdParamsSchema, body: createManualTaskBodySchema }),
   (req, res) => plannerController.createManualTask(req, res),
+);
+
+plansRouter.patch(
+  '/:planId/tasks/reorder',
+  validate({ params: planIdParamsSchema, body: reorderPlanTasksBodySchema }),
+  (req, res) => plannerController.reorderTasks(req, res),
 );
 
 tasksRouter.patch(

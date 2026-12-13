@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppShell } from '../layouts/AppLayout';
 import { getPlanHistory } from '../lib/api';
 import type { PlanHistoryItem } from '../types/api';
-import { formatShortDate, getTodayIsoDate, loadHydrationCount } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, getTodayIsoDate, loadHydrationCount } from '../utils/dashboardUtils';
 import { loadCareBookings } from '../utils/careStorage';
 import {
   buildMergedCalendarEvents,
@@ -38,7 +38,7 @@ export function KalenderPage() {
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
   const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
-  const shortDateLabel = useMemo(() => formatShortDate(todayIso), [todayIso]);
+  const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const initialDateObj = useMemo(() => parseIsoDateUtc(todayIso), [todayIso]);
   const [view, setView] = useState<KalenderViewMode>('week');
@@ -72,10 +72,10 @@ export function KalenderPage() {
     setShellConfig({
       activeNav: 'kalender',
       showTopBar: true,
-      dateLabel: shortDateLabel,
+      dateLabel: fullDateLabel,
       onSelectNav: undefined,
     });
-  }, [setShellConfig, shortDateLabel]);
+  }, [setShellConfig, fullDateLabel]);
 
   useEffect(() => {
     let active = true;
@@ -353,6 +353,8 @@ export function KalenderPage() {
         <KalenderEventFormView
           mode={view}
           form={formState}
+          todayIso={todayIso}
+          timezone={timezone}
           errorMessage={formError}
           onChange={(patch) => {
             setFormError(null);

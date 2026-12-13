@@ -66,8 +66,7 @@ function parseIsoParts(isoDate: string): { year: number; month: number; day: num
 
 export function formatFullIndonesianDate(isoDate: string): string {
   const { year, month, day, weekday } = parseIsoParts(isoDate);
-  const dd = String(day).padStart(2, '0');
-  return `${DAY_NAMES_ID[weekday]}, ${dd} ${MONTH_NAMES_ID[month - 1]} ${year}`;
+  return `${DAY_NAMES_ID[weekday]}, ${day} ${MONTH_NAMES_ID[month - 1]} ${year}`;
 }
 
 export function formatShortDate(isoDate: string): string {
@@ -163,22 +162,53 @@ export function getNextStretchTimeLabel(
   }
 }
 
+export function formatCompactDuration(minutes: number): string {
+  const safe = Math.max(1, Math.round(minutes));
+  if (safe < 60) {
+    return `${safe}M`;
+  }
+  const hours = Math.floor(safe / 60);
+  const remMinutes = safe % 60;
+  if (remMinutes === 0) {
+    return `${hours}J`;
+  }
+  return `${hours}J ${remMinutes}M`;
+}
+
 export function describeTaskSessions(minutes: number): {
   headerEstimate: string;
   subDuration: string;
 } {
-  if (minutes >= 45) {
-    const sessions = Math.max(2, Math.round(minutes / 25));
-    const perSession = Math.round(minutes / sessions);
-    const parts = Array.from({ length: Math.min(sessions, 3) }, () => `${perSession}m`).join(' + ');
+  const safeMinutes = Math.max(5, Math.round(minutes));
+  if (safeMinutes < 45) {
     return {
-      headerEstimate: `Est. ${sessions} sesi (${minutes}m)`,
-      subDuration: `${sessions} sesi fokus (${parts})`,
+      headerEstimate: `Est. ${safeMinutes} mnt`,
+      subDuration: '1 sesi fokus',
     };
   }
+  const sessions = Math.max(2, Math.min(4, Math.round(safeMinutes / 25)));
+  const chunks: number[] = [];
+  let remaining = safeMinutes;
+  for (let i = 0; i < sessions; i += 1) {
+    const slotsLeft = sessions - i;
+    if (slotsLeft === 1) {
+      chunks.push(remaining);
+    } else {
+      let part = Math.ceil(remaining / slotsLeft);
+      if (safeMinutes % 5 === 0) {
+        const snapped = Math.ceil(remaining / slotsLeft / 5) * 5;
+        if (remaining - snapped >= (slotsLeft - 1) * 15) {
+          part = snapped;
+        }
+      }
+      chunks.push(part);
+      remaining -= part;
+    }
+  }
+  const parts = chunks.map((chunk) => `${chunk}m`).join(' + ');
   return {
-    headerEstimate: `Est. ${minutes} mnt`,
-    subDuration: '1 sesi · lanjut otomatis',
+    headerEstimate: `Est. ${sessions} sesi (${safeMinutes}m)`,
+    subDuration: `${sessions} sesi fokus (${parts})`,
   };
 }
 

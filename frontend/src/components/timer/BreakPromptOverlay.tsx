@@ -60,44 +60,44 @@ export function BreakPromptOverlay({
       aria-modal="true"
       aria-label="Waktunya rehat sebentar"
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 font-manrope transition-colors duration-500 ${
-        activity === 'eye' ? 'bg-[#0C1715]/98' : 'bg-[#1A2D2A]'
+        activity === 'eye' ? 'bg-[#0C1715]/98' : 'bg-[#152421]'
       }`}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2A4D47] opacity-40 blur-[110px]"
+        className="pointer-events-none fixed left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#24423C] opacity-45 blur-[110px]"
       />
 
-      <div className="relative z-10 flex w-full max-w-[760px] flex-col items-center rounded-[24px] bg-[#233B37] px-6 py-10 text-center shadow-[0_24px_60px_rgba(0,0,0,0.35)] sm:px-10 sm:py-12">
+      <div className="relative z-10 flex w-full max-w-[668px] flex-col items-center rounded-[24px] border border-[#28403B] bg-[#1E332F] px-6 py-9 text-center shadow-[0_24px_60px_rgba(0,0,0,0.4)] sm:px-9 sm:py-10">
         <img
           src={pikoRehat}
           alt="Piko mengajak rehat sebentar"
-          className="h-[112px] w-[112px] object-contain sm:h-[120px] sm:w-[120px]"
+          className="h-[96px] w-[96px] object-contain sm:h-[104px] sm:w-[104px]"
         />
 
         {activity === null ? (
           <>
-            <span className="mt-5 inline-flex h-[24px] items-center rounded-full bg-[#162B33] px-3.5 font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#90D0E3]">
+            <span className="mt-5 inline-flex h-[24px] items-center rounded-full bg-[#152A32] px-3.5 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#8DCBE0]">
               SESI FOKUS {sessionNumber} SELESAI · {String(sessionMinutes).padStart(2, '0')}:00
             </span>
 
-            <h2 className="mt-3.5 text-[24px] font-bold leading-[32px] tracking-[-0.015em] text-[#EDF4F2] sm:text-[28px] sm:leading-[36px]">
+            <h2 className="mt-3.5 text-[23px] font-bold leading-[31px] tracking-[-0.015em] text-[#EDF4F2] sm:text-[26px] sm:leading-[34px]">
               Timer habis. Waktunya rehat sebentar.
             </h2>
 
-            <p className="mt-2 max-w-[540px] text-[14px] leading-[21px] text-[#B2CEC7]">
+            <p className="mt-2 max-w-[490px] text-[13.5px] leading-[20px] text-[#A8C4BC]">
               Tugas {taskIndex} / {Math.max(1, totalTasks)} aman menunggu. Beri jeda sejenak untuk
               bahu dan matamu.
             </p>
 
-            <div className="mt-8 grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-2">
-              <div className="flex flex-col justify-between rounded-[16px] bg-[#2C4742] p-6">
+            <div className="mt-7 grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-[16px] border border-[#2F4B45] bg-[#243B37] p-5">
                 <div>
-                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#162B33] px-3 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#90D0E3]">
+                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#152A32] px-3 font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8DCBE0]">
                     DISARANKAN · 03:00
                   </span>
-                  <h3 className="mt-3.5 text-[18px] font-bold text-[#EDF4F2]">Stretch Terpandu</h3>
-                  <p className="mt-1.5 text-[13.5px] leading-[20px] text-[#B2CEC7]">
+                  <h3 className="mt-3 text-[17px] font-bold text-[#EDF4F2]">Stretch Terpandu</h3>
+                  <p className="mt-1.5 text-[13px] leading-[19.5px] text-[#A8C4BC]">
                     Lemasin leher, bahu, dan punggung atas tanpa berdiri jauh dari meja.
                   </p>
                 </div>
@@ -105,21 +105,21 @@ export function BreakPromptOverlay({
                 <button
                   type="button"
                   onClick={startStretch}
-                  className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#84B597] px-4 text-[13.5px] font-bold text-[#142622] transition-opacity hover:opacity-95"
+                  className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-[12px] bg-[#84B597] px-4 text-[13px] font-bold text-[#142622] transition-opacity hover:opacity-95"
                 >
                   Mulai Stretch 3 Menit
                 </button>
               </div>
 
-              <div className="flex flex-col justify-between rounded-[16px] bg-[#2C4742] p-6">
+              <div className="flex flex-col justify-between rounded-[16px] border border-[#2F4B45] bg-[#243B37] p-5">
                 <div>
-                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#162B33] px-3 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#90D0E3]">
+                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#152A32] px-3 font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8DCBE0]">
                     MATA · 00:20
                   </span>
-                  <h3 className="mt-3.5 text-[18px] font-bold text-[#EDF4F2]">
+                  <h3 className="mt-3 text-[17px] font-bold text-[#EDF4F2]">
                     Rehat Mata 20-20-20
                   </h3>
-                  <p className="mt-1.5 text-[13.5px] leading-[20px] text-[#B2CEC7]">
+                  <p className="mt-1.5 text-[13px] leading-[19.5px] text-[#A8C4BC]">
                     Layar diredupkan 20 detik sambil memandang titik jauh 6 meter.
                   </p>
                 </div>
@@ -127,7 +127,7 @@ export function BreakPromptOverlay({
                 <button
                   type="button"
                   onClick={startEyeRest}
-                  className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#233B37] px-4 text-[13.5px] font-semibold text-[#EDF4F2] transition-colors hover:bg-[#1C302D]"
+                  className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-[12px] border border-[#2E4A44] bg-[#192C28] px-4 text-[13px] font-semibold text-[#EDF4F2] transition-colors hover:bg-[#142420]"
                 >
                   Rehat Mata 20 Detik
                 </button>
@@ -137,7 +137,7 @@ export function BreakPromptOverlay({
             <button
               type="button"
               onClick={onContinueNextSession}
-              className="mt-8 text-[13.5px] font-medium text-[#B2CEC7] transition-colors hover:text-white"
+              className="mt-7 text-[13px] font-medium text-[#9BB9B0] transition-colors hover:text-white"
             >
               Lewati dulu &amp; lanjut sesi berikutnya
             </button>

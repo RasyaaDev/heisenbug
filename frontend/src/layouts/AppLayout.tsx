@@ -16,7 +16,7 @@ import {
 import { SettingsModal } from '../components/settings';
 import { useAuth } from '../context/AuthContext';
 import { resetDemoSessionData } from '../lib/demoStore';
-import { formatShortDate, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dashboardUtils';
 import {
   applyAppearancePreferences,
   loadSettingsPrefs,
@@ -54,14 +54,14 @@ export function AppLayout() {
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
   const defaultDateLabel = useMemo(
-    () => formatShortDate(getTodayIsoDate(timezone)),
+    () => formatFullIndonesianDate(getTodayIsoDate(timezone)),
     [timezone],
   );
 
   const [config, setConfig] = useState<AppShellConfig>(() => {
     const path = location.pathname;
     if (path.startsWith('/fokus')) {
-      return { activeNav: 'fokus', showTopBar: false, dateLabel: defaultDateLabel };
+      return { activeNav: 'fokus', showTopBar: true, dateLabel: defaultDateLabel };
     }
     if (path.startsWith('/rehat')) {
       return { activeNav: 'rehat', showTopBar: true, dateLabel: defaultDateLabel };
@@ -70,16 +70,16 @@ export function AppLayout() {
       return { activeNav: 'kalender', showTopBar: true, dateLabel: defaultDateLabel };
     }
     if (path.startsWith('/insight')) {
-      return { activeNav: 'insight', showTopBar: false, dateLabel: defaultDateLabel };
+      return { activeNav: 'insight', showTopBar: true, dateLabel: defaultDateLabel };
     }
     if (path.startsWith('/care')) {
-      return { activeNav: 'care', showTopBar: false, dateLabel: defaultDateLabel };
+      return { activeNav: 'care', showTopBar: true, dateLabel: defaultDateLabel };
     }
     if (path.startsWith('/tutup-hari')) {
       return { activeNav: 'tutup-hari', showTopBar: true, dateLabel: defaultDateLabel };
     }
     if (path.startsWith('/profile')) {
-      return { activeNav: null, showTopBar: false, dateLabel: defaultDateLabel };
+      return { activeNav: null, showTopBar: true, dateLabel: defaultDateLabel };
     }
     return { activeNav: 'home', showTopBar: true, dateLabel: defaultDateLabel };
   });
@@ -256,7 +256,7 @@ export function AppLayout() {
             {noticeBanner && (
               <div
                 role="status"
-                className="mb-4 flex items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 py-2.5 text-[13px] font-medium text-[#234A42]"
+                className="mx-auto mb-4 flex w-full max-w-[1360px] items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 py-2.5 text-[13px] font-medium text-[#234A42]"
               >
                 <span>{noticeBanner}</span>
                 <button
@@ -269,7 +269,7 @@ export function AppLayout() {
               </div>
             )}
 
-            <main className="flex flex-1 flex-col">
+            <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col">
               <Outlet />
             </main>
           </div>

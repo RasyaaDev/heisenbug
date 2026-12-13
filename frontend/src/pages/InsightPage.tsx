@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppShell } from '../layouts/AppLayout';
 import { ApiClientError, getPlanHistory } from '../lib/api';
 import type { PlanHistoryItem } from '../types/api';
-import { formatShortDate, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dashboardUtils';
 import { buildWeeklyInsight } from '../utils/insightUtils';
 import { loadRehatSessions } from '../utils/rehatStorage';
 import { loadSettingsPrefs } from '../utils/settingsStorage';
@@ -24,7 +24,7 @@ export function InsightPage() {
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
   const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
-  const shortDateLabel = useMemo(() => formatShortDate(todayIso), [todayIso]);
+  const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const [tab, setTab] = useState<InsightTab>(() => parseTab(searchParams.get('tab')));
   const [offsetWeeks, setOffsetWeeks] = useState(0);
@@ -43,11 +43,11 @@ export function InsightPage() {
   useEffect(() => {
     setShellConfig({
       activeNav: 'insight',
-      showTopBar: tab === 'history',
-      dateLabel: shortDateLabel,
+      showTopBar: true,
+      dateLabel: fullDateLabel,
       onSelectNav: undefined,
     });
-  }, [setShellConfig, tab, shortDateLabel]);
+  }, [setShellConfig, fullDateLabel]);
 
   useEffect(() => {
     let active = true;
@@ -162,6 +162,7 @@ export function InsightPage() {
       ) : (
         <InsightWeeklyView
           summary={weeklySummary}
+          todayIso={todayIso}
           canGoNextWeek={offsetWeeks < 0}
           loading={loading}
           onPrevWeek={() => setOffsetWeeks((prev) => prev - 1)}

@@ -139,6 +139,16 @@ export const updateTaskBodySchema = z
     message: 'Minimal satu field perubahan harus dikirim.',
   });
 
+export const reorderPlanTasksBodySchema = z
+  .object({
+    task_type: z.enum(['main', 'side']),
+    ordered_task_ids: z
+      .array(z.uuid('ID tugas tidak valid.'))
+      .min(1, 'Daftar urutan tugas tidak boleh kosong.')
+      .max(15, 'Maksimal 15 tugas per urutan.'),
+  })
+  .strict();
+
 export const planHistoryQuerySchema = z.object({
   start: dateField.optional(),
   end: dateField.optional(),
@@ -153,3 +163,4 @@ export type PlanIdParams = z.infer<typeof planIdParamsSchema>;
 export type TaskIdParams = z.infer<typeof taskIdParamsSchema>;
 export type CreateManualTaskInput = z.infer<typeof createManualTaskBodySchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskBodySchema>;
+export type ReorderPlanTasksInput = z.infer<typeof reorderPlanTasksBodySchema>;

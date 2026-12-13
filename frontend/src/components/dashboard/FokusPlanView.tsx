@@ -1,16 +1,14 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import type { DailyPlan, OnboardingProfile, PlanTask } from '../../types/api';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from 'react';
+import type { DailyPlan, MentalLoadLevel, OnboardingProfile, PlanTask, UpdateTaskPayload } from '../../types/api';
 import {
   describeTaskSessions,
-  formatDayAndShortDate,
+  formatCompactDuration,
   getMentalLoadBadgeStyle,
-  getTaskDescriptionLine,
   normalizeClarifyingPrompts,
   type ClarificationAnswerEntry,
 } from '../../utils/dashboardUtils';
-import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
-import { MentalLoadSegments } from './MentalLoadSegments';
 import { PikoClarificationPanel } from './PikoClarificationPanel';
+import { TaskEditModal } from './TaskEditModal';
 
 interface FokusPlanViewProps {
   plan: DailyPlan;
@@ -24,6 +22,8 @@ interface FokusPlanViewProps {
   onReplyClarification: (answers: ClarificationAnswerEntry[]) => void;
   onStartBotanicalStudio: (taskId?: string) => void;
   onToggleTaskDone: (task: PlanTask) => Promise<void>;
+  onUpdateTask: (taskId: string, patch: UpdateTaskPayload) => Promise<void>;
+  onReorderMainTasks: (orderedTaskIds: string[]) => Promise<void>;
   onAddSideTask: (title: string) => Promise<void>;
   onDeleteTask: (taskId: string) => Promise<void>;
 }
@@ -32,8 +32,6 @@ const pikoChecklist = '/dashboard/mascots/piko-checklist.png';
 
 export function FokusPlanView({
   plan,
-  onboardingProfile,
-  timezone,
   mutatingTaskId,
   addingSideTask,
   submittingClarification,
@@ -42,11 +40,23 @@ export function FokusPlanView({
   onReplyClarification,
   onStartBotanicalStudio,
   onToggleTaskDone,
+  onUpdateTask,
+  onReorderMainTasks,
   onAddSideTask,
   onDeleteTask,
 }: FokusPlanViewProps) {
   const [quickSideTitle, setQuickSideTitle] = useState('');
   const [dismissedClarificationKey, setDismissedClarificationKey] = useState<string | null>(null);
+  const [editingModalTaskId, setEditingModalTaskId] = useState<string | null>(null);
+  const [inlineEditTaskId, setInlineEditTaskId] = useState<string | null>(null);
+  const [inlineTitleDraft, setInlineTitleDraft] = useState('');
+  const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
+  const [dragOverTaskId, setDragOverTaskId] = useState<string | null>(null);
+  const [reorderMenuTaskId, setReorderMenuTaskId] = useState<string | null>(null);
+  const inlineInputRef = useRef<HTMLInputElement | null>(null);
+  const reorderMenuRef = useRef<HTMLDivElement | null>(null);
+  const cancellingInlineRef = useRef(false);
+
   const clarifyingPrompts = useMemo(() => normalizeClarifyingPrompts(plan), [plan]);
   const clarificationKey = `${plan.id}:${clarifyingPrompts.map((p) => p.question).join('|')}`;
   const showInteractiveClarification =
@@ -59,16 +69,137 @@ export function FokusPlanView({
     [plan.main_tasks, plan.side_tasks],
   );
 
-  const tzLabel = getTimezoneShortLabel(onboardingProfile?.timezone || timezone);
-  const workStart = onboardingProfile?.work_start ?? '09:00';
-  const workEnd = onboardingProfile?.work_end ?? '17:00';
+  const editingModalTask = useMemo(
+    () => plan.main_tasks.find((t) => t.id === editingModalTaskId) ?? null,
+    [plan.main_tasks, editingModalTaskId],
+  );
+
   const mainMinutes = plan.main_tasks.reduce((sum, t) => sum + t.estimated_minutes, 0);
-  const totalMinutes = orderedQueue.reduce((sum, t) => sum + t.estimated_minutes, 0);
   const nextIncompleteTask = orderedQueue.find((t) => t.status !== 'done') ?? null;
+
+  useEffect(() => {
+    if (inlineEditTaskId && inlineInputRef.current) {
+      inlineInputRef.current.focus();
+      inlineInputRef.current.select();
+    }
+  }, [inlineEditTaskId]);
+
+  useEffect(() => {
+    if (!reorderMenuTaskId) return;
+    function handleOutside(event: MouseEvent) {
+      if (reorderMenuRef.current && !reorderMenuRef.current.contains(event.target as Node)) {
+        setReorderMenuTaskId(null);
+      }
+    }
+    function handleEsc(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setReorderMenuTaskId(null);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [reorderMenuTaskId]);
 
   function handleStartDayQueue() {
     const firstTodo = nextIncompleteTask ?? orderedQueue[0] ?? null;
     onStartBotanicalStudio(firstTodo?.id);
+  }
+
+  function startInlineTitleEdit(task: PlanTask) {
+    cancellingInlineRef.current = false;
+    setInlineEditTaskId(task.id);
+    setInlineTitleDraft(task.title);
+  }
+
+  function cancelInlineTitleEdit() {
+    cancellingInlineRef.current = true;
+    setInlineEditTaskId(null);
+    setInlineTitleDraft('');
+  }
+
+  async function commitInlineTitleEdit(task: PlanTask) {
+    if (cancellingInlineRef.current) {
+      cancellingInlineRef.current = false;
+      return;
+    }
+    const trimmed = inlineTitleDraft.trim();
+    setInlineEditTaskId(null);
+    setInlineTitleDraft('');
+    if (trimmed.length < 2 || trimmed === task.title) {
+      return;
+    }
+    await onUpdateTask(task.id, { title: trimmed });
+  }
+
+  function handleInlineKeyDown(event: KeyboardEvent<HTMLInputElement>, task: PlanTask) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void commitInlineTitleEdit(task);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      cancelInlineTitleEdit();
+    }
+  }
+
+  async function moveMainTaskByOffset(taskId: string, delta: -1 | 1) {
+    const idx = plan.main_tasks.findIndex((t) => t.id === taskId);
+    if (idx === -1) return;
+    const targetIdx = idx + delta;
+    if (targetIdx < 0 || targetIdx >= plan.main_tasks.length) return;
+    const nextIds = plan.main_tasks.map((t) => t.id);
+    const [moved] = nextIds.splice(idx, 1);
+    if (!moved) return;
+    nextIds.splice(targetIdx, 0, moved);
+    setReorderMenuTaskId(null);
+    await onReorderMainTasks(nextIds);
+  }
+
+  function handleDragStart(event: DragEvent<HTMLElement>, taskId: string) {
+    setDraggingTaskId(taskId);
+    setReorderMenuTaskId(null);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', taskId);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLElement>, targetTaskId: string) {
+    if (!draggingTaskId || draggingTaskId === targetTaskId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    if (dragOverTaskId !== targetTaskId) {
+      setDragOverTaskId(targetTaskId);
+    }
+  }
+
+  async function handleDrop(event: DragEvent<HTMLElement>, targetTaskId: string) {
+    event.preventDefault();
+    const sourceId = draggingTaskId || event.dataTransfer.getData('text/plain');
+    setDraggingTaskId(null);
+    setDragOverTaskId(null);
+    if (!sourceId || sourceId === targetTaskId) return;
+    const fromIdx = plan.main_tasks.findIndex((t) => t.id === sourceId);
+    const toIdx = plan.main_tasks.findIndex((t) => t.id === targetTaskId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const nextIds = plan.main_tasks.map((t) => t.id);
+    const [moved] = nextIds.splice(fromIdx, 1);
+    if (!moved) return;
+    nextIds.splice(toIdx, 0, moved);
+    await onReorderMainTasks(nextIds);
+  }
+
+  function handleDragEnd() {
+    setDraggingTaskId(null);
+    setDragOverTaskId(null);
+  }
+
+  async function handleSaveTaskModal(
+    taskId: string,
+    patch: { title: string; estimated_minutes: number; mental_load: MentalLoadLevel },
+  ) {
+    await onUpdateTask(taskId, patch);
   }
 
   async function handleSubmitSideTask(event: FormEvent<HTMLFormElement>) {
@@ -91,7 +222,7 @@ export function FokusPlanView({
           className="pointer-events-none absolute left-[28%] top-4 h-[140px] w-[260px] rounded-full bg-[#FBF1D9] opacity-70 blur-[55px]"
         />
 
-        <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center lg:gap-8">
           <div className="min-w-0 flex-1">
             <h1 className="flex flex-wrap items-center gap-2.5 text-[24px] font-bold leading-[32px] tracking-[-0.02em] text-[#111817] sm:text-[30px] sm:leading-[38px]">
               <span>Mulai hari ini,</span>
@@ -109,55 +240,45 @@ export function FokusPlanView({
               <span className="text-[#1E4648]">jalan berurutan.</span>
             </h1>
 
-            <p className="mt-2.5 max-w-[620px] text-[13.5px] leading-[21px] text-[#2B4644]">
+            <p className="mt-2.5 max-w-[580px] text-[13.5px] leading-[21px] text-[#2B4644]">
               Satu tombol untuk langsung memulai semua tugas berurutan sesuai waktunya masing-masing.
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex h-7 items-center rounded-full bg-white px-3.5 text-[11.5px] font-semibold text-[#234A42]">
-                {formatDayAndShortDate(plan.plan_date)}
-              </span>
-              <span className="inline-flex h-7 items-center rounded-full bg-white px-3.5 font-uwind-mono text-[11.5px] font-semibold text-[#566562]">
-                Ritme {workStart} - {workEnd} {tzLabel}
-              </span>
-              <span className="inline-flex h-7 items-center rounded-full bg-[#FBF2E0] px-3.5 text-[11.5px] font-semibold text-[#6B4812]">
-                {orderedQueue.length} Tugas · Total {totalMinutes} mnt
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-5 lg:shrink-0">
-            <img
-              src={pikoChecklist}
-              alt="Piko membawa checklist rencana harian"
-              className="hidden h-[116px] w-[116px] shrink-0 object-contain md:block"
-            />
-
-            <div className="flex w-full flex-row items-center gap-2.5 lg:w-auto lg:flex-col lg:items-end lg:gap-3">
+            <div className="mt-4">
               <button
                 type="button"
                 onClick={onNewCurhat}
-                className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] border border-[#CBE0D8] bg-white px-4 text-[13px] font-semibold text-[#111817] shadow-[0_2px_0_#D1E2DC] transition-colors hover:bg-[#F7FAF9]"
+                className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] border border-[#CBE0D8] bg-white px-4 text-[13.5px] font-semibold text-[#111817] shadow-[0_2px_0_#D1E2DC] transition-colors hover:bg-[#F7FAF9]"
               >
                 <span className="text-[16px] font-bold leading-none text-[#356059]">+</span>
                 <span>Curhat Baru</span>
               </button>
-
-              <button
-                type="button"
-                onClick={handleStartDayQueue}
-                disabled={orderedQueue.length === 0}
-                className="inline-flex h-[46px] flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-[14px] bg-[#356059] px-5 text-[14.5px] font-bold text-white shadow-[0_3px_0_#203D38] transition-colors hover:bg-[#2A4E48] disabled:opacity-50 lg:min-w-[184px] lg:flex-none lg:px-6 lg:text-[15px]"
-              >
-                <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden="true">
-                  <path
-                    d="M2 1.8C2 1.1 2.75 0.65 3.35 1L11.2 5.65C11.8 6 11.8 6.85 11.2 7.2L3.35 11.85C2.75 12.2 2 11.75 2 11.05V1.8Z"
-                    fill="#FFFFFF"
-                  />
-                </svg>
-                <span>Mulai Hari Ini</span>
-              </button>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-6 lg:shrink-0 lg:gap-10">
+            <img
+              src={pikoChecklist}
+              alt="Piko membawa checklist rencana harian"
+              width={148}
+              height={148}
+              className="hidden h-[138px] w-[138px] shrink-0 object-contain md:block lg:-ml-6 lg:h-[148px] lg:w-[148px]"
+            />
+
+            <button
+              type="button"
+              onClick={handleStartDayQueue}
+              disabled={orderedQueue.length === 0}
+              className="inline-flex h-[48px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-[14px] bg-[#356059] px-6 text-[14.5px] font-bold text-white shadow-[0_3px_0_#203D38] transition-colors hover:bg-[#2A4E48] disabled:opacity-50 lg:min-w-[196px] lg:w-auto lg:px-7 lg:text-[15px]"
+            >
+              <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden="true">
+                <path
+                  d="M2 1.8C2 1.1 2.75 0.65 3.35 1L11.2 5.65C11.8 6 11.8 6.85 11.2 7.2L3.35 11.85C2.75 12.2 2 11.75 2 11.05V1.8Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+              <span>Mulai Hari Ini</span>
+            </button>
           </div>
         </div>
       </section>
@@ -220,7 +341,7 @@ export function FokusPlanView({
         </div>
 
         <span className="inline-flex h-7 items-center rounded-full border border-[#DCE8E6] bg-[#F4F9F7] px-4 text-[11.5px] font-semibold text-[#234A42]">
-          Antrean berurutan · {mainMinutes} mnt fokus utama
+          Antrean berurutan · {formatCompactDuration(mainMinutes)} fokus utama
         </span>
       </div>
 
@@ -240,26 +361,102 @@ export function FokusPlanView({
           const isPrimary = idx === 0;
           const isDone = task.status === 'done';
           const isBusy = mutatingTaskId === task.id;
+          const isInlineEditing = inlineEditTaskId === task.id;
+          const isDragging = draggingTaskId === task.id;
+          const isDragOver = dragOverTaskId === task.id;
+          const canReorder = plan.main_tasks.length > 1;
           const badge = getMentalLoadBadgeStyle(task.mental_load);
           const sessionInfo = describeTaskSessions(task.estimated_minutes);
-          const reasonLine = getTaskDescriptionLine(task, idx);
-          const rankStyle =
-            idx === 0
-              ? { bg: '#356059', ink: '#F2D08B' }
-              : idx === 1
-                ? { bg: '#FBF2E0', ink: '#6B4812' }
-                : { bg: '#E5F2EC', ink: '#234A42' };
+          const compactDuration = formatCompactDuration(task.estimated_minutes);
 
           return (
             <article
               key={task.id}
-              className={`group flex flex-col justify-between gap-4 rounded-[20px] bg-white px-5 py-4 transition-all sm:flex-row sm:items-center sm:px-[22px] ${
-                isPrimary
-                  ? 'border-[1.5px] border-[#356059] shadow-[0_4px_0_#B9D4CA]'
-                  : 'border border-[#DCE8E6] shadow-[0_4px_0_#DFEBE7]'
-              } ${isDone ? 'opacity-70' : ''}`}
+              draggable={canReorder && !isInlineEditing}
+              onDragStart={(e) => handleDragStart(e, task.id)}
+              onDragOver={(e) => handleDragOver(e, task.id)}
+              onDrop={(e) => void handleDrop(e, task.id)}
+              onDragEnd={handleDragEnd}
+              className={`group relative flex flex-col justify-between gap-4 rounded-[20px] bg-white px-4 py-4 transition-all sm:flex-row sm:items-center sm:px-5 ${
+                isDragOver
+                  ? 'border-2 border-[#356059] bg-[#F5FBF8] ring-2 ring-[#356059]/20'
+                  : isPrimary
+                    ? 'border-[1.5px] border-[#356059] shadow-[0_4px_0_#B9D4CA]'
+                    : 'border border-[#DCE8E6] shadow-[0_4px_0_#DFEBE7]'
+              } ${isDone ? 'opacity-70' : ''} ${isDragging ? 'opacity-50' : ''}`}
             >
-              <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center">
+              <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
+                <div
+                  ref={reorderMenuTaskId === task.id ? reorderMenuRef : undefined}
+                  className="relative mt-0.5 flex shrink-0 items-center sm:mt-0"
+                >
+                  <button
+                    type="button"
+                    aria-label={`Ubah urutan ${task.title}`}
+                    aria-haspopup="menu"
+                    aria-expanded={reorderMenuTaskId === task.id}
+                    title={
+                      canReorder
+                        ? 'Geser atau klik untuk naikkan/turunkan urutan tugas'
+                        : 'Tambahkan tugas lain untuk mengatur urutan'
+                    }
+                    onClick={() => {
+                      if (!canReorder) return;
+                      setReorderMenuTaskId((prev) => (prev === task.id ? null : task.id));
+                    }}
+                    onKeyDown={(e) => {
+                      if (!canReorder) return;
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        void moveMainTaskByOffset(task.id, -1);
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        void moveMainTaskByOffset(task.id, 1);
+                      }
+                    }}
+                    className={`inline-flex h-8 w-6 items-center justify-center rounded-[8px] transition-colors ${
+                      canReorder
+                        ? 'cursor-grab text-[#566562] hover:bg-[#EFF5F1] hover:text-[#234A42] active:cursor-grabbing'
+                        : 'cursor-default text-[#9BAEA8]'
+                    }`}
+                  >
+                    <svg width="10" height="18" viewBox="0 0 10 18" fill="none" aria-hidden="true">
+                      <circle cx="5" cy="3.2" r="1.65" fill="currentColor" />
+                      <circle cx="5" cy="9" r="1.65" fill="currentColor" />
+                      <circle cx="5" cy="14.8" r="1.65" fill="currentColor" />
+                    </svg>
+                  </button>
+
+                  {reorderMenuTaskId === task.id && canReorder && (
+                    <div
+                      role="menu"
+                      aria-label={`Pindahkan urutan ${task.title}`}
+                      className="absolute left-0 top-[calc(100%+6px)] z-40 flex w-[164px] flex-col gap-1 rounded-[12px] border border-[#D4E4DF] bg-white p-1.5 shadow-[0_12px_28px_rgba(17,24,23,0.14)]"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={idx === 0}
+                        onClick={() => void moveMainTaskByOffset(task.id, -1)}
+                        className="flex h-8 items-center gap-2 rounded-[8px] px-2.5 text-left text-[12px] font-semibold text-[#111817] transition-colors hover:bg-[#EFF5F1] hover:text-[#234A42] disabled:opacity-40"
+                      >
+                        <span aria-hidden="true">↑</span>
+                        <span>Naikkan urutan</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={idx === plan.main_tasks.length - 1}
+                        onClick={() => void moveMainTaskByOffset(task.id, 1)}
+                        className="flex h-8 items-center gap-2 rounded-[8px] px-2.5 text-left text-[12px] font-semibold text-[#111817] transition-colors hover:bg-[#EFF5F1] hover:text-[#234A42] disabled:opacity-40"
+                      >
+                        <span aria-hidden="true">↓</span>
+                        <span>Turunkan urutan</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   disabled={isBusy}
@@ -286,14 +483,7 @@ export function FokusPlanView({
                   )}
                 </button>
 
-                <span
-                  style={{ backgroundColor: rankStyle.bg, color: rankStyle.ink }}
-                  className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] text-[14px] font-bold"
-                >
-                  #{idx + 1}
-                </span>
-
-                <div className="min-w-0 flex-1">
+                <div className="ml-1 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {isPrimary && (
                       <span className="inline-flex h-6 items-center rounded-full bg-[#FBF2E0] px-2.5 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.03em] text-[#6B4812]">
@@ -306,44 +496,69 @@ export function FokusPlanView({
                     >
                       {badge.label}
                     </span>
-                    <span className="text-[11.5px] font-medium text-[#566562]">
-                      {sessionInfo.headerEstimate}
-                    </span>
                   </div>
 
-                  <h3
-                    className={`mt-1.5 font-bold text-[#111817] ${
-                      isPrimary ? 'text-[16.5px] leading-[23px]' : 'text-[15.5px] leading-[22px]'
-                    } ${isDone ? 'line-through' : ''}`}
-                  >
-                    {task.title}
-                  </h3>
-
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-                    <MentalLoadSegments level={task.mental_load} compact />
-                    <span className="text-[11.5px] font-semibold text-[#234A42]">
-                      {task.mental_load}/5
-                    </span>
-                    <span className="truncate text-[12.5px] text-[#566562]">{reasonLine}</span>
-                  </div>
+                  {isInlineEditing ? (
+                    <input
+                      ref={inlineInputRef}
+                      type="text"
+                      maxLength={200}
+                      aria-label="Edit judul tugas"
+                      value={inlineTitleDraft}
+                      onChange={(e) => setInlineTitleDraft(e.target.value)}
+                      onBlur={() => void commitInlineTitleEdit(task)}
+                      onKeyDown={(e) => handleInlineKeyDown(e, task)}
+                      className={`mt-1.5 w-full rounded-[9px] border border-[#356059] bg-[#F7FAF9] px-2.5 py-1 font-bold text-[#111817] focus:bg-white focus:outline-none ${
+                        isPrimary ? 'text-[16px] leading-[22px]' : 'text-[15px] leading-[21px]'
+                      }`}
+                    />
+                  ) : (
+                    <h3
+                      title="Klik 2x untuk ubah judul"
+                      onDoubleClick={() => startInlineTitleEdit(task)}
+                      className={`mt-1.5 cursor-text font-bold text-[#111817] ${
+                        isPrimary ? 'text-[16.5px] leading-[23px]' : 'text-[15.5px] leading-[22px]'
+                      } ${isDone ? 'line-through' : ''}`}
+                    >
+                      {task.title}
+                    </h3>
+                  )}
                 </div>
               </div>
 
               <div className="flex shrink-0 items-center justify-between gap-2 sm:flex-col sm:items-end">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`inline-flex h-8 items-center rounded-full px-4 text-[12px] font-semibold text-[#234A42] ${
+                    className={`inline-flex h-8 items-center rounded-full px-3.5 font-uwind-mono text-[12px] font-bold text-[#234A42] ${
                       isPrimary ? 'bg-[#E5F2EC]' : 'bg-[#F2F7F5]'
                     }`}
                   >
-                    Urutan {idx + 1} · {task.estimated_minutes} mnt
+                    {compactDuration}
                   </span>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    aria-label={`Edit tugas ${task.title}`}
+                    title="Edit durasi, beban, dan judul tugas"
+                    onClick={() => setEditingModalTaskId(task.id)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white text-[#4B5B58] transition-colors hover:border-[#356059] hover:bg-[#EFF5F1] hover:text-[#234A42]"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
                   <button
                     type="button"
                     disabled={isBusy}
                     aria-label={`Hapus tugas ${task.title}`}
                     onClick={() => void onDeleteTask(task.id)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#8B9B97] opacity-0 transition-opacity hover:bg-[#FBECE8] hover:text-[#7D3022] focus-visible:opacity-100 group-hover:opacity-100"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#566562] opacity-0 transition-opacity hover:bg-[#FBECE8] hover:text-[#7D3022] focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     ×
                   </button>
@@ -467,6 +682,14 @@ export function FokusPlanView({
           masing-masing.
         </p>
       </section>
+
+      <TaskEditModal
+        task={editingModalTask}
+        saving={Boolean(editingModalTask && mutatingTaskId === editingModalTask.id)}
+        onClose={() => setEditingModalTaskId(null)}
+        onSave={handleSaveTaskModal}
+        onDelete={onDeleteTask}
+      />
     </div>
   );
 }

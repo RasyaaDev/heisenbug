@@ -46,7 +46,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [phaseSecond, setPhaseSecond] = useState(1);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [running, setRunning] = useState(true);
+  const [running, setRunning] = useState(false);
   const audioRef = useRef<BotanicalAmbientEngine | null>(null);
 
   const totalTargetSeconds = durationMinutes * 60;
@@ -85,7 +85,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
     setElapsedSeconds(0);
     setPhaseIndex(0);
     setPhaseSecond(1);
-    setRunning(true);
+    setRunning(false);
   }
 
   return (
@@ -98,8 +98,8 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
         <span className="text-[#111817]">Latihan Napas</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="flex min-h-[620px] flex-col justify-between rounded-[24px] border border-[#E5EEEC] bg-white p-6 sm:p-8">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_224px] lg:items-stretch">
+        <div className="flex flex-col justify-between rounded-[22px] border border-[#E5EEEC] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-[19px] font-bold text-[#111817]">Latihan Napas Tenang</h1>
 
@@ -109,7 +109,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
                   key={mins}
                   type="button"
                   onClick={() => handleChangeDuration(mins)}
-                  className={`inline-flex h-7 items-center rounded-full px-3 text-[12px] font-semibold transition-colors ${
+                  className={`inline-flex h-8 items-center rounded-full px-3 text-[12px] font-semibold transition-colors ${
                     durationMinutes === mins
                       ? 'bg-[#2F5952] text-white'
                       : 'text-[#566562] hover:text-[#111817]'
@@ -121,48 +121,58 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
             </div>
           </div>
 
-          <div className="my-6 flex flex-col items-center justify-center">
-            <p className="tabular text-[34px] font-bold leading-none text-[#111817]">
+          <div className="my-4 flex flex-col items-center justify-center">
+            <p className="tabular text-[28px] font-bold leading-none text-[#111817]">
               {phaseSecond}
             </p>
 
             <div
-              className={`mt-6 flex h-[320px] w-[320px] items-center justify-center rounded-full border-[28px] border-[#C6DFD7] bg-white transition-transform duration-1000 ease-in-out sm:h-[360px] sm:w-[360px] ${activePhase.scale}`}
+              className={`mt-4 flex h-[238px] w-[238px] items-center justify-center rounded-full border-[18px] border-[#C6DFD7] bg-white transition-transform duration-1000 ease-in-out sm:h-[260px] sm:w-[260px] ${
+                running ? activePhase.scale : 'scale-100'
+              }`}
             >
               <div className="flex flex-col items-center justify-center">
-                <div className="flex h-[176px] w-[176px] items-center justify-center rounded-full border border-[#D4E6DF] bg-[#F7FBF9]">
+                <div className="flex h-[112px] w-[112px] items-center justify-center rounded-full border border-[#D4E6DF] bg-[#F7FBF9]">
                   <img
                     src={pikoNapas}
                     alt="Piko berlatih napas"
-                    className="h-[146px] w-[146px] object-contain"
+                    width={90}
+                    height={90}
+                    className="h-[90px] w-[90px] object-contain"
                   />
                 </div>
 
-                <p className="mt-3 text-[22px] font-bold text-[#2F5952]">{activePhase.title}</p>
+                <p className="mt-2.5 text-[18px] font-bold text-[#2F5952]">{activePhase.title}</p>
 
                 <button
                   type="button"
-                  aria-label={running ? 'Jeda latihan napas' : 'Lanjutkan latihan napas'}
+                  aria-label={running ? 'Jeda latihan napas' : 'Mulai latihan napas'}
                   onClick={() => setRunning((prev) => !prev)}
-                  className="mt-3 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#2F5952] bg-white text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
+                  className="mt-2.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-2 border-[#2F5952] bg-white px-4 text-[12px] font-semibold text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
                 >
                   {running ? (
-                    <svg width="13" height="15" viewBox="0 0 14 16" fill="none" aria-hidden="true">
-                      <rect x="2" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
-                      <rect x="8.8" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
-                    </svg>
+                    <>
+                      <svg width="11" height="13" viewBox="0 0 14 16" fill="none" aria-hidden="true">
+                        <rect x="2" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                        <rect x="8.8" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                      </svg>
+                      <span>Jeda</span>
+                    </>
                   ) : (
-                    <svg width="12" height="14" viewBox="0 0 13 15" fill="none" aria-hidden="true">
-                      <path d="M2 1.8L11.5 7.5L2 13.2V1.8Z" fill="currentColor" />
-                    </svg>
+                    <>
+                      <svg width="11" height="13" viewBox="0 0 13 15" fill="none" aria-hidden="true">
+                        <path d="M2 1.8L11.5 7.5L2 13.2V1.8Z" fill="currentColor" />
+                      </svg>
+                      <span>{elapsedSeconds === 0 ? 'Mulai' : 'Lanjut'}</span>
+                    </>
                   )}
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-3 text-center">
-            <p className="max-w-[540px] text-[13.5px] leading-[21px] text-[#4B5B58]">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <p className="max-w-[520px] text-[13px] leading-[20px] text-[#4B5B58]">
               {activePhase.cue}
             </p>
             <div className="flex items-center gap-3 text-[12px] text-[#566562]">
@@ -181,21 +191,21 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
           </div>
         </div>
 
-        <aside className="flex flex-row gap-3 overflow-x-auto pt-1 lg:flex-col lg:pt-20">
+        <aside className="flex flex-row gap-3 overflow-x-auto lg:flex-col lg:justify-between">
           {BREATH_PHASES.map((phase, idx) => {
             const active = idx === phaseIndex;
             return (
               <div
                 key={phase.id}
-                className={`min-w-[150px] rounded-[14px] px-4 py-3.5 transition-colors lg:min-w-0 ${
+                className={`flex min-w-[150px] flex-1 flex-col justify-center rounded-[14px] px-4 py-3.5 transition-colors lg:min-w-0 ${
                   active
                     ? 'border-[1.6px] border-[#2F5952] bg-[#E5F2EC]'
-                    : 'border border-transparent bg-[#F5F8F7]'
+                    : 'border border-[#E8EFED] bg-[#F5F8F7]'
                 }`}
               >
                 <p
                   className={`font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] ${
-                    active ? 'text-[#2F5952]' : 'text-[#6A7B77]'
+                    active ? 'text-[#2F5952]' : 'text-[#566562]'
                   }`}
                 >
                   FASE {idx + 1}

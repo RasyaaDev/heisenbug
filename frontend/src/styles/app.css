@@ -358,19 +358,23 @@ html[data-text-scale='large'] {
 }
 
 .uwind-orbit-slow {
-  animation: uwindOrbitSlow 22s linear infinite;
+  animation: uwindOrbitSlow 30s linear infinite;
 }
 
 .uwind-shimmer-sweep {
-  animation: uwindShimmerSlide 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: uwindShimmerSlide 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .uwind-dot-wave {
-  animation: uwindDotWave 1.2s ease-in-out infinite;
+  animation: uwindDotWave 1.75s ease-in-out infinite;
 }
 
 .uwind-sort-chip {
-  animation: uwindSortChipFloat 3.4s ease-in-out infinite;
+  animation: uwindSortChipFloat 5s ease-in-out infinite;
+}
+
+.uwind-piko-bob-calm {
+  animation: uwindPikoBob 5.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -379,6 +383,7 @@ html[data-text-scale='large'] {
   .uwind-dot-wave,
   .uwind-sort-chip,
   .uwind-piko-bob,
+  .uwind-piko-bob-calm,
   .uwind-breath-halo {
     animation: none;
   }

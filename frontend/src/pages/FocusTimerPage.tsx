@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { AmbientAudioPill } from '../components/timer/AmbientAudioPill';
 import { BreakPromptOverlay } from '../components/timer/BreakPromptOverlay';
-import {
-  TimerSidePanels,
-  type TimerPresetKey,
-  type TimerSidePanelMode,
-} from '../components/timer/TimerSidePanels';
+import { FocusDial } from '../components/timer/FocusDial';
+import { QuickNotesDrawer } from '../components/timer/QuickNotesDrawer';
 import { useAuth } from '../context/AuthContext';
 import {
   ApiClientError,
@@ -15,12 +13,7 @@ import {
 } from '../lib/api';
 import type { DailyPlan } from '../types/api';
 import { AMBIENT_PRESETS, BotanicalAmbientEngine } from '../utils/ambientAudio';
-import {
-  formatShortDate,
-  getFirstName,
-  getTodayIsoDate,
-} from '../utils/dashboardUtils';
-import { getTimezoneShortLabel } from '../utils/onboardingUtils';
+import { formatCompactDuration, getTodayIsoDate } from '../utils/dashboardUtils';
 import {
   loadBrainDumpNotes,
   loadStudioAudioPrefs,
@@ -39,35 +32,25 @@ interface TimerLocationState {
   taskId?: string;
 }
 
-const uwindMark = '/brand/uwind-mark.png';
-const pikoHeadphones = '/timer/mascots/piko-headphones.png';
+const DURATION_PRESETS = [25, 45, 60] as const;
+const DEFAULT_MINUTES = 45;
 
-const PRESET_SECONDS: Record<TimerPresetKey, { seconds: number; label: string; isBreak: boolean }> = {
-  '25m': { seconds: 25 * 60, label: '25m Fokus', isBreak: false },
-  '50m': { seconds: 50 * 60, label: '50m Deep', isBreak: false },
-  '35m': { seconds: 35 * 60, label: 'Custom 35m', isBreak: false },
-  '5m': { seconds: 5 * 60, label: '5m Rehat', isBreak: true },
-};
-
-function formatClockSpaced(totalSeconds: number): string {
-  const safe = Math.max(0, totalSeconds);
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${String(mins).padStart(2, '0')} : ${String(secs).padStart(2, '0')}`;
+function clampSessionMinutes(estimatedMinutes: number | undefined): number {
+  if (!estimatedMinutes || !Number.isFinite(estimatedMinutes)) return DEFAULT_MINUTES;
+  if (estimatedMinutes > 60) return DEFAULT_MINUTES;
+  return Math.max(5, Math.min(60, Math.round(estimatedMinutes)));
 }
 
-function formatCurrentTimeLabel(timezone: string): string {
-  const tz = getTimezoneShortLabel(timezone);
+function formatCurrentTimeHHMM(timezone: string): string {
   try {
-    const hhmm = new Intl.DateTimeFormat('en-GB', {
+    return new Intl.DateTimeFormat('en-GB', {
       timeZone: timezone,
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
     }).format(new Date());
-    return `${hhmm} ${tz}`;
   } catch {
-    return `13:00 ${tz}`;
+    return '13:00';
   }
 }
 
@@ -86,21 +69,29 @@ export function FocusTimerPage() {
       : searchParams.get('theme') === 'dark'
         ? 'dark'
         : loadStudioTheme();
-  const initialPanel: TimerSidePanelMode =
-    searchParams.get('panel') === 'brain_dump'
-      ? 'brain_dump'
-      : searchParams.get('panel') === 'settings'
-        ? 'settings'
-        : 'overview';
+  const initialNotesOpen =
+    searchParams.get('panel') === 'brain_dump' || searchParams.get('panel') === 'notes';
 
   const [theme, setTheme] = useState<StudioTheme>(initialTheme);
-  const [panelMode, setPanelMode] = useState<TimerSidePanelMode>(initialPanel);
+  const [notesOpen, setNotesOpen] = useState<boolean>(initialNotesOpen);
+  const [taskMenuOpen, setTaskMenuOpen] = useState<boolean>(false);
   const [plan, setPlan] = useState<DailyPlan | null>(state?.plan ?? null);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(state?.taskId ?? null);
-  const [presetKey, setPresetKey] = useState<TimerPresetKey>('25m');
-  const [totalSeconds, setTotalSeconds] = useState<number>(PRESET_SECONDS['25m'].seconds);
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(PRESET_SECONDS['25m'].seconds);
-  const [running, setRunning] = useState<boolean>(true);
+
+  const initialTaskFromState = useMemo(() => {
+    const all = state?.plan ? [...state.plan.main_tasks, ...state.plan.side_tasks] : [];
+    return (
+      all.find((t) => t.id === state?.taskId) ??
+      all.find((t) => t.status !== 'done') ??
+      all[0] ??
+      null
+    );
+  }, [state]);
+
+  const initialMinutes = clampSessionMinutes(initialTaskFromState?.estimated_minutes);
+  const [totalSeconds, setTotalSeconds] = useState<number>(initialMinutes * 60);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(initialMinutes * 60);
+  const [running, setRunning] = useState<boolean>(false);
   const [sessionNumber, setSessionNumber] = useState<number>(1);
   const [showBreakPrompt, setShowBreakPrompt] = useState<boolean>(
     searchParams.get('state') === 'break',
@@ -114,6 +105,9 @@ export function FocusTimerPage() {
   const [notes, setNotes] = useState<BrainDumpNote[]>(() => loadBrainDumpNotes(todayIso));
 
   const audioEngineRef = useRef<BotanicalAmbientEngine | null>(null);
+  const taskMenuRef = useRef<HTMLDivElement | null>(null);
+  const hasUserEditedDurationRef = useRef<boolean>(false);
+  const hasSyncedInitialTaskDurationRef = useRef<boolean>(Boolean(initialTaskFromState));
 
   useEffect(() => {
     audioEngineRef.current = new BotanicalAmbientEngine();
@@ -128,6 +122,26 @@ export function FocusTimerPage() {
     const t = window.setTimeout(() => setToastMsg(null), 3500);
     return () => window.clearTimeout(t);
   }, [toastMsg]);
+
+  useEffect(() => {
+    if (!taskMenuOpen) return;
+    function handleOutside(e: MouseEvent) {
+      if (taskMenuRef.current && !taskMenuRef.current.contains(e.target as Node)) {
+        setTaskMenuOpen(false);
+      }
+    }
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setTaskMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [taskMenuOpen]);
 
   useEffect(() => {
     if (plan) return;
@@ -159,6 +173,12 @@ export function FocusTimerPage() {
       const nextTodo = orderedTasks.find((t) => t.status !== 'done') ?? orderedTasks[0];
       if (nextTodo) {
         setActiveTaskId(nextTodo.id);
+        if (!hasSyncedInitialTaskDurationRef.current && !hasUserEditedDurationRef.current) {
+          hasSyncedInitialTaskDurationRef.current = true;
+          const mins = clampSessionMinutes(nextTodo.estimated_minutes);
+          setTotalSeconds(mins * 60);
+          setRemainingSeconds(mins * 60);
+        }
       }
     }
   }, [orderedTasks, activeTaskId]);
@@ -174,20 +194,48 @@ export function FocusTimerPage() {
             setAudioPlaying(false);
           }
           setRunning(false);
-          if (!PRESET_SECONDS[presetKey].isBreak) {
-            setShowBreakPrompt(true);
-          }
+          setShowBreakPrompt(true);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [running, showBreakPrompt, audioPrefs.bellVolume, audioPrefs.autoPauseOnBreak, presetKey]);
+  }, [running, showBreakPrompt, audioPrefs.bellVolume, audioPrefs.autoPauseOnBreak]);
+
+  useEffect(() => {
+    function handleGlobalKeyDown(e: KeyboardEvent) {
+      if (showBreakPrompt) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') {
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setRunning((prev) => !prev);
+      }
+    }
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [showBreakPrompt]);
 
   function handleThemeChange(next: StudioTheme) {
     setTheme(next);
     saveStudioTheme(next);
+  }
+
+  const handleSetDurationMinutes = useCallback((minutes: number) => {
+    const safeMin = Math.max(5, Math.min(60, Math.round(minutes)));
+    hasUserEditedDurationRef.current = true;
+    setTotalSeconds(safeMin * 60);
+    setRemainingSeconds(safeMin * 60);
+    setRunning(false);
+  }, []);
+
+  function handleResetTimer() {
+    setRemainingSeconds(totalSeconds);
+    setRunning(false);
   }
 
   function handleUpdateAudioPrefs(patch: Partial<StudioAudioPrefs>) {
@@ -221,22 +269,30 @@ export function FocusTimerPage() {
     }
   }
 
-  function handleSelectPreset(nextKey: TimerPresetKey) {
-    setPresetKey(nextKey);
-    const dur = PRESET_SECONDS[nextKey].seconds;
-    setTotalSeconds(dur);
-    setRemainingSeconds(dur);
-    setRunning(true);
+  function handleStepAudioPreset(direction: -1 | 1) {
+    const idx = AMBIENT_PRESETS.findIndex((p) => p.id === audioPrefs.preset);
+    const safeIdx = idx >= 0 ? idx : 0;
+    const nextIdx = (safeIdx + direction + AMBIENT_PRESETS.length) % AMBIENT_PRESETS.length;
+    const nextPreset = AMBIENT_PRESETS[nextIdx]!;
+    handleUpdateAudioPrefs({ preset: nextPreset.id });
   }
 
-  function handleResetTimer() {
-    setRemainingSeconds(totalSeconds);
-    setRunning(false);
+  function handleSelectTask(taskId: string) {
+    const chosen = orderedTasks.find((t) => t.id === taskId);
+    setActiveTaskId(taskId);
+    setTaskMenuOpen(false);
+    if (!running && remainingSeconds === totalSeconds && chosen) {
+      const mins = clampSessionMinutes(chosen.estimated_minutes);
+      setTotalSeconds(mins * 60);
+      setRemainingSeconds(mins * 60);
+    }
+    setToastMsg('Tugas fokus diperbarui.');
   }
 
   async function handleCompleteActiveTask() {
     const activeTask = orderedTasks.find((t) => t.id === activeTaskId);
     if (!activeTask) {
+      setRunning(false);
       setShowBreakPrompt(true);
       return;
     }
@@ -256,15 +312,17 @@ export function FocusTimerPage() {
         });
       }
 
-      const nextTodo = orderedTasks.find(
-        (t) => t.id !== activeTask.id && t.status !== 'done',
-      );
+      const nextTodo = orderedTasks.find((t) => t.id !== activeTask.id && t.status !== 'done');
       if (nextTodo) {
+        const nextMins = clampSessionMinutes(nextTodo.estimated_minutes);
         setActiveTaskId(nextTodo.id);
         setSessionNumber((s) => s + 1);
-        setRemainingSeconds(totalSeconds);
-        setToastMsg(`Tugas "${activeTask.title}" selesai! Lanjut ke tugas berikutnya.`);
+        setTotalSeconds(nextMins * 60);
+        setRemainingSeconds(nextMins * 60);
+        setRunning(false);
+        setToastMsg(`"${activeTask.title}" selesai! Siap lanjut ke tugas berikutnya.`);
       } else {
+        setRunning(false);
         setShowBreakPrompt(true);
       }
     } catch (err) {
@@ -281,10 +339,18 @@ export function FocusTimerPage() {
       id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       text,
       tag,
-      timeLabel: formatCurrentTimeLabel(timezone),
+      timeLabel: formatCurrentTimeHHMM(timezone),
     };
     setNotes((prev) => {
       const next = [created, ...prev];
+      saveBrainDumpNotes(todayIso, next);
+      return next;
+    });
+  }
+
+  function handleDeleteBrainDumpNote(noteId: string) {
+    setNotes((prev) => {
+      const next = prev.filter((n) => n.id !== noteId);
       saveBrainDumpNotes(todayIso, next);
       return next;
     });
@@ -313,7 +379,7 @@ export function FocusTimerPage() {
         saveBrainDumpNotes(todayIso, next);
         return next;
       });
-      setToastMsg('Catatan Brain Dump berhasil ditambahkan ke Tugas Sampingan.');
+      setToastMsg('Catatan ditambahkan ke Tugas Sampingan.');
     } catch (err) {
       setToastMsg(
         err instanceof ApiClientError ? err.message : 'Gagal menambahkan ke Tugas Sampingan.',
@@ -324,450 +390,454 @@ export function FocusTimerPage() {
   }
 
   const dark = theme === 'dark';
+  const isIdle = !running && remainingSeconds === totalSeconds;
+  const activeMinutes = Math.round(totalSeconds / 60);
+
   const activeTask = orderedTasks.find((t) => t.id === activeTaskId) ?? null;
   const activeIndex = activeTask ? orderedTasks.findIndex((t) => t.id === activeTask.id) : 0;
   const displayTaskNumber = orderedTasks.length > 0 ? Math.max(1, activeIndex + 1) : 1;
   const mainCount = Math.max(1, plan?.main_tasks.length ?? 3);
-  const firstName = getFirstName(user?.nama);
-  const currentPresetMeta =
-    AMBIENT_PRESETS.find((p) => p.id === audioPrefs.preset) ?? AMBIENT_PRESETS[0]!;
-
-  const elapsedRatio = totalSeconds > 0 ? (totalSeconds - remainingSeconds) / totalSeconds : 0;
-  const ringRadius = 128;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const visualProgress = Math.max(0.04, Math.min(1, 1 - elapsedRatio));
-  const strokeDashoffset = ringCircumference * (1 - visualProgress);
-  const knobAngleRad = (visualProgress * 360 - 90) * (Math.PI / 180);
-  const knobX = 152 + ringRadius * Math.cos(knobAngleRad);
-  const knobY = 152 + ringRadius * Math.sin(knobAngleRad);
-
-  const estimatedSessions = activeTask ? Math.max(1, Math.round(activeTask.estimated_minutes / 25)) : 2;
-  const tzLabel = getTimezoneShortLabel(timezone);
-  const workEndLabel = `${onboardingProfile?.work_end ?? '17:00'} ${tzLabel}`;
 
   return (
     <div
-      className={`min-h-dvh w-full font-manrope transition-colors duration-300 ${
+      data-timer-theme={theme}
+      className={`relative flex min-h-dvh w-full overflow-x-hidden font-manrope transition-colors duration-300 lg:h-dvh lg:overflow-hidden ${
         dark
-          ? 'bg-[radial-gradient(circle_at_15%_15%,#223C36_0%,#152623_55%,#12201D_100%)] text-[#EDF4F2]'
-          : 'bg-[radial-gradient(circle_at_18%_12%,#DCF0E7_0%,#EEF7F3_54%,#F7FBF8_100%)] text-[#111817]'
+          ? 'bg-[radial-gradient(circle_at_46%_46%,#1D322E_0%,#152421_56%,#111E1B_100%)] text-[#EDF4F2]'
+          : 'bg-[radial-gradient(circle_at_48%_46%,#F4FAF7_0%,#FFFFFF_58%)] text-[#111817]'
       }`}
     >
-      <div className="mx-auto flex min-h-dvh max-w-[1440px] flex-col px-4 py-5 sm:px-8 lg:px-11 lg:py-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/fokus"
-              className={`inline-flex h-11 items-center gap-2 rounded-[14px] border px-4 text-[13px] font-semibold transition-colors ${
-                dark
-                  ? 'border-[#2E4B44] bg-[#213833] text-[#EDF4F2] hover:bg-[#294640]'
-                  : 'border-[#D4E6DF] bg-white text-[#111817] hover:bg-[#F4FAF7]'
-              }`}
-            >
-              <span>←</span>
-              <span>Kembali ke Plan</span>
-            </Link>
-
-            <div className="inline-flex items-center gap-2 select-none px-1">
-              <span className="relative inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3F615C]">
-                <img src={uwindMark} alt="Uwind" className="h-[18px] w-[18px] object-contain" />
-              </span>
-              <span className="text-[18px] font-bold tracking-[-0.015em]">wind</span>
-            </div>
-
-            <span
-              className={`hidden h-9 items-center gap-2 rounded-full border px-3.5 text-[12px] font-medium sm:inline-flex ${
-                dark
-                  ? 'border-[#2C4741] bg-[#1D322E] text-[#B8D0C8]'
-                  : 'border-[#D4E6DF] bg-white text-[#356059]'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  running ? 'bg-[#84B597]' : 'bg-[#E5B35C]'
-                }`}
+      <div className="relative flex min-h-dvh min-w-0 flex-1 flex-col justify-between px-4 py-5 sm:px-7 sm:py-6 lg:min-h-0">
+        <header className="relative z-20 flex items-center justify-between gap-3">
+          <Link
+            to="/fokus"
+            className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+              dark
+                ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
+                : 'border-[#E3EEEA] bg-white text-[#2F443F] shadow-[0_2px_10px_rgba(17,24,23,0.04)] hover:bg-[#F5FAF7]'
+            }`}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M10 3.5L5.5 8L10 12.5"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              Botanical Studio · {running ? 'Berjalan' : 'Dijeda'}
-            </span>
-          </div>
+            </svg>
+            <span>Plan</span>
+          </Link>
 
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`hidden h-10 items-center gap-2.5 rounded-[14px] border px-3.5 text-[12.5px] font-semibold sm:inline-flex ${
+          <div
+            role="group"
+            aria-label="Tema Ruang Fokus"
+            className={`inline-flex items-center gap-1 rounded-full border p-1 ${
+              dark
+                ? 'border-[#273E39] bg-[#1A2C28]/90'
+                : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
+            }`}
+          >
+            <button
+              type="button"
+              aria-label="Mode Gelap"
+              aria-pressed={dark}
+              onClick={() => handleThemeChange('dark')}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
                 dark
-                  ? 'border-[#2D4842] bg-[#1E332E] text-[#EDF4F2]'
-                  : 'border-[#D4E6DF] bg-white text-[#111817]'
+                  ? 'bg-[#7AB399] text-[#132420]'
+                  : 'text-[#6A817B] hover:bg-[#F1F7F4] hover:text-[#111817]'
               }`}
             >
-              <span>
-                Tugas {displayTaskNumber} / {mainCount}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                {Array.from({ length: Math.min(3, mainCount) }, (_, idx) => (
-                  <span
-                    key={idx}
-                    className={`h-2 w-2 rounded-full ${
-                      idx === activeIndex
-                        ? 'bg-[#E5B35C]'
-                        : dark
-                          ? 'bg-[#395952]'
-                          : 'bg-[#D3E3DD]'
-                    }`}
-                  />
-                ))}
-              </span>
-            </div>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
 
-            <div
-              role="group"
-              aria-label="Tema Ruang Fokus"
-              className={`inline-flex h-10 items-center rounded-[14px] border p-1 ${
-                dark
-                  ? 'border-[#2E4A44] bg-[#1D322E]'
-                  : 'border-[#D4E6DF] bg-white'
+            <button
+              type="button"
+              aria-label="Mode Terang"
+              aria-pressed={!dark}
+              onClick={() => handleThemeChange('light')}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                !dark
+                  ? 'bg-[#356059] text-white'
+                  : 'text-[#7F9C94] hover:bg-[#233934] hover:text-white'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => handleThemeChange('dark')}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[12px] font-semibold transition-colors ${
-                  dark ? 'bg-[#8EC29E] text-[#142622]' : 'text-[#566562] hover:text-[#111817]'
-                }`}
-              >
-                Gelap
-              </button>
-              <button
-                type="button"
-                onClick={() => handleThemeChange('light')}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[12px] font-semibold transition-colors ${
-                  !dark ? 'bg-[#356059] text-white' : 'text-[#A6C1B9] hover:text-white'
-                }`}
-              >
-                Terang
-              </button>
-            </div>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
+                <path
+                  d="M12 2.8V5M12 19V21.2M4.8 4.8L6.4 6.4M17.6 17.6L19.2 19.2M2.8 12H5M19 12H21.2M4.8 19.2L6.4 17.6M17.6 6.4L19.2 4.8"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
           </div>
         </header>
 
         {toastMsg && (
           <div
             role="status"
-            className={`mt-4 flex items-center justify-between rounded-[14px] border px-4 py-2.5 text-[13px] font-medium ${
+            className={`pointer-events-auto fixed left-1/2 top-5 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border px-4 py-2 text-[12.5px] font-medium shadow-lg ${
               dark
-                ? 'border-[#396259] bg-[#24413B] text-[#DCEBE6]'
-                : 'border-[#CBE0D8] bg-white text-[#234A42]'
+                ? 'border-[#315049] bg-[#1E3530] text-[#E6F2EE]'
+                : 'border-[#D5E6DF] bg-white text-[#234A42]'
             }`}
           >
             <span>{toastMsg}</span>
-            <button type="button" onClick={() => setToastMsg(null)} className="text-[12px] font-bold">
+            <button
+              type="button"
+              onClick={() => setToastMsg(null)}
+              className="text-[11.5px] font-bold opacity-75 hover:opacity-100"
+            >
               Tutup
             </button>
           </div>
         )}
 
-        <div className="mt-5 grid flex-1 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_432px]">
-          <section
-            className={`flex flex-col justify-between rounded-[24px] border p-5 sm:p-7 ${
-              dark
-                ? 'border-[#2B4640] bg-[linear-gradient(160deg,#1F3732_0%,#192C28_100%)] shadow-[0_18px_40px_rgba(0,0,0,0.22)]'
-                : 'border-[#D4E6DF] bg-white/95 shadow-[0_12px_32px_rgba(25,57,51,0.07)]'
+        <main className="relative z-10 my-auto flex flex-col items-center justify-center py-4">
+          <h1
+            className={`text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px] ${
+              dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
             }`}
           >
-            <div
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-[18px] border px-4 py-3.5 ${
+            Fokus
+          </h1>
+
+          <div ref={taskMenuRef} className="relative mt-2.5 flex justify-center">
+            <button
+              type="button"
+              aria-expanded={taskMenuOpen}
+              aria-haspopup="listbox"
+              onClick={() => setTaskMenuOpen((prev) => !prev)}
+              className={`inline-flex max-w-[min(360px,calc(100vw-40px))] items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-colors ${
                 dark
-                  ? 'border-[#27403A] bg-[#162824]'
-                  : 'border-[#E2EEE9] bg-[#F5FAF7]'
+                  ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#B8D0C8] hover:bg-[#223934] hover:text-[#EDF4F2]'
+                  : 'border-[#E4EEEA] bg-[#F3F8F6] text-[#4C625C] hover:bg-[#EAF3EF] hover:text-[#111817]'
               }`}
             >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#E5B35C] text-[14px] font-bold text-[#1E1608]">
-                  #{displayTaskNumber}
-                </span>
-                <div className="min-w-0">
+              <span className="truncate">
+                {activeTask
+                  ? `${activeTask.title} · Tugas ${displayTaskNumber} / ${mainCount}`
+                  : 'Sesi Fokus Bebas'}
+              </span>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+                className={`shrink-0 transition-transform ${taskMenuOpen ? 'rotate-180' : ''}`}
+              >
+                <path
+                  d="M4 6L8 10L12 6"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+
+            {taskMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="Pilih tugas fokus"
+                className={`absolute top-[calc(100%+10px)] z-40 w-[min(350px,calc(100vw-32px))] rounded-[18px] border p-2 ${
+                  dark
+                    ? 'border-[#2A423D] bg-[#1A2D29] text-[#EDF4F2] shadow-[0_18px_40px_rgba(0,0,0,0.45)]'
+                    : 'border-[#DCEAE4] bg-white text-[#111817] shadow-[0_14px_32px_rgba(17,24,23,0.12)]'
+                }`}
+              >
+                {orderedTasks.length === 0 ? (
                   <p
-                    className={`font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] ${
-                      dark ? 'text-[#9BB8B0]' : 'text-[#4B5B58]'
+                    className={`px-3 py-4 text-center text-[12.5px] ${
+                      dark ? 'text-[#89A79F]' : 'text-[#5F756F]'
                     }`}
                   >
-                    SEDANG FOKUS ·{' '}
-                    {activeTask
-                      ? `${activeTask.mental_load_label.toUpperCase()} (${activeTask.mental_load}/5)`
-                      : 'SESI FOKUS BEBAS'}
+                    Belum ada daftar tugas hari ini. Kamu bisa tetap menjalankan sesi fokus bebas.
                   </p>
-                  <h1 className="mt-0.5 truncate text-[16px] font-bold sm:text-[17.5px]">
-                    {activeTask ? activeTask.title : 'Sesi Fokus Tenang Hari Ini'}
-                  </h1>
-                </div>
-              </div>
+                ) : (
+                  <div className="flex max-h-[260px] flex-col gap-1 overflow-y-auto">
+                    {orderedTasks.map((task, idx) => {
+                      const isSelected = task.id === activeTaskId;
+                      return (
+                        <button
+                          key={task.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleSelectTask(task.id)}
+                          className={`flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-left transition-colors ${
+                            isSelected
+                              ? dark
+                                ? 'bg-[#253F3A] text-white'
+                                : 'bg-[#E9F4EF] text-[#14372F]'
+                              : dark
+                                ? 'text-[#C6DDD6] hover:bg-[#203632]'
+                                : 'text-[#243934] hover:bg-[#F5FAF7]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-uwind-mono text-[11px] font-bold ${
+                                task.status === 'done'
+                                  ? dark
+                                    ? 'bg-[#2B4A42] text-[#7AB399]'
+                                    : 'bg-[#DCEEE6] text-[#2F6456]'
+                                  : isSelected
+                                    ? dark
+                                      ? 'bg-[#7AB399] text-[#132420]'
+                                      : 'bg-[#356059] text-white'
+                                    : dark
+                                      ? 'bg-[#233934] text-[#9BB8B0]'
+                                      : 'bg-[#EEF5F2] text-[#536B65]'
+                              }`}
+                            >
+                              {task.status === 'done' ? '✓' : idx + 1}
+                            </span>
+                            <span
+                              className={`truncate text-[13px] font-medium ${
+                                task.status === 'done' ? 'line-through opacity-60' : ''
+                              }`}
+                            >
+                              {task.title}
+                            </span>
+                          </div>
 
+                          <span
+                            className={`shrink-0 font-uwind-mono text-[11px] font-semibold ${
+                              dark ? 'text-[#87A59D]' : 'text-[#5E7670]'
+                            }`}
+                          >
+                            {formatCompactDuration(task.estimated_minutes)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-5 sm:mt-6">
+            <FocusDial
+              dark={dark}
+              totalSeconds={totalSeconds}
+              remainingSeconds={remainingSeconds}
+              running={running}
+              onChangeDurationMinutes={handleSetDurationMinutes}
+            />
+          </div>
+
+          {isIdle ? (
+            <div className="mt-6 flex flex-col items-center">
               <button
                 type="button"
-                onClick={() =>
-                  setPanelMode((prev) => (prev === 'settings' ? 'overview' : 'settings'))
-                }
-                className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-[11px] border px-4 text-[12.5px] font-semibold transition-colors ${
+                onClick={() => setRunning(true)}
+                className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-colors ${
                   dark
-                    ? 'border-[#33544D] bg-[#223C36] text-[#E6F1ED] hover:bg-[#2B4B44]'
-                    : 'border-[#D4E6DF] bg-white text-[#111817] hover:bg-[#EEF6F2]'
+                    ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
+                    : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
                 }`}
               >
-                <span className="text-[#E5B35C]">⇄</span>
-                <span>{panelMode === 'settings' ? 'Panel Aktif' : 'Ganti Tugas'}</span>
+                <span>Mulai</span>
+                <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                  <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
+                </svg>
               </button>
-            </div>
 
-            <div className="my-6 flex flex-col items-center">
-              <div
-                className={`inline-flex items-center rounded-[14px] border p-1 ${
-                  dark
-                    ? 'border-[#27403A] bg-[#162824]'
-                    : 'border-[#DCE8E6] bg-[#EDF5F1]'
-                }`}
-              >
-                {(['25m', '50m', '5m'] as const).map((key) => {
-                  const active = presetKey === key;
+              <div className="mt-4 flex items-center gap-2">
+                {DURATION_PRESETS.map((mins) => {
+                  const selected = activeMinutes === mins;
                   return (
                     <button
-                      key={key}
+                      key={mins}
                       type="button"
-                      onClick={() => handleSelectPreset(key)}
-                      className={`relative inline-flex h-9 items-center justify-center rounded-[10px] px-4 text-[12.5px] font-semibold transition-colors ${
-                        active
+                      onClick={() => handleSetDurationMinutes(mins)}
+                      className={`inline-flex h-8 items-center justify-center rounded-full px-3.5 text-[12px] font-medium transition-colors ${
+                        selected
                           ? dark
-                            ? 'bg-[#2C4B44] text-white'
-                            : 'bg-white text-[#111817] shadow-xs'
+                            ? 'bg-[#223934] text-[#EDF4F2]'
+                            : 'bg-[#E5F1EC] text-[#193B33] font-semibold'
                           : dark
-                            ? 'text-[#9BB8B0] hover:text-white'
-                            : 'text-[#4B5B58] hover:text-[#111817]'
+                            ? 'text-[#77968E] hover:text-[#CBE0D9]'
+                            : 'text-[#6A827B] hover:text-[#111817]'
                       }`}
                     >
-                      <span>{PRESET_SECONDS[key].label}</span>
-                      {active && (
-                        <span className="absolute bottom-1 h-[2.5px] w-7 rounded-full bg-[#E5B35C]" />
-                      )}
+                      {mins} menit
                     </button>
                   );
                 })}
               </div>
-
-              <div className="mt-8 flex w-full flex-col items-center justify-center gap-8 md:flex-row md:gap-10">
-                <div className="relative flex h-[304px] w-[304px] shrink-0 items-center justify-center">
-                  <svg
-                    width="304"
-                    height="304"
-                    viewBox="0 0 304 304"
-                    className="absolute inset-0"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      cx="152"
-                      cy="152"
-                      r={ringRadius}
-                      fill="none"
-                      stroke={dark ? '#28423C' : '#E3EFEA'}
-                      strokeWidth="12"
-                    />
-                    <circle
-                      cx="152"
-                      cy="152"
-                      r={ringRadius}
-                      fill="none"
-                      stroke={dark ? '#93C6A2' : '#356059'}
-                      strokeWidth="12"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={strokeDashoffset}
-                      transform="rotate(-90 152 152)"
-                      className="transition-all duration-700"
-                    />
-                    <circle
-                      cx={knobX}
-                      cy={knobY}
-                      r="11"
-                      fill={dark ? 'rgba(229,179,92,0.22)' : 'rgba(229,179,92,0.28)'}
-                    />
-                    <circle cx={knobX} cy={knobY} r="5.5" fill="#E5B35C" />
-                  </svg>
-
-                  <div className="relative z-10 flex flex-col items-center text-center">
-                    <span className="font-uwind-mono text-[50px] font-bold leading-none tracking-[-0.02em] tabular">
-                      {formatClockSpaced(remainingSeconds)}
-                    </span>
-                    <span
-                      className={`mt-4 inline-flex h-6 items-center rounded-full px-3 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] ${
-                        dark
-                          ? 'bg-[#25403A] text-[#9AC0B4]'
-                          : 'bg-[#E5F2EC] text-[#234A42]'
-                      }`}
-                    >
-                      {PRESET_SECONDS[presetKey].isBreak
-                        ? 'REHAT SEBENTAR'
-                        : `FOKUS · SESI ${sessionNumber} / ${estimatedSessions}`}
-                    </span>
-                    <span
-                      className={`mt-2 text-[12px] ${
-                        dark ? 'text-[#9BB8B0]' : 'text-[#566562]'
-                      }`}
-                    >
-                      {running ? 'Langsung berjalan' : 'Timer dijeda'} ·{' '}
-                      {Math.round(totalSeconds / 60)}m
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex max-w-[235px] flex-col items-center">
-                  <div
-                    className={`rounded-[16px] border px-4 py-3 text-left ${
-                      dark
-                        ? 'border-[#2E4B44] bg-[#243E38]'
-                        : 'border-[#D4E6DF] bg-[#F7FBF9]'
-                    }`}
-                  >
-                    <p
-                      className={`font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] ${
-                        dark ? 'text-[#E5B35C]' : 'text-[#356059]'
-                      }`}
-                    >
-                      PIKO NEMENIN
-                    </p>
-                    <p className="mt-1 text-[13px] leading-[19px]">
-                      Satu langkah dulu, {firstName}. Tugas lain aman menunggu.
-                    </p>
-                  </div>
-
-                  <img
-                    src={pikoHeadphones}
-                    alt="Piko menemani sesi fokus"
-                    className="mt-3 h-[168px] w-[168px] object-contain sm:h-[184px] sm:w-[184px]"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleResetTimer}
-                  className={`inline-flex h-12 min-w-[122px] items-center justify-center gap-2 rounded-[14px] border px-5 text-[13.5px] font-semibold transition-colors ${
-                    dark
-                      ? 'border-[#304F48] bg-[#243E38] text-[#EDF4F2] hover:bg-[#2C4B44]'
-                      : 'border-[#D4E6DF] bg-white text-[#111817] hover:bg-[#F4FAF7]'
-                  }`}
-                >
-                  <span>↺</span>
-                  <span>Reset</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setRunning((prev) => !prev)}
-                  className={`inline-flex h-[52px] min-w-[210px] items-center justify-center gap-2.5 rounded-[14px] px-7 text-[15px] font-bold transition-opacity hover:opacity-95 ${
-                    dark
-                      ? 'bg-[#8EC29E] text-[#142622] shadow-[0_3px_0_#5B8A6B]'
-                      : 'bg-[#356059] text-white shadow-[0_3px_0_#203D38]'
-                  }`}
-                >
-                  <span>{running ? '❚❚' : '▶'}</span>
-                  <span>{running ? 'Jeda Timer' : 'Lanjut Timer'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={completingTask}
-                  onClick={() => void handleCompleteActiveTask()}
-                  className={`inline-flex h-12 min-w-[152px] items-center justify-center gap-2 rounded-[14px] border px-5 text-[13.5px] font-semibold transition-colors disabled:opacity-50 ${
-                    dark
-                      ? 'border-[#304F48] bg-[#243E38] text-[#EDF4F2] hover:bg-[#2C4B44]'
-                      : 'border-[#E9D7AC] bg-[#FBF2E0] text-[#6B4812] hover:bg-[#F5E6C5]'
-                  }`}
-                >
-                  <span className={dark ? 'text-[#E5B35C]' : 'text-[#6B4812]'}>✓</span>
-                  <span>{completingTask ? 'Menyimpan...' : 'Selesai Tugas'}</span>
-                </button>
-              </div>
             </div>
-
-            <div
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-[16px] border px-4 py-3.5 ${
-                dark
-                  ? 'border-[#27403A] bg-[#162824]'
-                  : 'border-[#E2EEE9] bg-[#F5FAF7]'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleToggleAudioPlay}
-                  aria-label="Toggle suara ambient"
-                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${
-                    dark ? 'bg-[#243E38] text-[#8EC29E]' : 'bg-white text-[#356059] border border-[#DCE8E6]'
-                  }`}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M5 10V14M9 7V17M13 4V20M17 8V16M21 11V13"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-                <div>
-                  <p className="text-[13px] font-bold">
-                    Suara aktif: {currentPresetMeta.title} ({audioPrefs.ambientVolume}%)
-                  </p>
-                  <p className={`text-[12px] ${dark ? 'text-[#9BB8B0]' : 'text-[#566562]'}`}>
-                    Otomatis berhenti lembut saat waktunya rehat 3 menit.
-                  </p>
-                </div>
-              </div>
+          ) : (
+            <div className="mt-6 flex items-center justify-center gap-3.5">
+              <button
+                type="button"
+                aria-label="Reset timer"
+                onClick={handleResetTimer}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+                  dark
+                    ? 'border-[#28403B] bg-[#1C2F2B] text-[#B5CEC6] hover:bg-[#243C37] hover:text-white'
+                    : 'border-[#E0ECE7] bg-white text-[#48615B] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#F2F8F5]'
+                }`}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M4.5 12A7.5 7.5 0 1 0 6.7 6.7L4.5 9M4.5 4.5V9H9"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
 
               <button
                 type="button"
-                onClick={() => setShowBreakPrompt(true)}
-                className={`inline-flex h-8 items-center rounded-full border px-3.5 font-uwind-mono text-[11.5px] font-semibold transition-colors ${
+                onClick={() => setRunning((prev) => !prev)}
+                className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-colors ${
                   dark
-                    ? 'border-[#2E4B44] bg-[#203732] text-[#B8D0C8] hover:text-white'
-                    : 'border-[#DCE8E6] bg-white text-[#234A42] hover:bg-[#E5F2EC]'
+                    ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
+                    : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
                 }`}
               >
-                Rehat berikutnya: 03:00
+                <span>{running ? 'Jeda' : 'Lanjut'}</span>
+                {running ? (
+                  <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" />
+                    <rect x="7.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" />
+                  </svg>
+                ) : (
+                  <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                    <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
+                  </svg>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={completingTask}
+                aria-label="Selesaikan tugas aktif"
+                onClick={() => void handleCompleteActiveTask()}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
+                  dark
+                    ? 'border-[#28403B] bg-[#1C2F2B] text-[#7AB399] hover:bg-[#243C37] hover:text-[#A4D8BE]'
+                    : 'border-[#E0ECE7] bg-white text-[#2F6456] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#EDF6F2]'
+                }`}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M5.5 12.5L10 17L18.5 7.5"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
             </div>
-          </section>
+          )}
+        </main>
 
-          <TimerSidePanels
-            theme={theme}
-            panelMode={panelMode}
-            onPanelModeChange={setPanelMode}
-            audioPrefs={audioPrefs}
-            audioPlaying={audioPlaying}
-            onToggleAudioPlay={handleToggleAudioPlay}
-            onUpdateAudioPrefs={handleUpdateAudioPrefs}
-            activePresetKey={presetKey}
-            onSelectSessionPreset={handleSelectPreset}
-            tasks={orderedTasks}
-            activeTaskId={activeTaskId}
-            onSelectTask={(id) => {
-              setActiveTaskId(id);
-              setRemainingSeconds(totalSeconds);
-              setToastMsg('Tugas aktif diganti tanpa menghentikan Ruang Fokus.');
-            }}
-            notes={notes}
-            shortDate={formatShortDate(todayIso)}
-            workEndLabel={workEndLabel}
-            onAddNote={handleAddBrainDumpNote}
-            onPromoteNoteToSideTask={handlePromoteNote}
-            promotingNoteId={promotingNoteId}
-            canPromoteToPlan={Boolean(plan)}
-          />
-        </div>
+        <footer
+          className={`relative z-20 pt-3 ${
+            notesOpen
+              ? 'flex flex-wrap items-center justify-center gap-3 sm:gap-5'
+              : 'flex flex-wrap items-center justify-center gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center'
+          }`}
+        >
+          {!notesOpen && <div className="hidden md:block" />}
+
+          <div className="flex justify-center">
+            <button
+              type="button"
+              aria-expanded={notesOpen}
+              onClick={() => setNotesOpen((prev) => !prev)}
+              className={`inline-flex h-[46px] items-center gap-2.5 rounded-full border px-4 text-[13px] font-semibold transition-colors ${
+                notesOpen
+                  ? dark
+                    ? 'border-[#7AB399] bg-[#1E342F] text-[#EDF4F2]'
+                    : 'border-[#5D9B84] bg-[#EFF7F3] text-[#173A32]'
+                  : dark
+                    ? 'border-[#273E39] bg-[#1B2E2A]/95 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
+                    : 'border-[#E2EDE8] bg-white text-[#2C423D] shadow-[0_4px_16px_rgba(17,24,23,0.05)] hover:bg-[#F5FAF7]'
+              }`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect
+                  x="5"
+                  y="3.5"
+                  width="14"
+                  height="17"
+                  rx="2.5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+                <path
+                  d="M9 8.5H15M9 12.5H15M9 16.5H12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>Catatan</span>
+              <span
+                className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-uwind-mono text-[11px] font-bold ${
+                  notesOpen
+                    ? dark
+                      ? 'bg-[#7AB399] text-[#132420]'
+                      : 'bg-[#356059] text-white'
+                    : dark
+                      ? 'bg-[#263F3A] text-[#C8DDD6]'
+                      : 'bg-[#E9F3EE] text-[#2B534B]'
+                }`}
+              >
+                {notes.length}
+              </span>
+            </button>
+          </div>
+
+          <div className={notesOpen ? 'flex justify-center' : 'flex justify-center md:justify-end'}>
+            <AmbientAudioPill
+              dark={dark}
+              audioPrefs={audioPrefs}
+              audioPlaying={audioPlaying}
+              onTogglePlay={handleToggleAudioPlay}
+              onStepPreset={handleStepAudioPreset}
+              onUpdateAudioPrefs={handleUpdateAudioPrefs}
+            />
+          </div>
+        </footer>
       </div>
+
+      <QuickNotesDrawer
+        open={notesOpen}
+        dark={dark}
+        notes={notes}
+        canPromoteToPlan={Boolean(plan)}
+        promotingNoteId={promotingNoteId}
+        onClose={() => setNotesOpen(false)}
+        onAddNote={handleAddBrainDumpNote}
+        onDeleteNote={handleDeleteBrainDumpNote}
+        onPromoteNote={handlePromoteNote}
+      />
 
       {showBreakPrompt && (
         <BreakPromptOverlay
           sessionNumber={sessionNumber}
-          sessionMinutes={Math.round(totalSeconds / 60)}
+          sessionMinutes={activeMinutes}
           taskIndex={displayTaskNumber}
           totalTasks={mainCount}
           onContinueNextSession={() => {

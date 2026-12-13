@@ -258,7 +258,7 @@ export function PsychologistPage() {
           {noticeBanner && (
             <div
               role="status"
-              className="mb-4 flex items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 py-2.5 text-[13px] font-medium text-[#234A42]"
+              className="mx-auto mb-4 flex w-full max-w-[1360px] items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 py-2.5 text-[13px] font-medium text-[#234A42]"
             >
               <span>{noticeBanner}</span>
               <button
@@ -274,7 +274,7 @@ export function PsychologistPage() {
           {errorMessage && (
             <div
               role="alert"
-              className="mb-4 flex items-center justify-between gap-3 rounded-[14px] border border-[#EABEB4] bg-[#FBECE8] px-4 py-2.5 text-[13px] font-medium text-[#7D3022]"
+              className="mx-auto mb-4 flex w-full max-w-[1360px] items-center justify-between gap-3 rounded-[14px] border border-[#EABEB4] bg-[#FBECE8] px-4 py-2.5 text-[13px] font-medium text-[#7D3022]"
             >
               <span>{errorMessage}</span>
               <button
@@ -287,7 +287,7 @@ export function PsychologistPage() {
             </div>
           )}
 
-          <main className="flex flex-1 flex-col">
+          <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col">
             {loading || !dashboard ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-[#566562]">
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#DCE8E6] border-t-[#2F5952]" />

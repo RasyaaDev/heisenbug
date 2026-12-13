@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FirstDayWelcomeView } from '../components/dashboard/FirstDayWelcomeView';
 import { FokusPlanView } from '../components/dashboard/FokusPlanView';
@@ -15,9 +15,10 @@ import {
   deleteTask,
   generatePlan,
   getPlanByDate,
+  reorderPlanTasks,
   updateTask,
 } from '../lib/api';
-import type { DailyPlan, PlanTask } from '../types/api';
+import type { DailyPlan, PlanTask, UpdateTaskPayload } from '../types/api';
 import {
   buildClarificationFollowUpDump,
   formatFullIndonesianDate,
@@ -44,6 +45,14 @@ interface DashboardPageProps {
 }
 
 const DEFAULT_MANUAL_DRAFTS: DraftManualTask[] = [];
+const MIN_SORTING_DWELL_MS = 1700;
+const SORTING_FINISH_BEAT_MS = 520;
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   const navigate = useNavigate();
@@ -69,7 +78,27 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   const [clarificationContext, setClarificationContext] = useState<string>('');
   const [mutatingTaskId, setMutatingTaskId] = useState<string | null>(null);
   const [addingSideTask, setAddingSideTask] = useState(false);
+  const [sortingPhase, setSortingPhase] = useState<'running' | 'finishing'>('running');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  async function paceSortingFinish(startedAt: number): Promise<boolean> {
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < MIN_SORTING_DWELL_MS) {
+      await sleepMs(MIN_SORTING_DWELL_MS - elapsed);
+      if (!mountedRef.current) return false;
+    }
+    setSortingPhase('finishing');
+    await sleepMs(SORTING_FINISH_BEAT_MS);
+    return mountedRef.current;
+  }
 
   useEffect(() => {
     let active = true;
@@ -188,8 +217,10 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     }
 
     const payloadDump = cleaned;
+    const startedAt = Date.now();
 
     setErrorMessage(null);
+    setSortingPhase('running');
     setScreen('sorting');
     markFirstDayWelcomeSeen();
 
@@ -199,9 +230,13 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         raw_dump: payloadDump.slice(0, 4000),
         force_regenerate: Boolean(plan),
       });
+      const stillMounted = await paceSortingFinish(startedAt);
+      if (!stillMounted) return;
+
       const nextPlan = res.data.plan;
       setPlan(nextPlan);
       setClarificationContext(payloadDump.slice(0, 4000));
+      setSortingPhase('running');
 
       if (planHasTasks(nextPlan)) {
         setClarificationPlan(null);
@@ -222,6 +257,8 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         setScreen('home');
       }
     } catch (err) {
+      if (!mountedRef.current) return;
+      setSortingPhase('running');
       setScreen('home');
       if (err instanceof ApiClientError) {
         if (err.code === 'ONBOARDING_REQUIRED') {
@@ -249,7 +286,9 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
 
     setErrorMessage(null);
     setSubmittingClarification(true);
+    const startedAt = Date.now();
     if (source === 'blocking') {
+      setSortingPhase('running');
       setScreen('sorting');
     }
 
@@ -259,6 +298,14 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         raw_dump: combinedDump,
         force_regenerate: true,
       });
+      if (source === 'blocking') {
+        const stillMounted = await paceSortingFinish(startedAt);
+        if (!stillMounted) return;
+        setSortingPhase('running');
+      } else if (!mountedRef.current) {
+        return;
+      }
+
       const nextPlan = res.data.plan;
       setPlan(nextPlan);
       setClarificationContext(combinedDump);
@@ -287,7 +334,9 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         setScreen('home');
       }
     } catch (err) {
+      if (!mountedRef.current) return;
       if (source === 'blocking') {
+        setSortingPhase('running');
         setScreen('home');
       }
       if (err instanceof ApiClientError) {
@@ -367,6 +416,59 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
       );
     } finally {
       setMutatingTaskId(null);
+    }
+  }
+
+  async function handleUpdateTaskDetails(taskId: string, patch: UpdateTaskPayload) {
+    if (!plan) return;
+    setMutatingTaskId(taskId);
+    setErrorMessage(null);
+
+    try {
+      const res = await updateTask(taskId, patch);
+      setPlan((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          capacity: res.data.capacity,
+          main_tasks: prev.main_tasks.map((t) => (t.id === taskId ? res.data.task : t)),
+          side_tasks: prev.side_tasks.map((t) => (t.id === taskId ? res.data.task : t)),
+        };
+      });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiClientError ? err.message : 'Gagal memperbarui detail tugas.',
+      );
+    } finally {
+      setMutatingTaskId(null);
+    }
+  }
+
+  async function handleReorderMainTasks(orderedTaskIds: string[]) {
+    if (!plan || orderedTaskIds.length < 2) return;
+    const previousMain = plan.main_tasks;
+    const byId = new Map(previousMain.map((t) => [t.id, t]));
+    const optimisticMain = orderedTaskIds
+      .map((id) => byId.get(id))
+      .filter((item): item is PlanTask => Boolean(item))
+      .map((item, idx) => ({ ...item, priority_rank: idx + 1 }));
+
+    if (optimisticMain.length === previousMain.length) {
+      setPlan((prev) => (prev ? { ...prev, main_tasks: optimisticMain } : prev));
+    }
+    setErrorMessage(null);
+
+    try {
+      const res = await reorderPlanTasks(plan.id, {
+        task_type: 'main',
+        ordered_task_ids: orderedTaskIds,
+      });
+      setPlan(res.data.plan);
+    } catch (err) {
+      setPlan((prev) => (prev ? { ...prev, main_tasks: previousMain } : prev));
+      setErrorMessage(
+        err instanceof ApiClientError ? err.message : 'Gagal menyimpan urutan tugas.',
+      );
     }
   }
 
@@ -467,11 +569,8 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
 
   const activeNav: AppNavId =
     screen === 'fokus' || screen === 'sorting' ? 'fokus' : 'home';
-  const showTopBar = screen !== 'fokus';
-  const dateLabel =
-    screen === 'welcome' || screen === 'sorting'
-      ? formatFullIndonesianDate(todayIso)
-      : formatShortDate(todayIso);
+  const showTopBar = true;
+  const dateLabel = formatFullIndonesianDate(todayIso);
 
   useEffect(() => {
     setShellConfig({
@@ -527,6 +626,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         <PlanSortingView
           shortDate={formatShortDate(todayIso)}
           workEndLabel={workEndLabel}
+          phase={sortingPhase}
         />
       ) : screen === 'fokus' && plan ? (
         <FokusPlanView
@@ -547,6 +647,8 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
             navigate('/timer', { state: { plan, taskId } });
           }}
           onToggleTaskDone={handleToggleTaskDone}
+          onUpdateTask={handleUpdateTaskDetails}
+          onReorderMainTasks={handleReorderMainTasks}
           onAddSideTask={handleAddSideTask}
           onDeleteTask={handleDeleteTask}
         />

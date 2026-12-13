@@ -1,6 +1,8 @@
 import type { FormEvent } from 'react';
 import type { MentalLoadLevel } from '../../types/api';
 import type { CalendarCategoryId } from '../../utils/kalenderStorage';
+import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
+import { StyledDatePicker, StyledTimePicker } from './KalenderDateTimePickers';
 
 export interface KalenderEventFormState {
   id?: string;
@@ -16,6 +18,8 @@ export interface KalenderEventFormState {
 interface KalenderEventFormViewProps {
   mode: 'add' | 'edit';
   form: KalenderEventFormState;
+  todayIso: string;
+  timezone: string;
   errorMessage: string | null;
   onChange: (patch: Partial<KalenderEventFormState>) => void;
   onSubmit: () => void;
@@ -81,12 +85,16 @@ const LOAD_OPTIONS: Array<{ value: MentalLoadLevel; label: string }> = [
 export function KalenderEventFormView({
   mode,
   form,
+  todayIso,
+  timezone,
   errorMessage,
   onChange,
   onSubmit,
   onCancel,
   onDelete,
 }: KalenderEventFormViewProps) {
+  const tzLabel = getTimezoneShortLabel(timezone);
+
   function handleFormSubmit(e: FormEvent) {
     e.preventDefault();
     onSubmit();
@@ -130,12 +138,11 @@ export function KalenderEventFormView({
             >
               Tanggal
             </label>
-            <input
+            <StyledDatePicker
               id="kalender-event-date"
-              type="date"
               value={form.date}
-              onChange={(e) => onChange({ date: e.target.value })}
-              className="mt-2 h-11 w-full rounded-[12px] border border-[#DDE7E4] bg-[#F7FAF9] px-3.5 text-[14px] font-medium text-[#111817] focus:border-[#2F5952] focus:bg-white focus:outline-none"
+              todayIso={todayIso}
+              onChange={(date) => onChange({ date })}
             />
           </div>
 
@@ -146,12 +153,11 @@ export function KalenderEventFormView({
             >
               Jam Mulai
             </label>
-            <input
+            <StyledTimePicker
               id="kalender-event-start"
-              type="time"
               value={form.startTime}
-              onChange={(e) => onChange({ startTime: e.target.value })}
-              className="mt-2 h-11 w-full rounded-[12px] border border-[#DDE7E4] bg-[#F7FAF9] px-3.5 font-uwind-mono text-[13.5px] font-semibold text-[#111817] focus:border-[#2F5952] focus:bg-white focus:outline-none"
+              tzLabel={tzLabel}
+              onChange={(startTime) => onChange({ startTime })}
             />
           </div>
 
@@ -162,12 +168,11 @@ export function KalenderEventFormView({
             >
               Jam Selesai
             </label>
-            <input
+            <StyledTimePicker
               id="kalender-event-end"
-              type="time"
               value={form.endTime}
-              onChange={(e) => onChange({ endTime: e.target.value })}
-              className="mt-2 h-11 w-full rounded-[12px] border border-[#DDE7E4] bg-[#F7FAF9] px-3.5 font-uwind-mono text-[13.5px] font-semibold text-[#111817] focus:border-[#2F5952] focus:bg-white focus:outline-none"
+              tzLabel={tzLabel}
+              onChange={(endTime) => onChange({ endTime })}
             />
           </div>
         </div>
@@ -181,16 +186,16 @@ export function KalenderEventFormView({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onChange({ category: opt.id })}
                   style={{
                     backgroundColor: active ? opt.activeBg : opt.idleBg,
                     borderColor: active ? opt.activeBorder : 'transparent',
                     color: active ? opt.activeText : opt.idleText,
                   }}
-                  className="flex h-11 items-center justify-center rounded-[12px] border-[1.5px] px-3 text-[12.5px] font-bold transition-colors"
+                  className="flex h-11 items-center justify-center rounded-[12px] border-2 px-3 text-[12.5px] font-bold transition-colors"
                 >
                   {opt.label}
-                  {active ? ' · Dipilih' : ''}
                 </button>
               );
             })}

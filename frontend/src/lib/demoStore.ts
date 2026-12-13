@@ -792,16 +792,28 @@ export function demoUpdateTask(
       },
     };
 
-    const remainingOthers = allTasks.filter((t) => t.id !== taskId);
-    const nextMain = [
-      ...remainingOthers.filter((t) => t.task_type === 'main'),
-      ...(updatedTask.task_type === 'main' ? [updatedTask] : []),
-    ].map((t, idx) => ({ ...t, priority_rank: idx + 1 }));
+    let nextMain: PlanTask[];
+    let nextSide: PlanTask[];
 
-    const nextSide = [
-      ...remainingOthers.filter((t) => t.task_type === 'side'),
-      ...(updatedTask.task_type === 'side' ? [updatedTask] : []),
-    ].map((t, idx) => ({ ...t, priority_rank: idx + 1 }));
+    if (nextType === existing.task_type) {
+      nextMain = plan.main_tasks
+        .map((t) => (t.id === taskId ? updatedTask : t))
+        .map((t, idx) => ({ ...t, priority_rank: idx + 1 }));
+      nextSide = plan.side_tasks
+        .map((t) => (t.id === taskId ? updatedTask : t))
+        .map((t, idx) => ({ ...t, priority_rank: idx + 1 }));
+    } else {
+      const remainingOthers = allTasks.filter((t) => t.id !== taskId);
+      nextMain = [
+        ...remainingOthers.filter((t) => t.task_type === 'main'),
+        ...(updatedTask.task_type === 'main' ? [updatedTask] : []),
+      ].map((t, idx) => ({ ...t, priority_rank: idx + 1 }));
+
+      nextSide = [
+        ...remainingOthers.filter((t) => t.task_type === 'side'),
+        ...(updatedTask.task_type === 'side' ? [updatedTask] : []),
+      ].map((t, idx) => ({ ...t, priority_rank: idx + 1 }));
+    }
 
     const nextPlan = recalculatePlan(
       {
@@ -815,10 +827,48 @@ export function demoUpdateTask(
     const nextPlans = [...state.plans];
     nextPlans[pIdx] = nextPlan;
     writeDemoState({ ...state, plans: nextPlans });
-    return { task: updatedTask, capacity: nextPlan.capacity, warnings: [] };
+    const persistedTask =
+      [...nextPlan.main_tasks, ...nextPlan.side_tasks].find((t) => t.id === taskId) ?? updatedTask;
+    return { task: persistedTask, capacity: nextPlan.capacity, warnings: [] };
   }
 
   return null;
+}
+
+export function demoReorderTasks(
+  planId: string,
+  taskType: 'main' | 'side',
+  orderedTaskIds: string[],
+): { plan: DailyPlan } | null {
+  const state = readDemoState();
+  const planIdx = state.plans.findIndex((p) => p.id === planId);
+  if (planIdx === -1) return null;
+  const plan = state.plans[planIdx]!;
+  const sourceList = taskType === 'main' ? plan.main_tasks : plan.side_tasks;
+  const byId = new Map(sourceList.map((t) => [t.id, t]));
+  const ordered: PlanTask[] = [];
+  for (const id of orderedTaskIds) {
+    const found = byId.get(id);
+    if (found && !ordered.some((item) => item.id === id)) {
+      ordered.push(found);
+    }
+  }
+  for (const item of sourceList) {
+    if (!ordered.some((existing) => existing.id === item.id)) {
+      ordered.push(item);
+    }
+  }
+  const ranked = ordered.map((t, idx) => ({ ...t, priority_rank: idx + 1 }));
+  const nextPlan: PlanHistoryItem = {
+    ...plan,
+    main_tasks: taskType === 'main' ? ranked : plan.main_tasks,
+    side_tasks: taskType === 'side' ? ranked : plan.side_tasks,
+    updated_at: new Date().toISOString(),
+  };
+  const nextPlans = [...state.plans];
+  nextPlans[planIdx] = nextPlan;
+  writeDemoState({ ...state, plans: nextPlans });
+  return { plan: nextPlan };
 }
 
 export function demoDeleteTask(taskId: string): { deleted: true; capacity: CapacitySummary } | null {

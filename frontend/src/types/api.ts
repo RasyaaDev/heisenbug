@@ -254,6 +254,11 @@ export interface UpdateTaskPayload {
   status?: TaskStatus;
 }
 
+export interface ReorderTasksPayload {
+  task_type: TaskType;
+  ordered_task_ids: string[];
+}
+
 export interface ValidationDetails {
   section?: string;
   fieldErrors?: Record<string, string[]>;

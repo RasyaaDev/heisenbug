@@ -529,11 +529,8 @@ export function TimerSidePanels({
               <img src={stickerLofi} alt="" aria-hidden="true" className="h-9 w-9 object-contain" />
             </div>
             <div className="min-w-0">
-              <p className="font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#E5B35C]">
-                {audioPlaying && audioPrefs.preset !== 'silent' ? 'SEDANG DIPUTAR' : 'SUARA DIJEDA'}
-              </p>
               <p className="truncate text-[14.5px] font-bold">{currentPreset.title}</p>
-              <p className={`truncate text-[11.5px] ${mutedText}`}>{currentPreset.subtitle}</p>
+              <p className={`mt-0.5 truncate text-[12px] ${mutedText}`}>{currentPreset.subtitle}</p>
             </div>
           </div>
 

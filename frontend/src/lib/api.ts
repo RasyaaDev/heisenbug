@@ -21,6 +21,7 @@ import type {
   PublicUser,
   RefreshResponse,
   RegisterPsychologistMetaPayload,
+  ReorderTasksPayload,
   ResendVerificationResponse,
   ResetPasswordResponse,
   ScheduleWarning,
@@ -44,6 +45,7 @@ import {
   demoGetPlanByDate,
   demoGetPlanHistory,
   demoSaveOnboarding,
+  demoReorderTasks,
   demoUpdateProfile,
   demoUpdateTask,
   disableDemoSession,
@@ -464,6 +466,26 @@ export async function updateTask(
   }
   return request<{ task: PlanTask; capacity: CapacitySummary; warnings: ScheduleWarning[] }>(
     `/api/v1/tasks/${encodeURIComponent(taskId)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  );
+}
+
+export async function reorderPlanTasks(
+  planId: string,
+  payload: ReorderTasksPayload,
+): Promise<ApiResult<{ plan: DailyPlan }>> {
+  if (isDemoModeActive()) {
+    const reordered = demoReorderTasks(planId, payload.task_type, payload.ordered_task_ids);
+    if (!reordered) {
+      throw new ApiClientError(404, 'PLAN_NOT_FOUND', 'Plan tidak ditemukan.');
+    }
+    return { data: reordered, status: 200, latencyMs: 1 };
+  }
+  return request<{ plan: DailyPlan }>(
+    `/api/v1/plans/${encodeURIComponent(planId)}/tasks/reorder`,
     {
       method: 'PATCH',
       body: payload,

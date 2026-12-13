@@ -18,8 +18,6 @@ export function RehatHomeView({
   onSelectMode,
   onQuickAddWater,
 }: RehatHomeViewProps) {
-  const hydrationPercent = Math.round((Math.min(6, Math.max(0, hydrationCount)) / 6) * 100);
-
   return (
     <div className="flex w-full flex-1 flex-col">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -126,7 +124,7 @@ export function RehatHomeView({
           <div className="flex max-w-[320px] flex-col justify-between gap-4 sm:h-full">
             <div>
               <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B4812]">
-                00:20 · LAYAR DIREDUPIKAN
+                00:20 · REHAT MATA
               </p>
               <h2 className="mt-2.5 text-[19px] font-bold leading-[25px] text-[#111817]">
                 Rehat Mata 20-20-20
@@ -158,13 +156,6 @@ export function RehatHomeView({
         </article>
 
         <article className="relative flex min-h-[244px] flex-col justify-between overflow-hidden rounded-[22px] bg-[#F5F9F8] p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
-          <div className="absolute right-5 top-5 h-1.5 w-24 overflow-hidden rounded-full bg-[#DCE6E4]">
-            <div
-              className="h-full rounded-full bg-[#3A7D96] transition-all"
-              style={{ width: `${hydrationPercent}%` }}
-            />
-          </div>
-
           <div className="flex max-w-[320px] flex-col justify-between gap-4 sm:h-full">
             <div>
               <p className="font-uwind-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[#285E70]">
@@ -186,13 +177,6 @@ export function RehatHomeView({
                 className="inline-flex h-10 items-center justify-center rounded-[11px] border border-[#DDE7E4] bg-white px-4 text-[13px] font-semibold text-[#111817] transition-colors hover:border-[#2F5952] hover:bg-[#F7FAF9]"
               >
                 Catat +1 Gelas Air
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectMode('water')}
-                className="inline-flex h-10 items-center justify-center rounded-[11px] px-2.5 text-[12.5px] font-semibold text-[#2F5952] hover:underline"
-              >
-                Buka Pelacak
               </button>
             </div>
           </div>

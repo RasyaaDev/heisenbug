@@ -43,6 +43,7 @@ import type {
   CreateManualTaskInput,
   GeneratePlanInput,
   PlanHistoryQuery,
+  ReorderPlanTasksInput,
   UpdateTaskInput,
 } from './planner.schema.js';
 
@@ -638,6 +639,53 @@ export class PlannerService {
       );
 
       return { deleted: true, capacity };
+    });
+  }
+
+  async reorderTasks(
+    userId: string,
+    planId: string,
+    input: ReorderPlanTasksInput,
+  ): Promise<{ plan: DailyPlanDto }> {
+    return withTransaction(async (conn) => {
+      const planRow = await plannerRepository.findPlanById(planId, userId, conn, true);
+      if (!planRow) {
+        throw new NotFoundError('Plan tidak ditemukan.', 'PLAN_NOT_FOUND');
+      }
+
+      const allTasks = await plannerRepository.findTasksByPlanId(planId, conn, true);
+      const groupTasks = allTasks.filter((t) => t.task_type === input.task_type);
+      const groupIdSet = new Set(groupTasks.map((t) => t.id));
+      const uniqueInputIds = Array.from(new Set(input.ordered_task_ids));
+
+      const hasInvalid = uniqueInputIds.some((id) => !groupIdSet.has(id));
+      if (hasInvalid) {
+        throw new BadRequestError(
+          'Ada tugas yang tidak sesuai dengan daftar urutan plan ini.',
+          undefined,
+          'INVALID_REORDER_TASK_IDS',
+        );
+      }
+
+      const remainingIds = groupTasks
+        .map((t) => t.id)
+        .filter((id) => !uniqueInputIds.includes(id));
+      const finalOrder = [...uniqueInputIds, ...remainingIds];
+
+      for (let i = 0; i < finalOrder.length; i += 1) {
+        const taskId = finalOrder[i];
+        if (!taskId) continue;
+        await plannerRepository.updateTaskPriorityRank(conn, {
+          taskId,
+          userId,
+          planId,
+          taskType: input.task_type,
+          priorityRank: i + 1,
+        });
+      }
+
+      const refreshedTasks = await plannerRepository.findTasksByPlanId(planId, conn);
+      return { plan: serializePlan(planRow, refreshedTasks) };
     });
   }
 

@@ -128,7 +128,7 @@ export function KalenderLeftSidebar({
   const dayShutdown = loadTutupHariByDate(selectedDate);
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[288px]">
+    <aside className="w-full shrink-0 space-y-4 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-104px)] lg:w-[272px] lg:overflow-y-auto lg:pr-1">
       <div className="rounded-[20px] border border-[#E5EEEC] bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[14.5px] font-bold text-[#111817]">

@@ -363,6 +363,25 @@ export class PlannerRepository {
     return result.rowCount === 1;
   }
 
+  async updateTaskPriorityRank(
+    conn: DbClient,
+    params: {
+      taskId: string;
+      userId: string;
+      planId: string;
+      taskType: 'main' | 'side';
+      priorityRank: number;
+    },
+  ): Promise<void> {
+    await conn.query(
+      `UPDATE plan_tasks
+       SET priority_rank = $1,
+           updated_at = NOW()
+       WHERE id = $2 AND user_id = $3 AND plan_id = $4 AND task_type = $5`,
+      [params.priorityRank, params.taskId, params.userId, params.planId, params.taskType],
+    );
+  }
+
   async updatePlanCapacity(
     conn: DbClient,
     planId: string,

@@ -222,11 +222,11 @@ export function CarePage() {
   useEffect(() => {
     setShellConfig({
       activeNav: 'care',
-      showTopBar: stage !== 'directory',
+      showTopBar: true,
       dateLabel: fullDateLabel,
       onSelectNav: undefined,
     });
-  }, [setShellConfig, stage, fullDateLabel]);
+  }, [setShellConfig, fullDateLabel]);
 
   if (!user) {
     return null;

@@ -24,7 +24,6 @@ export function RehatWaterView({
   onBack,
 }: RehatWaterViewProps) {
   const filledCount = logs.length;
-  const totalMl = filledCount * 250;
 
   return (
     <div className="flex w-full flex-col">
@@ -86,13 +85,9 @@ export function RehatWaterView({
             </div>
           </div>
         </div>
-
-        <span className="inline-flex h-9 shrink-0 items-center rounded-full bg-[#DCEFF6] px-4 font-uwind-mono text-[11.5px] font-semibold uppercase tracking-[0.03em] text-[#1B4F61]">
-          HARI INI · {filledCount} / 6 GELAS ({totalMl} ML)
-        </span>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {[1, 2, 3, 4, 5, 6].map((glassNum) => {
           const log = logs[glassNum - 1] ?? null;
           const isFilled = log !== null;
@@ -104,7 +99,7 @@ export function RehatWaterView({
               key={glassNum}
               type="button"
               onClick={() => onToggleGlass(glassNum)}
-              className={`relative flex h-[360px] flex-col items-center justify-between overflow-hidden rounded-[20px] px-3 py-8 text-center transition-all sm:h-[410px] ${
+              className={`relative flex h-[300px] flex-col items-center justify-between overflow-hidden rounded-[20px] px-3 py-7 text-center transition-all sm:h-[340px] ${
                 isFilled
                   ? 'bg-[#E3F2F8] hover:bg-[#D9EDF5]'
                   : isNext

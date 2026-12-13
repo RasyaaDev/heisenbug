@@ -8,6 +8,7 @@ import type {
   PlanDateParams,
   PlanHistoryQuery,
   PlanIdParams,
+  ReorderPlanTasksInput,
   TaskIdParams,
   UpdateTaskInput,
 } from './planner.schema.js';
@@ -47,6 +48,13 @@ export class PlannerController {
     const { body, params } = getValidated<CreateManualTaskInput, PlanIdParams>(res);
     const result = await plannerService.createManualTask(userId, params.planId, body);
     res.status(201).json(result);
+  }
+
+  async reorderTasks(_req: Request, res: Response): Promise<void> {
+    const { userId } = getAuth(res);
+    const { body, params } = getValidated<ReorderPlanTasksInput, PlanIdParams>(res);
+    const result = await plannerService.reorderTasks(userId, params.planId, body);
+    res.status(200).json(result);
   }
 
   async updateTask(_req: Request, res: Response): Promise<void> {
