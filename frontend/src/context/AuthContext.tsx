@@ -9,9 +9,10 @@ import {
 import {
   disableDemoSession,
   enableDemoSession,
+  getDemoRole,
   isDemoModeActive,
 } from '../lib/demoStore';
-import type { OnboardingProfile, PublicUser } from '../types/api';
+import type { AccountRole, OnboardingProfile, PublicUser } from '../types/api';
 
 type BackendStatus = 'checking' | 'connected' | 'offline';
 
@@ -28,7 +29,10 @@ interface AuthContextValue {
   refreshOnboarding: () => Promise<OnboardingProfile | null>;
   setOnboardingProfile: (profile: OnboardingProfile | null) => void;
   setAuthenticatedUser: (user: PublicUser) => void;
-  enterDemoMode: () => { user: PublicUser; onboarding: OnboardingProfile };
+  enterDemoMode: (accountRole?: AccountRole) => {
+    user: PublicUser;
+    onboarding: OnboardingProfile | null;
+  };
   logout: () => Promise<void>;
 }
 
@@ -70,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function bootstrap() {
       if (isDemoModeActive()) {
-        const demo = enableDemoSession();
+        const demo = enableDemoSession(getDemoRole());
         if (active) {
           setUser(demo.user);
           setOnboardingProfileState(demo.onboarding);
@@ -87,14 +91,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (restored) {
         setUser(restored.user);
-        try {
-          const onboardingRes = await getOnboarding();
-          if (active) {
-            setOnboardingProfileState(onboardingRes.data.profile);
-          }
-        } catch {
+        if (restored.user.account_role === 'psychologist') {
           if (active) {
             setOnboardingProfileState(null);
+          }
+        } else {
+          try {
+            const onboardingRes = await getOnboarding();
+            if (active) {
+              setOnboardingProfileState(onboardingRes.data.profile);
+            }
+          } catch {
+            if (active) {
+              setOnboardingProfileState(null);
+            }
           }
         }
       }
@@ -119,9 +129,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOnboardingProfileState(profile);
   }, []);
 
-  const enterDemoMode = useCallback(() => {
+  const enterDemoMode = useCallback((accountRole: AccountRole = 'user') => {
     clearAccessToken();
-    const demo = enableDemoSession();
+    const demo = enableDemoSession(accountRole);
     setUser(demo.user);
     setOnboardingProfileState(demo.onboarding);
     setIsDemo(true);

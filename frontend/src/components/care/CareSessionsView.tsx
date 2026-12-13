@@ -10,6 +10,8 @@ import { CareEmergencyStrip } from './CareEmergencyStrip';
 interface CareSessionsViewProps {
   bookings: CareBooking[];
   timezone: string;
+  allowDemoConfirm?: boolean;
+  resolvePsychologist?: (id: string) => ReturnType<typeof getPsychologistById>;
   onBackToDirectory: () => void;
   onViewTicket: (booking: CareBooking) => void;
   onReschedule: (booking: CareBooking) => void;
@@ -24,6 +26,8 @@ type SessionFilterId = 'all' | 'confirmed' | 'pending' | 'completed';
 export function CareSessionsView({
   bookings,
   timezone,
+  allowDemoConfirm = false,
+  resolvePsychologist = getPsychologistById,
   onBackToDirectory,
   onViewTicket,
   onReschedule,
@@ -38,13 +42,14 @@ export function CareSessionsView({
 
   const tzLabel = getTimezoneShortLabel(timezone);
   const activeBookings = useMemo(
-    () => bookings.filter((b) => b.status !== 'cancelled'),
+    () => bookings.filter((b) => b.status !== 'cancelled' && b.status !== 'declined'),
     [bookings],
   );
 
   const confirmed = activeBookings.filter((b) => b.status === 'confirmed');
   const pending = activeBookings.filter((b) => b.status === 'pending');
   const completed = activeBookings.filter((b) => b.status === 'completed');
+  const declined = bookings.filter((b) => b.status === 'declined');
 
   const showConfirmed = filter === 'all' || filter === 'confirmed';
   const showPending = filter === 'all' || filter === 'pending';
@@ -134,7 +139,7 @@ export function CareSessionsView({
               </p>
               <div className="mt-2.5 flex flex-col gap-3">
                 {confirmed.map((booking) => {
-                  const psy = getPsychologistById(booking.psychologistId);
+                  const psy = resolvePsychologist(booking.psychologistId);
                   const badge = formatCareBadgeDate(booking.dateIso);
                   return (
                     <article
@@ -183,18 +188,34 @@ export function CareSessionsView({
                                 : 'Online Chat Terstruktur (50 menit)'}{' '}
                               · Link masuk aktif H-10 menit
                             </p>
+                            {booking.psychologistResponseNote && (
+                              <p className="mt-2 rounded-[10px] bg-[#F4F8F6] px-3 py-2 text-[12.5px] text-[#234A42]">
+                                Pesan Psikolog: "{booking.psychologistResponseNote}"
+                              </p>
+                            )}
                           </div>
                         </div>
                       </div>
 
                       <div className="flex shrink-0 flex-col gap-2 md:w-[228px]">
-                        <button
-                          type="button"
-                          onClick={() => onViewTicket(booking)}
-                          className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white hover:bg-[#244741]"
-                        >
-                          Masuk Ruang Sesi (H-10 mnt)
-                        </button>
+                        {booking.meetingLink ? (
+                          <a
+                            href={booking.meetingLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white hover:bg-[#244741]"
+                          >
+                            Masuk Ruang Sesi ↗
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onViewTicket(booking)}
+                            className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white hover:bg-[#244741]"
+                          >
+                            Masuk Ruang Sesi (H-10 mnt)
+                          </button>
+                        )}
                         <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
@@ -226,7 +247,7 @@ export function CareSessionsView({
               </p>
               <div className="mt-2.5 flex flex-col gap-3">
                 {pending.map((booking) => {
-                  const psy = getPsychologistById(booking.psychologistId);
+                  const psy = resolvePsychologist(booking.psychologistId);
                   const badge = formatCareBadgeDate(booking.dateIso);
                   return (
                     <article
@@ -283,13 +304,15 @@ export function CareSessionsView({
                         >
                           Lihat Tiket
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onConfirmDemoStatus(booking.id)}
-                          className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#E8F3EE] px-3.5 text-[12px] font-semibold text-[#234A42] hover:bg-[#D8ECE3]"
-                        >
-                          Tandai Terkonfirmasi
-                        </button>
+                        {allowDemoConfirm && (
+                          <button
+                            type="button"
+                            onClick={() => onConfirmDemoStatus(booking.id)}
+                            className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#E8F3EE] px-3.5 text-[12px] font-semibold text-[#234A42] hover:bg-[#D8ECE3]"
+                          >
+                            Tandai Terkonfirmasi
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onCancel(booking.id)}
@@ -312,7 +335,7 @@ export function CareSessionsView({
               </p>
               <div className="mt-2.5 flex flex-col gap-3">
                 {completed.map((booking) => {
-                  const psy = getPsychologistById(booking.psychologistId);
+                  const psy = resolvePsychologist(booking.psychologistId);
                   const badge = formatCareBadgeDate(booking.dateIso);
                   const isEditing = editingReflectionId === booking.id;
                   return (
@@ -411,6 +434,51 @@ export function CareSessionsView({
             </section>
           )}
         </div>
+      )}
+
+      {declined.length > 0 && filter === 'all' && (
+        <section>
+          <p className="font-uwind-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[#8E3522]">
+            PERLU PILIH SLOT ALTERNATIF ({declined.length})
+          </p>
+          <div className="mt-2.5 flex flex-col gap-3">
+            {declined.map((booking) => {
+              const psy = resolvePsychologist(booking.psychologistId);
+              return (
+                <article
+                  key={booking.id}
+                  className="flex flex-col justify-between gap-3 rounded-[18px] border border-[#F2D5CF] bg-[#FDF7F6] p-4 md:flex-row md:items-center"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-6 items-center rounded-full bg-[#FBECE8] px-2.5 text-[11px] font-bold text-[#8E3522]">
+                        Ditolak Psikolog
+                      </span>
+                      <span className="font-uwind-mono text-[11px] font-semibold text-[#5E6E6B]">
+                        REF {booking.refCode}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[14.5px] font-bold text-[#111817]">
+                      {psy?.name ?? 'Psikolog Mitra'} · {booking.dateIso} ({booking.timeStart} {tzLabel})
+                    </p>
+                    {booking.psychologistResponseNote && (
+                      <p className="mt-1 text-[12.5px] text-[#7D3022]">
+                        Catatan: "{booking.psychologistResponseNote}"
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onBookAgain(booking.psychologistId)}
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white hover:bg-[#244741]"
+                  >
+                    Pilih Jadwal Lain
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       <CareEmergencyStrip />

@@ -55,9 +55,13 @@ export function VerifyEmailPage() {
       try {
         const res = await verifyEmailToken(tokenFromQuery);
         if (!active) return;
+        setAuthenticatedUser(res.data.user);
+        if (res.data.user.account_role === 'psychologist') {
+          navigate('/psikolog', { replace: true });
+          return;
+        }
         const profile = await refreshOnboarding();
         if (!active) return;
-        setAuthenticatedUser(res.data.user);
         navigate(profile?.onboarding_completed ? '/dashboard' : '/onboarding', { replace: true });
       } catch (err) {
         if (!active) return;
@@ -106,8 +110,12 @@ export function VerifyEmailPage() {
     setVerifying(true);
     try {
       const res = await verifyEmailCode(normalizedEmail, cleanedCode);
-      const profile = await refreshOnboarding();
       setAuthenticatedUser(res.data.user);
+      if (res.data.user.account_role === 'psychologist') {
+        navigate('/psikolog', { replace: true });
+        return;
+      }
+      const profile = await refreshOnboarding();
       navigate(profile?.onboarding_completed ? '/dashboard' : '/onboarding', { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {

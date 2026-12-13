@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   PSYCHOLOGIST_CATALOG,
+  buildCareDateOptions,
   formatSlotShortDate,
   type CareCategoryId,
   type CareSessionFormat,
@@ -15,6 +16,7 @@ interface CareDirectoryViewProps {
   todayIso: string;
   timezone: string;
   activeSessionCount: number;
+  psychologists?: readonly PsychologistProfile[];
   onOpenSessions: () => void;
   onSelectProfile: (psychologist: PsychologistProfile) => void;
   onSelectSchedule: (psychologist: PsychologistProfile) => void;
@@ -35,6 +37,7 @@ export function CareDirectoryView({
   todayIso,
   timezone,
   activeSessionCount,
+  psychologists = PSYCHOLOGIST_CATALOG,
   onOpenSessions,
   onSelectProfile,
   onSelectSchedule,
@@ -48,7 +51,7 @@ export function CareDirectoryView({
 
   const visiblePsychologists = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PSYCHOLOGIST_CATALOG.filter((item) => {
+    return psychologists.filter((item) => {
       if (activeCategory !== 'all' && item.category !== activeCategory) return false;
       if (formatFilter !== 'all' && !item.formats.includes(formatFilter)) return false;
       if (q) {
@@ -57,7 +60,7 @@ export function CareDirectoryView({
       }
       return true;
     });
-  }, [activeCategory, formatFilter, query]);
+  }, [activeCategory, formatFilter, psychologists, query]);
 
   return (
     <div className="flex w-full flex-col">
@@ -173,7 +176,7 @@ export function CareDirectoryView({
                   style={{ backgroundColor: active ? '#F2D08B' : tab.dotColor }}
                 />
               )}
-              <span>{tab.label}</span>
+              <span>{tab.id === 'all' ? `Semua (${psychologists.length})` : tab.label}</span>
             </button>
           );
         })}
@@ -199,7 +202,14 @@ export function CareDirectoryView({
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {visiblePsychologists.map((psy) => {
-            const nextDateIso = shiftIsoDate(todayIso, psy.defaultSlotOffsetDays);
+            const psyDates = psy.availability
+              ? buildCareDateOptions(todayIso, psy.availability, psy.bookedSlots)
+              : null;
+            const firstOpen = psyDates?.find((d) => d.status === 'open');
+            const firstOpenSlot = firstOpen?.slots.find((s) => !s.full);
+            const nextDateIso =
+              firstOpen?.isoDate ?? shiftIsoDate(todayIso, psy.defaultSlotOffsetDays);
+            const nextSlotTime = firstOpenSlot?.start ?? psy.defaultSlotTime;
             return (
               <article
                 key={psy.id}
@@ -234,7 +244,7 @@ export function CareDirectoryView({
                   <div>
                     <p className="text-[11px] text-[#6A7B77]">Slot terdekat</p>
                     <p className="font-uwind-mono text-[12.5px] font-bold text-[#111817]">
-                      {formatSlotShortDate(nextDateIso)} · {psy.defaultSlotTime} {tzLabel}
+                      {formatSlotShortDate(nextDateIso)} · {nextSlotTime} {tzLabel}
                     </p>
                   </div>
 

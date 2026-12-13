@@ -1,7 +1,8 @@
 import { pool, type DbClient, type Queryable } from '../../db/pool.js';
+import type { AccountRole } from '../../middleware/auth.js';
 import type { AuthTokenPurpose, AuthTokenRow, RefreshTokenRow, UserRow } from './auth.mapper.js';
 
-const USER_COLUMNS = `id, nama, usn, email, password_hash, timezone, role,
+const USER_COLUMNS = `id, nama, usn, email, password_hash, timezone, role, account_role,
   piko_nickname, personal_focus, avatar_id, nudges_enabled,
   failed_login_attempts, locked_until, last_login_at, email_verified_at, google_sub,
   created_at, updated_at`;
@@ -106,13 +107,14 @@ export class AuthRepository {
       email: string;
       passwordHash: string | null;
       timezone: string;
+      accountRole?: AccountRole;
       emailVerifiedAt?: Date | null;
       googleSub?: string | null;
     },
   ): Promise<void> {
     await conn.query(
-      `INSERT INTO users (id, nama, usn, email, password_hash, timezone, email_verified_at, google_sub)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `INSERT INTO users (id, nama, usn, email, password_hash, timezone, account_role, email_verified_at, google_sub)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
         data.id,
         data.nama,
@@ -120,8 +122,40 @@ export class AuthRepository {
         data.email,
         data.passwordHash,
         data.timezone,
+        data.accountRole ?? 'user',
         data.emailVerifiedAt ?? null,
         data.googleSub ?? null,
+      ],
+    );
+  }
+
+  async insertPsychologistProfile(
+    conn: DbClient,
+    data: {
+      id: string;
+      userId: string;
+      displayName: string;
+      fullTitle: string;
+      category: 'stres_kerja' | 'burnout' | 'akademik' | 'cemas_tidur';
+      sippNumber: string;
+      education: string;
+      formats: Array<'video' | 'chat'>;
+    },
+  ): Promise<void> {
+    await conn.query(
+      `INSERT INTO psychologist_profiles (
+         id, user_id, display_name, full_title, category, sipp_number, education, formats_json
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
+      [
+        data.id,
+        data.userId,
+        data.displayName,
+        data.fullTitle,
+        data.category,
+        data.sippNumber,
+        data.education,
+        JSON.stringify(data.formats),
       ],
     );
   }

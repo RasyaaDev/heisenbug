@@ -87,7 +87,13 @@ export function OnboardingPage() {
   }, [searchParams, step]);
 
   useEffect(() => {
-    if (!user) return;
+    if (user?.account_role === 'psychologist') {
+      navigate('/psikolog', { replace: true });
+    }
+  }, [user?.account_role, navigate]);
+
+  useEffect(() => {
+    if (!user || user.account_role === 'psychologist') return;
     let active = true;
 
     async function hydrateFromApi() {

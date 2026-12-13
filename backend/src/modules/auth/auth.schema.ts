@@ -37,6 +37,20 @@ const otpCodeField = z
 
 const emailField = z.email('Format email tidak valid.').trim().toLowerCase().max(255);
 
+export const registerPsychologistMetaSchema = z
+  .object({
+    sipp_number: z
+      .string()
+      .trim()
+      .min(4, 'Nomor SIPP minimal 4 karakter.')
+      .max(64, 'Nomor SIPP maksimal 64 karakter.'),
+    category: z.enum(['stres_kerja', 'burnout', 'akademik', 'cemas_tidur']).default('stres_kerja'),
+    full_title: z.string().trim().min(2).max(180).optional(),
+    education: z.string().trim().min(2).max(200).optional(),
+    formats: z.array(z.enum(['video', 'chat'])).min(1).max(2).optional(),
+  })
+  .strict();
+
 export const registerBodySchema = z
   .object({
     nama: namaField.optional(),
@@ -47,6 +61,8 @@ export const registerBodySchema = z
     email: z.email('Format email tidak valid.').trim().toLowerCase().max(255),
     pw: passwordField.optional(),
     password: passwordField.optional(),
+    account_role: z.enum(['user', 'psychologist']).optional(),
+    psychologist_profile: registerPsychologistMetaSchema.optional(),
     timezone: z
       .string()
       .trim()
@@ -89,12 +105,22 @@ export const registerBodySchema = z
         message: 'Password harus menggabungkan huruf dan angka.',
       });
     }
+
+    if (data.account_role === 'psychologist' && !data.psychologist_profile?.sipp_number) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['psychologist_profile', 'sipp_number'],
+        message: 'Nomor SIPP wajib diisi untuk akun Psikolog Mitra.',
+      });
+    }
   })
   .transform((data) => ({
     nama: (data.nama ?? data.display_name ?? data.name)!,
     usn: (data.usn ?? data.username)!,
     email: data.email,
     password: (data.pw ?? data.password)!,
+    account_role: (data.account_role ?? 'user') as 'user' | 'psychologist',
+    psychologist_profile: data.psychologist_profile ?? null,
     timezone: data.timezone ?? 'Asia/Jakarta',
   }));
 

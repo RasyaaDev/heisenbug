@@ -158,6 +158,10 @@ export function AppLayout() {
     return <Navigate to="/login" replace />;
   }
 
+  if (user.account_role === 'psychologist') {
+    return <Navigate to="/psikolog" replace />;
+  }
+
   function handleSelectNav(nav: AppNavId) {
     if (settingsOpen) {
       closeSettings();

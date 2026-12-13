@@ -156,10 +156,10 @@ export function HomeCurhatView({
   );
 
   return (
-    <div className="flex w-full flex-1 flex-col items-center justify-center px-1 pb-8 pt-2">
+    <div className="flex w-full flex-1 flex-col items-center px-1 pb-6 pt-2">
       <div
-        className={`flex w-full flex-col items-center transition-all ${
-          mode === 'manual' ? 'max-w-[820px]' : 'max-w-[740px] lg:-mt-8'
+        className={`my-auto flex w-full flex-col items-center transition-all ${
+          mode === 'manual' ? 'max-w-[820px]' : 'max-w-[740px]'
         }`}
       >
         <div className="mb-3 flex flex-wrap items-center justify-center gap-2">

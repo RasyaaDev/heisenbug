@@ -10,6 +10,7 @@ interface CareReceiptViewProps {
   booking: CareBooking;
   userEmail: string;
   timezone: string;
+  resolvePsychologist?: (id: string) => ReturnType<typeof getPsychologistById>;
   onViewDirectory: () => void;
   onOpenSessions: () => void;
 }
@@ -20,10 +21,11 @@ export function CareReceiptView({
   booking,
   userEmail,
   timezone,
+  resolvePsychologist = getPsychologistById,
   onViewDirectory,
   onOpenSessions,
 }: CareReceiptViewProps) {
-  const psy = getPsychologistById(booking.psychologistId);
+  const psy = resolvePsychologist(booking.psychologistId);
   const tzLabel = getTimezoneShortLabel(timezone);
   const year = booking.dateIso.slice(0, 4);
 

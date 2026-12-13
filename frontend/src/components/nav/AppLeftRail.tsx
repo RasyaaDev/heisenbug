@@ -26,7 +26,7 @@ function readInitialSidebarExpanded(): boolean {
 
 function SidebarToggleIcon() {
   return (
-    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="3.5" y="4.5" width="17" height="15" rx="3.5" stroke="currentColor" strokeWidth="1.8" />
       <path d="M9.5 4.5V19.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
@@ -75,59 +75,27 @@ export function AppLeftRail({
     >
       <div className={`flex flex-col gap-4 ${expanded ? 'w-full' : 'items-center'}`}>
         {expanded ? (
-          <div className="flex w-full items-center justify-between gap-2 px-1">
-            <Link
-              to="/"
-              title="Beranda Publik Uwind"
-              className="inline-flex min-w-0 items-center gap-2.5 rounded-[14px] pr-2 transition-opacity hover:opacity-90"
-            >
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[#3F615C]">
-                <img src={uwindMark} alt="Uwind" className="h-[22px] w-[22px] object-contain" />
-              </span>
-              <span className="truncate text-[16px] font-bold tracking-[-0.02em] text-[#111817]">
-                Uwind
-              </span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label="Tutup sidebar"
-              title="Toggle sidebar (Ctrl+Shift+S)"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-[#E3ECE9] bg-white text-[#4B5B58] transition-colors hover:bg-[#EFF5F1] hover:text-[#111817]"
-            >
-              <SidebarToggleIcon />
-            </button>
-          </div>
+          <Link
+            to="/"
+            title="Beranda Publik Uwind"
+            className="inline-flex w-full items-center gap-2.5 rounded-[14px] px-1 py-0.5 transition-opacity hover:opacity-90"
+          >
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#3F615C]">
+              <img src={uwindMark} alt="Uwind" className="h-[23px] w-[23px] object-contain" />
+            </span>
+            <span className="truncate text-[16px] font-bold tracking-[-0.02em] text-[#111817]">
+              Uwind
+            </span>
+          </Link>
         ) : (
-          <div className="group/logo relative flex items-center justify-center">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label="Toggle sidebar"
-              aria-expanded={false}
-              className="relative inline-flex h-12 w-12 items-center justify-center rounded-[16px] border border-transparent bg-[#3F615C] text-[#234A42] transition-colors duration-150 hover:border-[#CFE0D9] hover:bg-[#EFF5F1] focus-visible:border-[#CFE0D9] focus-visible:bg-[#EFF5F1] focus-visible:outline-none"
-            >
-              <img
-                src={uwindMark}
-                alt="Uwind"
-                className="h-[25px] w-[25px] object-contain transition-all duration-150 group-hover/logo:scale-75 group-hover/logo:opacity-0 group-focus-within/logo:scale-75 group-focus-within/logo:opacity-0"
-              />
-              <span className="pointer-events-none absolute inset-0 flex items-center justify-center scale-75 opacity-0 transition-all duration-150 group-hover/logo:scale-100 group-hover/logo:opacity-100 group-focus-within/logo:scale-100 group-focus-within/logo:opacity-100">
-                <SidebarToggleIcon />
-              </span>
-            </button>
-
-            <div
-              role="tooltip"
-              className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_8px_24px_rgba(15,23,22,0.18)] transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-within/logo:opacity-100"
-            >
-              <span>Toggle sidebar</span>
-              <span className="rounded-[6px] bg-white/15 px-1.5 py-0.5 font-uwind-mono text-[10.5px] font-medium text-[#DCE8E4]">
-                Ctrl+Shift+S
-              </span>
-            </div>
-          </div>
+          <Link
+            to="/"
+            title="Beranda Publik Uwind"
+            aria-label="Beranda Publik Uwind"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-[16px] bg-[#3F615C] transition-transform hover:scale-[1.03]"
+          >
+            <img src={uwindMark} alt="Uwind" className="h-[25px] w-[25px] object-contain" />
+          </Link>
         )}
 
         <nav
@@ -171,6 +139,38 @@ export function AppLeftRail({
               </div>
             );
           })}
+
+          <div className="my-1 h-px w-full bg-[#EAF0EE]" />
+
+          <div className={`group/toggle relative ${expanded ? 'w-full' : ''}`}>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={expanded ? 'Tutup sidebar' : 'Toggle sidebar'}
+              aria-expanded={expanded}
+              title={expanded ? 'Tutup sidebar (Ctrl+Shift+S)' : undefined}
+              className={`inline-flex h-11 items-center rounded-[14px] font-medium text-[#566562] transition-colors hover:bg-[#EFF5F1] hover:text-[#234A42] ${
+                expanded ? 'w-full justify-start gap-3 px-3' : 'w-11 justify-center'
+              }`}
+            >
+              <span className="shrink-0">
+                <SidebarToggleIcon />
+              </span>
+              {expanded && <span className="truncate text-[13.5px]">Tutup sidebar</span>}
+            </button>
+
+            {!expanded && (
+              <div
+                role="tooltip"
+                className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_8px_24px_rgba(15,23,22,0.18)] transition-opacity duration-150 group-hover/toggle:opacity-100 group-focus-within/toggle:opacity-100"
+              >
+                <span>Toggle sidebar</span>
+                <span className="rounded-[6px] bg-white/15 px-1.5 py-0.5 font-uwind-mono text-[10.5px] font-medium text-[#DCE8E4]">
+                  Ctrl+Shift+S
+                </span>
+              </div>
+            )}
+          </div>
         </nav>
       </div>
 

@@ -1,3 +1,4 @@
+import type { AccountRole } from '../../middleware/auth.js';
 import { fromMysqlDateTime } from '../../utils/dates.js';
 
 export type AuthTokenPurpose = 'email_verification' | 'password_reset';
@@ -10,6 +11,7 @@ export interface UserRow {
   password_hash: string | null;
   timezone: string;
   role: 'worker' | 'student' | 'hybrid' | null;
+  account_role?: AccountRole | null;
   piko_nickname: string | null;
   personal_focus: string | null;
   avatar_id: string | null;
@@ -55,6 +57,7 @@ export interface PublicUserDto {
   email: string;
   timezone: string;
   role: 'worker' | 'student' | 'hybrid' | null;
+  account_role: AccountRole;
   piko_nickname: string | null;
   personal_focus: string | null;
   avatar_id: string | null;
@@ -83,6 +86,7 @@ export function serializeUser(row: UserRow): PublicUserDto {
     email: row.email,
     timezone: row.timezone,
     role: row.role,
+    account_role: row.account_role === 'psychologist' ? 'psychologist' : 'user',
     piko_nickname: row.piko_nickname ?? null,
     personal_focus: row.personal_focus ?? null,
     avatar_id: row.avatar_id ?? null,

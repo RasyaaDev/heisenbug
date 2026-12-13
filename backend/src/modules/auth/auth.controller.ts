@@ -294,6 +294,10 @@ export class AuthController {
       });
       const session = await authService.authenticateGoogleProfile(profile, extractMeta(req));
       setRefreshCookie(res, session.refresh_token);
+      if (session.user.account_role === 'psychologist') {
+        res.redirect(302, `${appOrigin}/psikolog`);
+        return;
+      }
       const onboarding = await onboardingRepository.findProfileByUserId(session.user.id);
       const targetPath = onboarding?.onboarding_completed ? '/dashboard' : '/onboarding';
       res.redirect(302, `${appOrigin}${targetPath}`);

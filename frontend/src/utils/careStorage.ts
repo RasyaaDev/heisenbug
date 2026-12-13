@@ -1,6 +1,6 @@
 export type CareCategoryId = 'all' | 'stres_kerja' | 'burnout' | 'akademik' | 'cemas_tidur';
 export type CareSessionFormat = 'video' | 'chat';
-export type CareBookingStatus = 'confirmed' | 'pending' | 'completed' | 'cancelled';
+export type CareBookingStatus = 'confirmed' | 'pending' | 'completed' | 'cancelled' | 'declined';
 
 export interface PsychologistProfile {
   id: string;
@@ -23,6 +23,8 @@ export interface PsychologistProfile {
   languages: string;
   defaultSlotOffsetDays: number;
   defaultSlotTime: string;
+  availability?: { days: number[]; slots: string[] };
+  bookedSlots?: Array<{ date: string; time_start: string }>;
 }
 
 export interface CareDateOption {
@@ -32,7 +34,7 @@ export interface CareDateOption {
   fullLabel: string;
   slotsAvailable: number;
   status: 'open' | 'full' | 'off';
-  slots: Array<{ start: string; end: string; group: 'siang' | 'sore_malam'; full?: boolean }>;
+  slots: Array<{ start: string; end: string; group: 'pagi' | 'siang' | 'sore_malam'; full?: boolean }>;
 }
 
 export interface CareBooking {
@@ -48,6 +50,9 @@ export interface CareBooking {
   status: CareBookingStatus;
   createdAt: string;
   reflectionNote?: string;
+  meetingLink?: string | null;
+  psychologistResponseNote?: string;
+  source?: 'api' | 'local';
 }
 
 const CARE_BOOKINGS_KEY = 'uwind_care_bookings_v1';
@@ -183,35 +188,49 @@ export function getPsychologistById(id: string): PsychologistProfile | undefined
   return PSYCHOLOGIST_CATALOG.find((p) => p.id === id);
 }
 
-export function buildCareDateOptions(todayIso: string): CareDateOption[] {
+function addFiftyMin(hhmm: string): string {
+  const [hStr, mStr] = hhmm.split(':');
+  const total = Math.min(23 * 60 + 50, (Number(hStr) || 0) * 60 + (Number(mStr) || 0) + 50);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function classifySlotGroup(hhmm: string): 'pagi' | 'siang' | 'sore_malam' {
+  const hour = Number(hhmm.split(':')[0] ?? 12);
+  if (hour < 12) return 'pagi';
+  if (hour < 15) return 'siang';
+  return 'sore_malam';
+}
+
+export function buildCareDateOptions(
+  todayIso: string,
+  availability?: { days: number[]; slots: string[] },
+  bookedSlots?: Array<{ date: string; time_start: string }>,
+): CareDateOption[] {
   const base = parseUtc(todayIso);
   const options: CareDateOption[] = [];
+  const allowedDays = availability?.days?.length ? availability.days : [1, 2, 3, 4, 5, 6];
+  const configuredSlots = availability?.slots?.length
+    ? [...availability.slots].sort()
+    : ['13:00', '14:00', '16:00', '19:00'];
+  const bookedSet = new Set(
+    (bookedSlots ?? []).map((item) => `${item.date}|${item.time_start.trim()}`),
+  );
 
   for (let offset = 0; offset < 7; offset += 1) {
     const dt = new Date(base.getTime());
     dt.setUTCDate(base.getUTCDate() + offset);
     const isoDate = toUtcIso(dt);
     const dow = dt.getUTCDay();
+    const isoDay = dow === 0 ? 7 : dow;
     const shortDay = SHORT_DAYS[dow] ?? 'Sen';
     const fullDay = FULL_DAYS[dow] ?? 'Senin';
     const dayNum = String(dt.getUTCDate()).padStart(2, '0');
     const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
     const fullLabel = `${fullDay}, ${dayNum}/${mm}/${dt.getUTCFullYear()}`;
 
-    if (offset === 0) {
-      options.push({
-        isoDate,
-        shortDay,
-        dayNum,
-        fullLabel,
-        slotsAvailable: 0,
-        status: 'full',
-        slots: [],
-      });
-      continue;
-    }
-
-    if (dow === 0) {
+    if (!allowedDays.includes(isoDay)) {
       options.push({
         isoDate,
         shortDay,
@@ -224,13 +243,12 @@ export function buildCareDateOptions(todayIso: string): CareDateOption[] {
       continue;
     }
 
-    const slots: CareDateOption['slots'] = [
-      { start: '13:00', end: '13:50', group: 'siang' },
-      { start: '14:00', end: '14:50', group: 'siang' },
-      { start: '16:00', end: '16:50', group: 'sore_malam' },
-      { start: '19:00', end: '19:50', group: 'sore_malam' },
-      { start: '20:30', end: '21:20', group: 'sore_malam', full: true },
-    ];
+    const slots: CareDateOption['slots'] = configuredSlots.map((start) => ({
+      start,
+      end: addFiftyMin(start),
+      group: classifySlotGroup(start),
+      full: bookedSet.has(`${isoDate}|${start}`),
+    }));
     const openCount = slots.filter((s) => !s.full).length;
 
     options.push({
@@ -239,7 +257,7 @@ export function buildCareDateOptions(todayIso: string): CareDateOption[] {
       dayNum,
       fullLabel,
       slotsAvailable: openCount,
-      status: 'open',
+      status: openCount > 0 ? 'open' : 'full',
       slots,
     });
   }

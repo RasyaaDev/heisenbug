@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { withTransaction, type DbClient } from '../../db/pool.js';
-import { JWT_AUDIENCE, JWT_ISSUER } from '../../middleware/auth.js';
+import { JWT_AUDIENCE, JWT_ISSUER, type AccountRole } from '../../middleware/auth.js';
 import {
   generateNumericOtp,
   generateOpaqueToken,
@@ -63,8 +63,8 @@ export interface AuthProvidersInfo {
   resend_cooldown_seconds: number;
 }
 
-function signAccessToken(userId: string, usn: string): string {
-  return jwt.sign({ usn }, env.JWT_ACCESS_SECRET, {
+function signAccessToken(userId: string, usn: string, accountRole: AccountRole): string {
+  return jwt.sign({ usn, account_role: accountRole }, env.JWT_ACCESS_SECRET, {
     algorithm: 'HS256',
     subject: userId,
     issuer: JWT_ISSUER,
@@ -113,9 +113,10 @@ async function issueSessionInTransaction(
     ipAddress: meta.ipAddress,
   });
 
+  const publicUser = serializeUser(userRow);
   return {
-    user: serializeUser(userRow),
-    access_token: signAccessToken(userRow.id, userRow.usn),
+    user: publicUser,
+    access_token: signAccessToken(userRow.id, userRow.usn, publicUser.account_role),
     token_type: 'Bearer',
     expires_in: env.JWT_ACCESS_TTL_SECONDS,
     refresh_token: rawRefreshToken,
@@ -159,7 +160,22 @@ export class AuthService {
           email: input.email,
           passwordHash,
           timezone: input.timezone,
+          accountRole: input.account_role,
         });
+
+        if (input.account_role === 'psychologist' && input.psychologist_profile) {
+          const psy = input.psychologist_profile;
+          await authRepository.insertPsychologistProfile(conn, {
+            id: randomUUID(),
+            userId,
+            displayName: input.nama,
+            fullTitle: psy.full_title ?? `${input.nama}, M.Psi., Psikolog`,
+            category: psy.category,
+            sippNumber: psy.sipp_number,
+            education: psy.education ?? 'Magister Psikologi Profesi Klinis',
+            formats: psy.formats && psy.formats.length > 0 ? psy.formats : ['video', 'chat'],
+          });
+        }
 
         await authRepository.insertAuthToken(conn, {
           id: randomUUID(),
@@ -699,9 +715,10 @@ export class AuthService {
       throw new UnauthorizedError();
     }
 
+    const publicUser = serializeUser(outcome.userRow);
     return {
-      user: serializeUser(outcome.userRow),
-      access_token: signAccessToken(outcome.userRow.id, outcome.userRow.usn),
+      user: publicUser,
+      access_token: signAccessToken(outcome.userRow.id, outcome.userRow.usn, publicUser.account_role),
       token_type: 'Bearer',
       expires_in: env.JWT_ACCESS_TTL_SECONDS,
       refresh_token: outcome.newRawToken,
@@ -807,9 +824,10 @@ export class AuthService {
     });
 
     const refreshedUser = (await authRepository.findById(userId)) ?? userRow;
+    const publicUser = serializeUser(refreshedUser);
     return {
-      user: serializeUser(refreshedUser),
-      access_token: signAccessToken(refreshedUser.id, refreshedUser.usn),
+      user: publicUser,
+      access_token: signAccessToken(refreshedUser.id, refreshedUser.usn, publicUser.account_role),
       token_type: 'Bearer',
       expires_in: env.JWT_ACCESS_TTL_SECONDS,
       refresh_token: refresh,

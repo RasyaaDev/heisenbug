@@ -18,12 +18,16 @@ import { LandingPage } from './pages/LandingPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { PsychologistPage } from './pages/PsychologistPage';
 import { RehatPage } from './pages/RehatPage';
 import { TutupHariPage } from './pages/TutupHariPage';
 
 function GuestOnlyRoute({ children }: { children: ReactElement }) {
   const { user, onboardingCompleted } = useAuth();
   if (user) {
+    if (user.account_role === 'psychologist') {
+      return <Navigate to="/psikolog" replace />;
+    }
     return <Navigate to={onboardingCompleted ? '/dashboard' : '/onboarding'} replace />;
   }
   return children;
@@ -50,6 +54,7 @@ export default function App() {
       <Route path="/error" element={<ErrorPage />} />
       <Route path="/404" element={<ErrorPage />} />
       <Route path="/onboarding" element={<OnboardingPage />} />
+      <Route path="/psikolog" element={<PsychologistPage />} />
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/fokus" element={<DashboardPage initialSection="fokus" />} />

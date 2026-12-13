@@ -1,9 +1,13 @@
 import type {
+  AccountRole,
   ApiErrorPayload,
   AuthProvidersResponse,
   AuthSessionResponse,
   AvatarId,
   CapacitySummary,
+  CareBookingClientDto,
+  CareBookingPsychologistDto,
+  CareSessionFormat,
   CreateManualPlanPayload,
   CreateManualTaskPayload,
   DailyPlan,
@@ -12,11 +16,16 @@ import type {
   OnboardingProfile,
   PlanHistoryItem,
   PlanTask,
+  PsychologistDashboardDto,
+  PsychologistProfileDto,
   PublicUser,
   RefreshResponse,
+  RegisterPsychologistMetaPayload,
   ResendVerificationResponse,
   ResetPasswordResponse,
   ScheduleWarning,
+  UpdatePsychologistBookingPayload,
+  UpdatePsychologistProfilePayload,
   UpdateTaskPayload,
   UpsertOnboardingPayload,
   ValidateResetTokenResponse,
@@ -175,6 +184,8 @@ export async function registerUser(payload: {
   email: string;
   pw: string;
   timezone?: string;
+  account_role?: AccountRole;
+  psychologist_profile?: RegisterPsychologistMetaPayload;
 }): Promise<ApiResult<AuthSessionResponse>> {
   const result = await request<AuthSessionResponse>('/api/v1/auth/register', {
     method: 'POST',
@@ -552,4 +563,80 @@ export async function deleteMyAccount(): Promise<ApiResult<{ deleted: true; mess
   });
   accessToken = null;
   return result;
+}
+
+export async function getCarePsychologists(): Promise<
+  ApiResult<{ psychologists: PsychologistProfileDto[] }>
+> {
+  return request<{ psychologists: PsychologistProfileDto[] }>('/api/v1/care/psychologists');
+}
+
+export async function getClientCareBookings(): Promise<
+  ApiResult<{ bookings: CareBookingClientDto[] }>
+> {
+  return request<{ bookings: CareBookingClientDto[] }>('/api/v1/care/bookings');
+}
+
+export async function createClientCareBooking(payload: {
+  psychologist_id: string;
+  format: CareSessionFormat;
+  session_date: string;
+  time_start: string;
+  time_end: string;
+  client_note: string;
+  share_weekly_load: boolean;
+}): Promise<ApiResult<{ booking: CareBookingClientDto; message: string }>> {
+  return request<{ booking: CareBookingClientDto; message: string }>('/api/v1/care/bookings', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function updateClientCareBooking(
+  bookingId: string,
+  payload: {
+    action: 'cancel' | 'reschedule' | 'reflection';
+    format?: CareSessionFormat;
+    session_date?: string;
+    time_start?: string;
+    time_end?: string;
+    client_reflection?: string;
+  },
+): Promise<ApiResult<{ booking: CareBookingClientDto; message: string }>> {
+  return request<{ booking: CareBookingClientDto; message: string }>(
+    `/api/v1/care/bookings/${encodeURIComponent(bookingId)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  );
+}
+
+export async function getPsychologistDashboard(): Promise<ApiResult<PsychologistDashboardDto>> {
+  return request<PsychologistDashboardDto>('/api/v1/care/psychologist/dashboard');
+}
+
+export async function updatePsychologistBooking(
+  bookingId: string,
+  payload: UpdatePsychologistBookingPayload,
+): Promise<ApiResult<{ booking: CareBookingPsychologistDto; message: string }>> {
+  return request<{ booking: CareBookingPsychologistDto; message: string }>(
+    `/api/v1/care/psychologist/bookings/${encodeURIComponent(bookingId)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  );
+}
+
+export async function updatePsychologistProfile(
+  payload: UpdatePsychologistProfilePayload,
+): Promise<ApiResult<{ profile: PsychologistProfileDto; message: string }>> {
+  return request<{ profile: PsychologistProfileDto; message: string }>(
+    '/api/v1/care/psychologist/profile',
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  );
 }

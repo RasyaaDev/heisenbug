@@ -1,15 +1,22 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
-import { UnauthorizedError } from '../utils/errors.js';
+import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
+
+export type AccountRole = 'user' | 'psychologist';
 
 export interface AuthContext {
   userId: string;
   username: string;
+  accountRole: AccountRole;
 }
 
 export const JWT_ISSUER = 'heisenbug-api';
 export const JWT_AUDIENCE = 'heisenbug-web';
+
+function parseAccountRole(value: unknown): AccountRole {
+  return value === 'psychologist' ? 'psychologist' : 'user';
+}
 
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
@@ -44,11 +51,32 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
     res.locals.auth = {
       userId: decoded.sub,
       username: decoded.usn,
+      accountRole: parseAccountRole((decoded as { account_role?: unknown }).account_role),
     } satisfies AuthContext;
     next();
   } catch {
     next(new UnauthorizedError());
   }
+}
+
+export function requireAccountRole(...allowed: AccountRole[]): RequestHandler {
+  return (_req, res, next) => {
+    const auth = res.locals.auth as AuthContext | undefined;
+    if (!auth) {
+      next(new UnauthorizedError());
+      return;
+    }
+    if (!allowed.includes(auth.accountRole)) {
+      next(
+        new ForbiddenError(
+          'Peran akun ini tidak memiliki akses ke ruang tersebut.',
+          'FORBIDDEN_ROLE',
+        ),
+      );
+      return;
+    }
+    next();
+  };
 }
 
 export function getAuth(res: Response): AuthContext {

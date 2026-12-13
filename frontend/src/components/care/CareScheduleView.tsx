@@ -43,8 +43,12 @@ export function CareScheduleView({
     dateOptions.find((d) => d.status === 'open') ??
     dateOptions[0];
 
+  const pagiSlots = (activeDateOption?.slots ?? []).filter((s) => s.group === 'pagi');
   const siangSlots = (activeDateOption?.slots ?? []).filter((s) => s.group === 'siang');
   const soreSlots = (activeDateOption?.slots ?? []).filter((s) => s.group === 'sore_malam');
+  const hasSelectedOpenSlot = (activeDateOption?.slots ?? []).some(
+    (s) => s.start === selectedTimeStart && !s.full,
+  );
 
   return (
     <div className="flex w-full flex-col gap-5">
@@ -198,59 +202,101 @@ export function CareScheduleView({
                 3. Jam sesi · {formatSlotShortDate(selectedDateIso)} ({tzLabel})
               </p>
 
-              <p className="mt-3 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#5E6E6B]">
-                SIANG
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2.5">
-                {siangSlots.map((slot) => {
-                  const active = selectedTimeStart === slot.start;
-                  return (
-                    <button
-                      key={slot.start}
-                      type="button"
-                      disabled={slot.full}
-                      onClick={() => onSelectTime(slot.start, slot.end)}
-                      className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
-                        active
-                          ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
-                          : slot.full
-                            ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
-                            : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
-                      }`}
-                    >
-                      {slot.start} - {slot.end} {active ? '· Dipilih' : tzLabel}
-                    </button>
-                  );
-                })}
-              </div>
+              {pagiSlots.length > 0 && (
+                <>
+                  <p className="mt-3 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#5E6E6B]">
+                    PAGI
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2.5">
+                    {pagiSlots.map((slot) => {
+                      const active = selectedTimeStart === slot.start && !slot.full;
+                      return (
+                        <button
+                          key={slot.start}
+                          type="button"
+                          disabled={slot.full}
+                          onClick={() => onSelectTime(slot.start, slot.end)}
+                          className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
+                            active
+                              ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
+                              : slot.full
+                                ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
+                                : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
+                          }`}
+                        >
+                          {slot.full
+                            ? `${slot.start} · Penuh`
+                            : `${slot.start} - ${slot.end} ${active ? '· Dipilih' : tzLabel}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
-              <p className="mt-4 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#5E6E6B]">
-                SORE &amp; MALAM
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2.5">
-                {soreSlots.map((slot) => {
-                  const active = selectedTimeStart === slot.start;
-                  return (
-                    <button
-                      key={slot.start}
-                      type="button"
-                      disabled={slot.full}
-                      onClick={() => onSelectTime(slot.start, slot.end)}
-                      className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
-                        active
-                          ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
-                          : slot.full
-                            ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
-                            : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
-                      }`}
-                    >
-                      {slot.full
-                        ? `${slot.start} · Penuh`
-                        : `${slot.start} - ${slot.end} ${active ? '· Dipilih' : tzLabel}`}
-                    </button>
-                  );
-                })}
-              </div>
+              {siangSlots.length > 0 && (
+                <>
+                  <p className="mt-3 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#5E6E6B]">
+                    SIANG
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2.5">
+                    {siangSlots.map((slot) => {
+                      const active = selectedTimeStart === slot.start && !slot.full;
+                      return (
+                        <button
+                          key={slot.start}
+                          type="button"
+                          disabled={slot.full}
+                          onClick={() => onSelectTime(slot.start, slot.end)}
+                          className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
+                            active
+                              ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
+                              : slot.full
+                                ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
+                                : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
+                          }`}
+                        >
+                          {slot.full
+                            ? `${slot.start} · Penuh`
+                            : `${slot.start} - ${slot.end} ${active ? '· Dipilih' : tzLabel}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {soreSlots.length > 0 && (
+                <>
+                  <p className="mt-4 font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#5E6E6B]">
+                    SORE &amp; MALAM
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2.5">
+                    {soreSlots.map((slot) => {
+                      const active = selectedTimeStart === slot.start && !slot.full;
+                      return (
+                        <button
+                          key={slot.start}
+                          type="button"
+                          disabled={slot.full}
+                          onClick={() => onSelectTime(slot.start, slot.end)}
+                          className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
+                            active
+                              ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
+                              : slot.full
+                                ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
+                                : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
+                          }`}
+                        >
+                          {slot.full
+                            ? `${slot.start} · Penuh`
+                            : `${slot.start} - ${slot.end} ${active ? '· Dipilih' : tzLabel}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -313,8 +359,9 @@ export function CareScheduleView({
           <div className="mt-6 flex flex-col gap-2.5">
             <button
               type="button"
+              disabled={!hasSelectedOpenSlot}
               onClick={onContinue}
-              className="inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#244741]"
+              className="inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#244741] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Lanjut ke Konfirmasi
             </button>

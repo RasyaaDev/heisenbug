@@ -1,4 +1,5 @@
 import type {
+  AccountRole,
   CapacityStatus,
   CapacitySummary,
   CreateManualPlanPayload,
@@ -133,6 +134,7 @@ function createInitialDemoState(): DemoState {
     email: 'demo@uwind.local',
     timezone,
     role: 'worker',
+    account_role: 'user',
     piko_nickname: 'Raka',
     personal_focus: 'Fokus beresin prioritas tanpa kepala penuh',
     avatar_id: 'avatar-01',
@@ -424,11 +426,17 @@ export function isDemoModeActive(): boolean {
   }
 }
 
-export function enableDemoSession(): { user: PublicUser; onboarding: OnboardingProfile } {
+export function getDemoRole(): AccountRole {
+  return 'user';
+}
+
+export function enableDemoSession(
+  _accountRole: AccountRole = 'user',
+): { user: PublicUser; onboarding: OnboardingProfile | null } {
   try {
     window.localStorage.setItem(DEMO_ACTIVE_KEY, '1');
   } catch {
-    // Ignore storage restrictions.
+    return { user: readDemoState().user, onboarding: readDemoState().onboarding };
   }
   const state = readDemoState();
   return { user: state.user, onboarding: state.onboarding };
@@ -438,7 +446,7 @@ export function disableDemoSession(): void {
   try {
     window.localStorage.removeItem(DEMO_ACTIVE_KEY);
   } catch {
-    // Ignore storage restrictions.
+    return;
   }
 }
 

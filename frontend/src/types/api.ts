@@ -1,4 +1,5 @@
 export type UserRole = 'worker' | 'student' | 'hybrid' | null;
+export type AccountRole = 'user' | 'psychologist';
 export type StretchIntervalMinutes = 45 | 60 | 90;
 export type AvatarId =
   | 'avatar-01'
@@ -16,6 +17,7 @@ export interface PublicUser {
   email: string;
   timezone: string;
   role: UserRole;
+  account_role?: AccountRole;
   piko_nickname?: string | null;
   personal_focus?: string | null;
   avatar_id?: AvatarId | null;
@@ -264,4 +266,139 @@ export interface ApiErrorPayload {
   code: string;
   message: string;
   details?: ValidationDetails;
+}
+
+export type CareCategoryId = 'stres_kerja' | 'burnout' | 'akademik' | 'cemas_tidur';
+export type CareSessionFormat = 'video' | 'chat';
+export type CareBookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'declined';
+
+export interface PsychologistAvailability {
+  days: number[];
+  slots: string[];
+}
+
+export interface SharedLoadDayPoint {
+  date: string;
+  day_label: string;
+  load_level: number;
+}
+
+export interface SharedMentalLoadSnapshot {
+  days_recorded: number;
+  average_load: number;
+  peak_day: string | null;
+  peak_load: number;
+  points: SharedLoadDayPoint[];
+}
+
+export interface BookedSlotItem {
+  date: string;
+  time_start: string;
+}
+
+export interface PsychologistProfileDto {
+  id: string;
+  user_id: string;
+  display_name: string;
+  full_title: string;
+  category: CareCategoryId;
+  sipp_number: string;
+  education: string;
+  languages: string;
+  formats: CareSessionFormat[];
+  summary: string;
+  approach: string;
+  suitable_for: string[];
+  avatar_url: string;
+  availability: PsychologistAvailability;
+  is_accepting_bookings: boolean;
+  booked_slots?: BookedSlotItem[];
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface CareBookingClientDto {
+  id: string;
+  ref_code: string;
+  psychologist_id: string;
+  psychologist_name: string;
+  psychologist_category: CareCategoryId;
+  psychologist_avatar_url: string;
+  format: CareSessionFormat;
+  session_date: string;
+  time_start: string;
+  time_end: string;
+  client_note: string;
+  share_weekly_load: boolean;
+  status: CareBookingStatus;
+  meeting_link: string | null;
+  psychologist_response_note: string;
+  client_reflection: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface CareBookingPsychologistDto {
+  id: string;
+  ref_code: string;
+  client_id: string;
+  client_name: string;
+  client_email: string;
+  format: CareSessionFormat;
+  session_date: string;
+  time_start: string;
+  time_end: string;
+  client_note: string;
+  share_weekly_load: boolean;
+  shared_load_snapshot: SharedMentalLoadSnapshot | null;
+  status: CareBookingStatus;
+  meeting_link: string | null;
+  psychologist_response_note: string;
+  clinical_notes: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface PsychologistDashboardStats {
+  pending_count: number;
+  today_count: number;
+  upcoming_count: number;
+  completed_count: number;
+}
+
+export interface PsychologistDashboardDto {
+  profile: PsychologistProfileDto;
+  stats: PsychologistDashboardStats;
+  bookings: CareBookingPsychologistDto[];
+}
+
+export interface RegisterPsychologistMetaPayload {
+  sipp_number: string;
+  category: CareCategoryId;
+  full_title?: string;
+  education?: string;
+  formats?: CareSessionFormat[];
+}
+
+export interface UpdatePsychologistBookingPayload {
+  status?: 'confirmed' | 'declined' | 'completed';
+  meeting_link?: string | null;
+  psychologist_response_note?: string;
+  clinical_notes?: string;
+}
+
+export interface UpdatePsychologistProfilePayload {
+  display_name?: string;
+  full_title?: string;
+  category?: CareCategoryId;
+  sipp_number?: string;
+  education?: string;
+  languages?: string;
+  formats?: CareSessionFormat[];
+  summary?: string;
+  approach?: string;
+  suitable_for?: string[];
+  avatar_url?: string;
+  is_accepting_bookings?: boolean;
+  availability?: PsychologistAvailability;
 }

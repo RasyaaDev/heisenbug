@@ -41,17 +41,15 @@ export function CareProfileView({
 }: CareProfileViewProps) {
   const tzLabel = getTimezoneShortLabel(timezone);
   const quickDates = dateOptions.filter((d) => d.status === 'open').slice(0, 3);
-  const quickSlots = [
-    { start: '14:00', end: '14:50' },
-    { start: '16:00', end: '16:50' },
-    { start: '19:00', end: '19:50' },
-  ];
+  const selectedDayOption =
+    dateOptions.find((d) => d.isoDate === selectedDateIso) ?? quickDates[0];
+  const quickSlots = (selectedDayOption?.slots ?? []).filter((s) => !s.full).slice(0, 3);
 
   return (
     <div className="flex w-full flex-col gap-5">
       <CareStepHeader
         backLabel="Kembali ke Daftar Psikolog"
-        badgeText="CONTOH PROFIL MITRA"
+        badgeText="MITRA TERVERIFIKASI"
         activeStep={1}
         onBack={onBack}
       />

@@ -62,7 +62,7 @@ export function LoginPage() {
   function handleEnterDemo() {
     setError(null);
     setInfoNotice(null);
-    enterDemoMode();
+    enterDemoMode('user');
     navigate('/dashboard', { replace: true });
   }
 
@@ -74,8 +74,12 @@ export function LoginPage() {
 
     try {
       const res = await loginUser({ identifier: email.trim(), pw });
-      const profile = await refreshOnboarding();
       setAuthenticatedUser(res.data.user);
+      if (res.data.user.account_role === 'psychologist') {
+        navigate('/psikolog', { replace: true });
+        return;
+      }
+      const profile = await refreshOnboarding();
       navigate(profile?.onboarding_completed ? '/dashboard' : '/onboarding', { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {

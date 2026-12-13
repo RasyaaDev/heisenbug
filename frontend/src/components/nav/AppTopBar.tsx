@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { OnboardingProfile, PublicUser } from '../../types/api';
 import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
@@ -23,19 +22,6 @@ export function AppTopBar({
   onboardingProfile,
   onOpenSettings,
 }: AppTopBarProps) {
-  const [notifOpen, setNotifOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setNotifOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
-
   const tzLabel = getTimezoneShortLabel(onboardingProfile?.timezone || user.timezone || 'Asia/Jakarta');
   const workStart = onboardingProfile?.work_start ?? '09:00';
   const workEnd = onboardingProfile?.work_end ?? '17:00';
@@ -44,7 +30,7 @@ export function AppTopBar({
 
   return (
     <>
-      <div className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between border-b border-[#EAF1EE] bg-white/95 px-4 pb-3 pt-4 backdrop-blur-md lg:hidden">
+      <div className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between border-b border-[#E6EFEC] bg-white px-4 py-3 lg:hidden">
         <Link to="/" className="inline-flex items-center gap-2">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#3F615C]">
             <img src={uwindMark} alt="Uwind" className="h-[22px] w-[22px] object-contain" />
@@ -77,15 +63,12 @@ export function AppTopBar({
       </div>
 
       {showDesktopBar && (
-        <header
-          ref={menuRef}
-          className="sticky top-0 z-30 mb-3 hidden w-full items-center justify-between bg-white/95 pb-3 pt-5 backdrop-blur-md lg:flex"
-        >
+        <header className="sticky top-0 z-30 -ml-5 -mr-8 mb-5 hidden items-center justify-between border-b border-[#E6EFEC] bg-white py-3.5 pl-6 pr-8 lg:flex">
           <div className="inline-flex h-11 items-center pl-1 text-[13px] font-medium text-[#566562]">
             {dateLabel}
           </div>
 
-          <div className="relative flex items-center gap-3">
+          <div className="flex items-center gap-3">
             {isDemo && (
               <span className="inline-flex h-9 items-center rounded-full border border-[#E7CE97] bg-[#FBF2E0] px-3 text-[12px] font-bold text-[#6B4812]">
                 Mode Akun Demo
@@ -107,50 +90,6 @@ export function AppTopBar({
               </svg>
               <span className="font-uwind-mono">{rhythmLabel}</span>
             </button>
-
-            <button
-              type="button"
-              aria-label="Notifikasi pengingat"
-              onClick={() => setNotifOpen((prev) => !prev)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E3ECE9] bg-white text-[#111817] transition-colors hover:bg-[#F7FAF9]"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M18 16V11C18 7.7 15.3 5 12 5C8.7 5 6 7.7 6 11V16L4 18H20L18 16Z"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M9.8 20.5C10.4 21.1 11.2 21.5 12 21.5C12.8 21.5 13.6 21.1 14.2 20.5"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-
-            {notifOpen && (
-              <div className="absolute right-0 top-14 z-40 w-[280px] rounded-[16px] border border-[#DCE8E6] bg-white p-4 shadow-[0_12px_28px_rgba(17,24,23,0.1)]">
-                <p className="text-[12px] font-bold text-[#111817]">Pengingat Pelan</p>
-                <p className="mt-1 text-[12.5px] leading-[18px] text-[#566562]">
-                  {onboardingProfile?.nudges_enabled
-                    ? `Aktif: jeda stretch setiap ${onboardingProfile.stretch_interval_minutes} menit selama jam kerja.`
-                    : 'Pengingat lembut sedang dimatikan. Kamu bisa aktifkan kapan saja di Pengaturan Ritme.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen(false);
-                    onOpenSettings('notifications');
-                  }}
-                  className="mt-3 inline-flex text-[12px] font-semibold text-[#356059] hover:underline"
-                >
-                  Ubah preferensi pengingat
-                </button>
-              </div>
-            )}
           </div>
         </header>
       )}

@@ -13,8 +13,9 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
-    "test:unit": "tsx --test tests/planner.engine.test.ts tests/ai.guardrails.test.ts",
-    "test": "tsx --test tests/planner.engine.test.ts tests/ai.guardrails.test.ts tests/auth.integration.test.ts tests/planner.integration.test.ts"
+    "db:seed:psychologists": "tsx src/db/seedPsychologists.ts",
+    "test:unit": "tsx --test tests/planner.engine.test.ts tests/ai.guardrails.test.ts tests/care.mapper.test.ts",
+    "test": "tsx --test tests/planner.engine.test.ts tests/ai.guardrails.test.ts tests/care.mapper.test.ts tests/auth.integration.test.ts tests/planner.integration.test.ts"
   },
   "dependencies": {
     "@scalar/express-api-reference": "^0.10.43",
