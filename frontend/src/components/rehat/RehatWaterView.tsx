@@ -10,7 +10,7 @@ interface RehatWaterViewProps {
   onBack: () => void;
 }
 
-const pikoMinum = '/rehat/mascots/piko-minum.png';
+const pikoMinum = '/rehat/mascots/piko-minum.webp';
 
 const SUGGESTED_TIMES = ['09:15', '11:30', '13:45', '14:45', '15:45', '16:45'];
 

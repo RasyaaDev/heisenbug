@@ -130,7 +130,7 @@ export function PikoSortingClarifyPanel({
                   value={currentValue}
                   onChange={(e) => updateAnswer(idx, e.target.value)}
                   placeholder={prompt.placeholder || 'Ketik jawaban singkat...'}
-                  className="mt-2 h-10 w-full rounded-[8px] border border-[#CBE0D8] bg-[#F8FBFA] px-3 text-[13px] text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:bg-white focus:outline-none"
+                  className="mt-2 h-10 w-full rounded-[8px] border border-[#CBE0D8] bg-[#F8FBFA] px-3 text-[13px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                 />
 
                 {prompt.options.length > 0 && (

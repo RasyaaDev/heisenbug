@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FirstDayWelcomeView } from '../components/dashboard/FirstDayWelcomeView';
 import { FokusPlanView } from '../components/dashboard/FokusPlanView';
@@ -26,7 +26,7 @@ import {
   formatShortDate,
   getFirstName,
   getTimeGreeting,
-  getTodayIsoDate,
+  useTodayIsoDate,
   hasSeenFirstDayWelcome,
   loadCurhatDraft,
   markFirstDayWelcomeSeen,
@@ -70,7 +70,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   const { setShellConfig, showNotice, historyRevision } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
 
   const [loadingPlan, setLoadingPlan] = useState(true);
   const [plan, setPlan] = useState<DailyPlan | null>(null);

@@ -19,7 +19,7 @@ interface StretchStep {
   instructions: [string, string, string];
 }
 
-const pikoStretch = '/rehat/mascots/piko-stretch.png';
+const pikoStretch = '/rehat/mascots/piko-stretch.webp';
 
 const STRETCH_STEPS: readonly StretchStep[] = [
   {

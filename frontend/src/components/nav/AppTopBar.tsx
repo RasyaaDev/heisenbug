@@ -50,8 +50,9 @@ export function AppTopBar({
           )}
           <button
             type="button"
+            aria-label={`Ritme kerja ${rhythmLabel}, buka pengaturan`}
             onClick={() => onOpenSettings('schedule')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E3ECE9] bg-white px-3 text-[11.5px] font-semibold text-[#356059]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E3ECE9] bg-white px-3 text-[11.5px] font-semibold text-[#356059]"
           >
             {rhythmLabel}
           </button>
@@ -95,6 +96,7 @@ export function AppTopBar({
             )}
             <button
               type="button"
+              aria-label={`Ritme kerja ${rhythmLabel}, buka pengaturan`}
               onClick={() => onOpenSettings('schedule')}
               style={{ height: 'var(--uwind-topbar-btn-h)' }}
               className="inline-flex items-center gap-2 rounded-full border border-[#E3ECE9] bg-white px-4 text-[12px] font-semibold text-[#356059] transition-colors hover:bg-[#F7FAF9]"

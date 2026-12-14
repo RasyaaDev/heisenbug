@@ -4,7 +4,7 @@ import { UwindBrandLockup } from '../components/landing/LandingIcons';
 import { useAuth } from '../context/AuthContext';
 import { checkReadiness } from '../lib/api';
 
-const pikoErrorHero = '/public-pages/mascots/piko-error-404.png';
+const pikoErrorHero = '/public-pages/mascots/piko-error-404.webp';
 
 export function ErrorPage() {
   const { user } = useAuth();

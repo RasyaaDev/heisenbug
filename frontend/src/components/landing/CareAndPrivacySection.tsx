@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useRevealOnScroll } from './useRevealOnScroll';
 
-const pikoCarePeek = '/landing/mascots/piko-care-peek.png';
-const pikoCareHero = '/care/mascots/piko-care-hero.png';
+const pikoCarePeek = '/landing/mascots/piko-care-peek.webp';
+const pikoCareHero = '/care/mascots/piko-care-hero.webp';
 const uwindMark = '/brand/uwind-mark.png';
 
 const MINI_PSIKOLOGS = [
@@ -65,6 +65,8 @@ export function CareAndPrivacySection() {
           <img
             src={pikoCarePeek}
             alt="Piko menyapa dari atas pratinjau Uwind Care"
+            loading="lazy"
+            decoding="async"
             className="uwind-piko-bob pointer-events-none absolute -top-2 left-4 z-20 h-[106px] w-[106px] object-contain sm:h-[118px] sm:w-[118px]"
           />
 
@@ -103,12 +105,14 @@ export function CareAndPrivacySection() {
                       <img
                         src={pikoCareHero}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         className="h-12 w-12 shrink-0 object-contain"
                       />
                     </div>
                   </div>
 
-                  <div className="relative z-10 mx-2 -mt-3.5 flex items-center justify-between rounded-[10px] border border-[#CBE2D9] bg-white px-3 py-1.5 text-[9.5px] text-[#7A8A87] shadow-[0_6px_15px_-4px_rgba(24,54,51,0.08)]">
+                  <div className="relative z-10 mx-2 -mt-3.5 flex items-center justify-between rounded-[10px] border border-[#CBE2D9] bg-white px-3 py-1.5 text-[9.5px] text-[#5C6E6A] shadow-[0_6px_15px_-4px_rgba(24,54,51,0.08)]">
                     <span className="truncate">Cari topik keluhan atau nama psikolog...</span>
                     <span className="rounded-full bg-[#2B5B5E] px-2.5 py-0.5 font-semibold text-white">
                       Cari
@@ -125,6 +129,8 @@ export function CareAndPrivacySection() {
                           <img
                             src={psy.avatar}
                             alt=""
+                            loading="lazy"
+                            decoding="async"
                             className="h-8 w-8 shrink-0 rounded-[8px] bg-[#F2F7F5] object-contain p-0.5"
                           />
                           <div className="min-w-0">

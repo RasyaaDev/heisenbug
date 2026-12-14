@@ -24,7 +24,7 @@ interface FokusPlanViewProps {
   onDeleteTask: (taskId: string) => Promise<void>;
 }
 
-const pikoChecklist = '/dashboard/mascots/piko-checklist.png';
+const pikoChecklist = '/dashboard/mascots/piko-checklist.webp';
 
 export function FokusPlanView({
   plan,
@@ -402,7 +402,7 @@ export function FokusPlanView({
                         void moveMainTaskByOffset(task.id, 1);
                       }
                     }}
-                    className={`inline-flex h-8 w-6 items-center justify-center rounded-[8px] transition-colors ${
+                    className={`inline-flex h-10 w-8 items-center justify-center rounded-[8px] transition-colors sm:h-8 sm:w-7 ${
                       canReorder
                         ? 'cursor-grab text-[#566562] hover:bg-[#EFF5F1] hover:text-[#234A42] active:cursor-grabbing'
                         : 'cursor-default text-[#9BAEA8]'
@@ -450,7 +450,7 @@ export function FokusPlanView({
                   disabled={isBusy}
                   aria-label={isDone ? `Batal selesai ${task.title}` : `Tandai selesai ${task.title}`}
                   onClick={() => void onToggleTaskDone(task)}
-                  className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border transition-colors sm:mt-0 ${
+                  className={`mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[9px] border transition-colors sm:mt-0 sm:h-8 sm:w-8 ${
                     isDone
                       ? 'border-[#356059] bg-[#356059]'
                       : isPrimary
@@ -496,7 +496,7 @@ export function FokusPlanView({
                       onChange={(e) => setInlineTitleDraft(e.target.value)}
                       onBlur={() => void commitInlineTitleEdit(task)}
                       onKeyDown={(e) => handleInlineKeyDown(e, task)}
-                      className={`mt-1.5 w-full rounded-[9px] border border-[#356059] bg-[#F7FAF9] px-2.5 py-1 font-bold text-[#111817] focus:bg-white focus:outline-none ${
+                      className={`mt-1.5 w-full rounded-[9px] border border-[#356059] bg-[#F7FAF9] px-2.5 py-1 font-bold text-[#111817] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/30 ${
                         isPrimary ? 'text-[16px] leading-[22px]' : 'text-[15px] leading-[21px]'
                       }`}
                     />
@@ -529,7 +529,7 @@ export function FokusPlanView({
                     aria-label={`Edit tugas ${task.title}`}
                     title="Edit durasi, beban, dan judul tugas"
                     onClick={() => setEditingModalTaskId(task.id)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white text-[#4B5B58] transition-colors hover:border-[#356059] hover:bg-[#EFF5F1] hover:text-[#234A42]"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white text-[#4B5B58] transition-colors hover:border-[#356059] hover:bg-[#EFF5F1] hover:text-[#234A42] sm:h-8 sm:w-8"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path
@@ -557,10 +557,10 @@ export function FokusPlanView({
                         setConfirmDeleteId(task.id);
                       }
                     }}
-                    className={`inline-flex h-8 items-center justify-center rounded-[10px] transition-colors ${
+                    className={`inline-flex h-10 items-center justify-center rounded-[10px] transition-colors sm:h-8 ${
                       confirmDeleteId === task.id
                         ? 'border border-[#D98270] bg-[#FBECE8] px-2.5 text-[11.5px] font-bold text-[#7D3022]'
-                        : 'w-8 text-[#566562] hover:bg-[#FBECE8] hover:text-[#7D3022] sm:opacity-75 sm:group-hover:opacity-100'
+                        : 'w-10 text-[#566562] hover:bg-[#FBECE8] hover:text-[#7D3022] sm:w-8 sm:opacity-75 sm:group-hover:opacity-100'
                     }`}
                   >
                     {confirmDeleteId === task.id ? 'Hapus?' : '×'}
@@ -604,7 +604,7 @@ export function FokusPlanView({
                       disabled={isBusy}
                       aria-label={isDone ? `Batal selesai ${task.title}` : `Tandai selesai ${task.title}`}
                       onClick={() => void onToggleTaskDone(task)}
-                      className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border transition-colors ${
+                      className={`mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[9px] border transition-colors sm:h-8 sm:w-8 ${
                         isDone
                           ? 'border-[#356059] bg-[#356059]'
                           : 'border-[#B4C6C0] bg-white hover:border-[#356059]'
@@ -647,7 +647,7 @@ export function FokusPlanView({
                       aria-label={`Edit ${task.title}`}
                       title="Edit durasi, beban, dan judul tugas"
                       onClick={() => setEditingModalTaskId(task.id)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white text-[#4B5B58] transition-colors hover:border-[#356059] hover:bg-[#EFF5F1] hover:text-[#234A42]"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white text-[#4B5B58] transition-colors hover:border-[#356059] hover:bg-[#EFF5F1] hover:text-[#234A42] sm:h-8 sm:w-8"
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path
@@ -675,10 +675,10 @@ export function FokusPlanView({
                           setConfirmDeleteId(task.id);
                         }
                       }}
-                      className={`inline-flex h-8 items-center justify-center rounded-[10px] transition-colors ${
+                      className={`inline-flex h-10 items-center justify-center rounded-[10px] transition-colors sm:h-8 ${
                         confirmDeleteId === task.id
                           ? 'border border-[#D98270] bg-[#FBECE8] px-2.5 text-[11.5px] font-bold text-[#7D3022]'
-                          : 'w-8 text-[#566562] hover:bg-[#FBECE8] hover:text-[#7D3022] sm:opacity-75 sm:group-hover:opacity-100'
+                          : 'w-10 text-[#566562] hover:bg-[#FBECE8] hover:text-[#7D3022] sm:w-8 sm:opacity-75 sm:group-hover:opacity-100'
                       }`}
                     >
                       {confirmDeleteId === task.id ? 'Hapus?' : '×'}
@@ -702,7 +702,7 @@ export function FokusPlanView({
             value={quickSideTitle}
             onChange={(e) => setQuickSideTitle(e.target.value)}
             placeholder="Tambah tugas sampingan cepat..."
-            className="min-w-0 flex-1 bg-transparent text-[13.5px] text-[#111817] placeholder:text-[#566562] focus:outline-none"
+            className="min-w-0 flex-1 rounded-[8px] bg-transparent px-1.5 py-1 text-[13.5px] text-[#111817] placeholder:text-[#566562] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
           />
           <button
             type="submit"

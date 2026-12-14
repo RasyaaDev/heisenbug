@@ -15,8 +15,8 @@ import { ApiClientError, getGoogleAuthUrl, registerUser } from '../../lib/api';
 import type { AccountRole, CareCategoryId } from '../../types/api';
 import { deriveUsernameFromSignup, randomUsernameSuffix } from '../../utils/authHelpers';
 
-const mascotBeret = '/auth/mascots/mascot-beret.png';
-const mascotCap = '/auth/mascots/mascot-cap.png';
+const mascotBeret = '/auth/mascots/mascot-beret.webp';
+const mascotCap = '/auth/mascots/mascot-cap.webp';
 
 function mapOAuthErrorMessage(code: string | null): string | null {
   if (!code) return null;

@@ -255,12 +255,12 @@ export function InsightWeeklyView({
             </h1>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex h-9 items-center gap-1 rounded-[10px] border border-[#D8E7E1] bg-white px-1.5">
+              <div className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-[#D8E7E1] bg-white px-1 sm:h-9">
                 <button
                   type="button"
                   aria-label="Minggu sebelumnya"
                   onClick={onPrevWeek}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] sm:h-7 sm:w-7"
                 >
                   &lt;
                 </button>
@@ -272,7 +272,7 @@ export function InsightWeeklyView({
                   aria-label="Minggu berikutnya"
                   disabled={!canGoNextWeek}
                   onClick={onNextWeek}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] disabled:cursor-not-allowed disabled:opacity-35 sm:h-7 sm:w-7"
                 >
                   &gt;
                 </button>
@@ -306,7 +306,7 @@ export function InsightWeeklyView({
 
           <div className="flex items-center justify-between gap-4 lg:justify-end">
             <img
-              src="/insight/mascots/piko-hero.png"
+              src="/insight/mascots/piko-hero.webp"
               alt="Piko membawa papan catatan mingguan"
               width={70}
               height={70}

@@ -13,7 +13,7 @@ import { AuthLayout } from '../../layouts/AuthLayout';
 import { ApiClientError, requestPasswordReset, validateResetCode } from '../../lib/api';
 import { formatCountdown } from '../../utils/authHelpers';
 
-const mascotScarf = '/auth/mascots/mascot-scarf.png';
+const mascotScarf = '/auth/mascots/mascot-scarf.webp';
 
 interface CheckEmailLocationState {
   email?: string;

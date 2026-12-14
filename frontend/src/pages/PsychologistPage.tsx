@@ -26,7 +26,7 @@ import type {
 import {
   formatFullIndonesianDate,
   getTimeGreeting,
-  getTodayIsoDate,
+  useTodayIsoDate,
 } from '../utils/dashboardUtils';
 
 const uwindMark = '/brand/uwind-mark.png';
@@ -47,7 +47,7 @@ export function PsychologistPage() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
 
   const timezone = user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const showNotice = useCallback((msg: string) => {

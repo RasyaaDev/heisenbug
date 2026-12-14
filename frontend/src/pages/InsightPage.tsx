@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppShell } from '../layouts/AppLayout';
 import { ApiClientError, getPlanHistory } from '../lib/api';
 import type { PlanHistoryItem } from '../types/api';
-import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, useTodayIsoDate } from '../utils/dashboardUtils';
 import { buildWeeklyInsight } from '../utils/insightUtils';
 import { loadRehatSessions } from '../utils/rehatStorage';
 import { loadSettingsPrefs } from '../utils/settingsStorage';
@@ -23,7 +23,7 @@ export function InsightPage() {
   const { setShellConfig, showNotice, historyRevision } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const [tab, setTab] = useState<InsightTab>(() => parseTab(searchParams.get('tab')));

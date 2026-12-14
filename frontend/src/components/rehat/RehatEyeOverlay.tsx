@@ -7,7 +7,7 @@ interface RehatEyeOverlayProps {
   onComplete: () => void;
 }
 
-const pikoMata = '/rehat/mascots/piko-mata.png';
+const pikoMata = '/rehat/mascots/piko-mata.webp';
 
 export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
   const [secondsLeft, setSecondsLeft] = useState(20);

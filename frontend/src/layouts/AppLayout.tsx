@@ -16,12 +16,8 @@ import {
 import { SettingsModal } from '../components/settings';
 import { useAuth } from '../context/AuthContext';
 import { resetDemoSessionData } from '../lib/demoStore';
-import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dashboardUtils';
-import {
-  applyAppearancePreferences,
-  loadSettingsPrefs,
-  type SettingsTabId,
-} from '../utils/settingsStorage';
+import { formatFullIndonesianDate, useTodayIsoDate } from '../utils/dashboardUtils';
+import { type SettingsTabId } from '../utils/settingsStorage';
 
 export interface AppShellConfig {
   activeNav: AppNavId | null;
@@ -53,9 +49,10 @@ export function AppLayout() {
   const { user, isDemo, initializingSession, onboardingProfile, enterDemoMode, logout } = useAuth();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
+  const todayIso = useTodayIsoDate(timezone);
   const defaultDateLabel = useMemo(
-    () => formatFullIndonesianDate(getTodayIsoDate(timezone)),
-    [timezone],
+    () => formatFullIndonesianDate(todayIso),
+    [todayIso],
   );
 
   const [config, setConfig] = useState<AppShellConfig>(() => {
@@ -89,10 +86,6 @@ export function AppLayout() {
   );
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>('schedule');
   const [historyRevision, setHistoryRevision] = useState(0);
-
-  useEffect(() => {
-    applyAppearancePreferences(loadSettingsPrefs().appearance);
-  }, []);
 
   useEffect(() => {
     if (location.pathname.startsWith('/settings')) {
@@ -249,6 +242,12 @@ export function AppLayout() {
   return (
     <AppShellContext.Provider value={contextValue}>
       <div className="min-h-dvh w-full bg-white font-manrope text-[#111817]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#356059] focus:px-4 focus:py-2 text-[13px] font-semibold text-white shadow-lg"
+        >
+          Lewati ke konten utama
+        </a>
         <div className="flex min-h-dvh w-full">
           <AppLeftRail
             user={user}
@@ -289,7 +288,7 @@ export function AppLayout() {
               </div>
             )}
 
-            <main className="mx-auto flex w-full max-w-[var(--uwind-shell-max-w)] flex-1 flex-col">
+            <main id="main-content" className="mx-auto flex w-full max-w-[var(--uwind-shell-max-w)] flex-1 flex-col">
               <Outlet />
             </main>
           </div>

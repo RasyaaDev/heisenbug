@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import {
   DeveloperModeDock,
@@ -6,25 +6,79 @@ import {
 } from './components/dev/DeveloperModeDock';
 import { useAuth } from './context/AuthContext';
 import { AppLayout } from './layouts/AppLayout';
-import { CheckEmailPage } from './pages/auth/CheckEmailPage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
-import { SignupPage } from './pages/auth/SignupPage';
-import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
-import { CarePage } from './pages/CarePage';
-import { DashboardPage } from './pages/DashboardPage';
-import { ErrorPage } from './pages/ErrorPage';
-import { FocusTimerPage } from './pages/FocusTimerPage';
-import { InsightPage } from './pages/InsightPage';
-import { KalenderPage } from './pages/KalenderPage';
 import { LandingPage } from './pages/LandingPage';
-import { OnboardingPage } from './pages/OnboardingPage';
-import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { PsychologistPage } from './pages/PsychologistPage';
-import { RehatPage } from './pages/RehatPage';
-import { TutupHariPage } from './pages/TutupHariPage';
+
+const CheckEmailPage = lazy(() =>
+  import('./pages/auth/CheckEmailPage').then((m) => ({ default: m.CheckEmailPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const LoginPage = lazy(() =>
+  import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+);
+const SignupPage = lazy(() =>
+  import('./pages/auth/SignupPage').then((m) => ({ default: m.SignupPage })),
+);
+const VerifyEmailPage = lazy(() =>
+  import('./pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })),
+);
+const CarePage = lazy(() =>
+  import('./pages/CarePage').then((m) => ({ default: m.CarePage })),
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const ErrorPage = lazy(() =>
+  import('./pages/ErrorPage').then((m) => ({ default: m.ErrorPage })),
+);
+const FocusTimerPage = lazy(() =>
+  import('./pages/FocusTimerPage').then((m) => ({ default: m.FocusTimerPage })),
+);
+const InsightPage = lazy(() =>
+  import('./pages/InsightPage').then((m) => ({ default: m.InsightPage })),
+);
+const KalenderPage = lazy(() =>
+  import('./pages/KalenderPage').then((m) => ({ default: m.KalenderPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const PsychologistPage = lazy(() =>
+  import('./pages/PsychologistPage').then((m) => ({ default: m.PsychologistPage })),
+);
+const RehatPage = lazy(() =>
+  import('./pages/RehatPage').then((m) => ({ default: m.RehatPage })),
+);
+const TutupHariPage = lazy(() =>
+  import('./pages/TutupHariPage').then((m) => ({ default: m.TutupHariPage })),
+);
+
+function PageRouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-label="Memuat halaman Uwind"
+      className="flex min-h-[50dvh] w-full items-center justify-center p-6"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <span className="inline-flex h-11 w-11 animate-pulse items-center justify-center rounded-[14px] bg-[#3F615C]">
+          <img src="/brand/uwind-mark.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+        </span>
+        <span className="text-[12.5px] font-medium text-[#566562]">Memuat halaman...</span>
+      </div>
+    </div>
+  );
+}
 
 function GuestOnlyRoute({ children }: { children: ReactElement }) {
   const { user, onboardingCompleted } = useAuth();
@@ -65,7 +119,8 @@ export default function App() {
   return (
     <>
       <DeveloperModeStage>
-        <Routes>
+        <Suspense fallback={<PageRouteFallback />}>
+          <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/landing" element={<LandingPage />} />
           <Route path="/privasi" element={<PrivacyPolicyPage />} />
@@ -141,8 +196,9 @@ export default function App() {
               </GuestOnlyRoute>
             }
           />
-          <Route path="*" element={<ErrorPage />} />
-        </Routes>
+            <Route path="*" element={<ErrorPage />} />
+          </Routes>
+        </Suspense>
       </DeveloperModeStage>
       <DeveloperModeDock />
     </>

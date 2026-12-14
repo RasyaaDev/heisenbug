@@ -30,7 +30,7 @@ import {
   type CareSessionFormat,
   type PsychologistProfile,
 } from '../utils/careStorage';
-import { formatFullIndonesianDate, getFirstName, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, getFirstName, useTodayIsoDate } from '../utils/dashboardUtils';
 import { loadSettingsPrefs } from '../utils/settingsStorage';
 
 type CareViewStage = 'directory' | 'profile' | 'schedule' | 'confirm' | 'receipt' | 'sessions';
@@ -100,7 +100,7 @@ export function CarePage() {
   const { setShellConfig, showNotice } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const [stage, setStage] = useState<CareViewStage>(() =>

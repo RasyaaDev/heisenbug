@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import type {
   ClarifyingPrompt,
   DailyPlan,
@@ -34,8 +35,11 @@ const MONTH_NAMES_ID = [
 const CURHAT_DRAFT_PREFIX = 'uwind_curhat_draft_';
 const HYDRATION_PREFIX = 'uwind_hydration_';
 const FIRST_DAY_SEEN_KEY = 'uwind_first_day_seen_v1';
+const DEV_TODAY_OVERRIDE_KEY = 'uwind_dev_today_override_v1';
+const DEV_TODAY_EVENT = 'uwind:dev-today-change';
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function getTodayIsoDate(timezone = 'Asia/Jakarta'): string {
+export function getRealTodayIsoDate(timezone = 'Asia/Jakarta'): string {
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: timezone,
@@ -53,6 +57,77 @@ export function getTodayIsoDate(timezone = 'Asia/Jakarta'): string {
     return new Date().toISOString().slice(0, 10);
   }
   return new Date().toISOString().slice(0, 10);
+}
+
+export function readDevTodayOverride(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(DEV_TODAY_OVERRIDE_KEY);
+    return raw && ISO_DATE_RE.test(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeDevTodayOverride(isoDate: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (isoDate && ISO_DATE_RE.test(isoDate)) {
+      window.localStorage.setItem(DEV_TODAY_OVERRIDE_KEY, isoDate);
+    } else {
+      window.localStorage.removeItem(DEV_TODAY_OVERRIDE_KEY);
+    }
+    window.dispatchEvent(new CustomEvent(DEV_TODAY_EVENT));
+  } catch {
+    return;
+  }
+}
+
+export function shiftIsoByDays(isoDate: string, deltaDays: number): string {
+  const { year, month, day } = parseIsoParts(isoDate);
+  const dt = new Date(Date.UTC(year, month - 1, day + deltaDays));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function shiftIsoByMonths(isoDate: string, deltaMonths: number): string {
+  const { year, month, day } = parseIsoParts(isoDate);
+  const targetFirst = new Date(Date.UTC(year, month - 1 + deltaMonths, 1));
+  const targetYear = targetFirst.getUTCFullYear();
+  const targetMonthZero = targetFirst.getUTCMonth();
+  const maxDay = new Date(Date.UTC(targetYear, targetMonthZero + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(day, maxDay);
+  return `${targetYear}-${String(targetMonthZero + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+}
+
+function subscribeDevTodayChange(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === DEV_TODAY_OVERRIDE_KEY) {
+      listener();
+    }
+  };
+  window.addEventListener(DEV_TODAY_EVENT, listener);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(DEV_TODAY_EVENT, listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+export function getTodayIsoDate(timezone = 'Asia/Jakarta'): string {
+  return readDevTodayOverride() ?? getRealTodayIsoDate(timezone);
+}
+
+export function useTodayIsoDate(timezone = 'Asia/Jakarta'): string {
+  const override = useSyncExternalStore(
+    subscribeDevTodayChange,
+    readDevTodayOverride,
+    () => null,
+  );
+  return override ?? getRealTodayIsoDate(timezone);
 }
 
 function parseIsoParts(isoDate: string): { year: number; month: number; day: number; weekday: number } {

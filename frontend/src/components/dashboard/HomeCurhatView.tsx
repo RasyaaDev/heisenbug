@@ -5,7 +5,7 @@ import {
   computeDraftMentalSummary,
   estimateFinishTimeLabel,
   getMentalLoadBadgeStyle,
-  getTodayIsoDate,
+  useTodayIsoDate,
   normalizeClarifyingPrompts,
   type ClarificationAnswerEntry,
   type DraftManualTask,
@@ -113,9 +113,10 @@ export function HomeCurhatView({
     }
   }
 
+  const todayIso = useTodayIsoDate(timezone);
   const yesterdayShutdown = useMemo(
-    () => loadTutupHariByDate(shiftIsoDate(getTodayIsoDate(timezone), -1)),
-    [timezone],
+    () => loadTutupHariByDate(shiftIsoDate(todayIso, -1)),
+    [todayIso],
   );
   const yesterdayMoodText = yesterdayShutdown
     ? getTutupHariMoodLabel(yesterdayShutdown.mood)
@@ -261,7 +262,7 @@ export function HomeCurhatView({
                 maxLength={4000}
                 rows={4}
                 placeholder="Ceritain apa saja yang lagi memenuhi kepalamu hari ini, bebas pakai bahasa santai..."
-                className="min-h-[var(--uwind-curhat-textarea-min-h)] w-full resize-none bg-transparent text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#6B7D79] focus:outline-none sm:text-[16px] sm:leading-[27px]"
+                className="min-h-[var(--uwind-curhat-textarea-min-h)] w-full resize-none rounded-[10px] bg-transparent text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/30 sm:text-[16px] sm:leading-[27px]"
               />
 
               {errorMessage && (
@@ -326,14 +327,14 @@ export function HomeCurhatView({
                     ? '+ Tambah tugas sampingan (opsional)...'
                     : '+ Tambah tugas baru (cth: Review materi presentasi tim)...'
                 }
-                className="min-w-0 flex-1 bg-transparent px-1.5 py-1.5 text-[13.5px] text-[#111817] placeholder:text-[#6D7E7A] focus:outline-none"
+                className="min-w-0 flex-1 rounded-[8px] bg-transparent px-1.5 py-1.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
               />
 
               <select
                 aria-label="Durasi tugas"
                 value={newTaskMinutes}
                 onChange={(e) => setNewTaskMinutes(Number(e.target.value))}
-                className="h-9 rounded-[10px] bg-[#F2F7F5] px-2.5 text-[12px] font-semibold text-[#234A42] focus:outline-none"
+                className="h-9 rounded-[10px] bg-[#F2F7F5] px-2.5 text-[12px] font-semibold text-[#234A42] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
               >
                 <option value={15}>15 mnt</option>
                 <option value={25}>25 mnt</option>
@@ -347,7 +348,7 @@ export function HomeCurhatView({
                 aria-label="Beban mental tugas"
                 value={newTaskLoad}
                 onChange={(e) => setNewTaskLoad(Number(e.target.value) as MentalLoadLevel)}
-                className="h-9 rounded-[10px] bg-[#FBF2E0] px-2.5 text-[12px] font-semibold text-[#6B4812] focus:outline-none"
+                className="h-9 rounded-[10px] bg-[#FBF2E0] px-2.5 text-[12px] font-semibold text-[#6B4812] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
               >
                 <option value={2}>Ringan</option>
                 <option value={3}>Sedang</option>
@@ -405,7 +406,7 @@ export function HomeCurhatView({
                         type="button"
                         aria-label={`Hapus ${task.title}`}
                         onClick={() => handleRemoveManualTask(task.id)}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5] hover:text-[#111817]"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5] hover:text-[#111817] sm:h-8 sm:w-8"
                       >
                         ×
                       </button>
@@ -435,7 +436,7 @@ export function HomeCurhatView({
                       type="button"
                       aria-label={`Hapus ${task.title}`}
                       onClick={() => handleRemoveManualTask(task.id)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5]"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5] sm:h-8 sm:w-8"
                     >
                       ×
                     </button>

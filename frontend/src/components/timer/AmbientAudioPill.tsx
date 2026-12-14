@@ -24,7 +24,7 @@ interface AmbientAudioPillProps {
   onFloatingChange?: (floating: boolean) => void;
 }
 
-const pikoHeadphones = '/timer/mascots/piko-headphones.png';
+const pikoHeadphones = '/timer/mascots/piko-headphones.webp';
 const EDGE_MARGIN = 12;
 const DRAG_THRESHOLD_PX = 6;
 

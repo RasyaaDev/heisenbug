@@ -4,6 +4,7 @@ import {
   useDisplayConfig,
 } from '../../context/DisplayConfigContext';
 import type { DisplayPresetId } from '../../types/api';
+import { formatFullIndonesianDate, formatShortDate } from '../../utils/dashboardUtils';
 
 export function DeveloperModeStage({ children }: { children: ReactNode }) {
   const { isSuperadmin, effectivePreset, previewFrameEnabled } = useDisplayConfig();
@@ -76,6 +77,11 @@ export function DeveloperModeDock() {
     resetDraftToPublished,
     submitDisplayPreset,
     clearFeedback,
+    devTodayOverride,
+    activeTodayIso,
+    shiftDevToday,
+    setDevTodayOverride,
+    resetDevToday,
   } = useDisplayConfig();
 
   const [open, setOpen] = useState(false);
@@ -104,7 +110,7 @@ export function DeveloperModeDock() {
         <section
           role="dialog"
           aria-label="Mode Developer Superadmin"
-          className="w-[min(396px,calc(100vw-24px))] rounded-[14px] border border-[#2A3B38] bg-[#162220] p-4 text-white shadow-[0_22px_54px_rgba(11,19,18,0.4)]"
+          className="max-h-[calc(100dvh-84px)] w-[min(396px,calc(100vw-24px))] overflow-y-auto rounded-[14px] border border-[#2A3B38] bg-[#162220] p-4 text-white shadow-[0_22px_54px_rgba(11,19,18,0.4)]"
         >
           <div className="flex items-start justify-between gap-3 border-b border-white/12 pb-3">
             <div>
@@ -193,6 +199,82 @@ export function DeveloperModeDock() {
             />
           </label>
 
+          <div className="mt-3 rounded-[10px] border border-white/12 bg-black/20 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <p className="font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.04em] text-[#9EC296]">
+                  Simulator Hari Ini
+                </p>
+                <span
+                  className={`rounded-[5px] px-1.5 py-0.5 text-[9.5px] font-bold uppercase ${
+                    devTodayOverride
+                      ? 'bg-[#E5B35C] text-[#1E1608]'
+                      : 'bg-white/12 text-[#C8DAD4]'
+                  }`}
+                >
+                  {devTodayOverride ? 'Simulasi' : 'Live'}
+                </span>
+              </div>
+              {devTodayOverride && (
+                <button
+                  type="button"
+                  onClick={resetDevToday}
+                  className="rounded-[6px] border border-white/15 bg-white/8 px-2 py-0.5 text-[10.5px] font-semibold text-white transition-colors hover:bg-white/15"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-[8px] border border-white/10 bg-white/5 px-2.5 py-1.5">
+              <span className="truncate text-[12px] font-semibold text-white">
+                {formatFullIndonesianDate(activeTodayIso)}
+              </span>
+              <input
+                type="date"
+                aria-label="Pilih tanggal simulasi hari ini"
+                value={activeTodayIso}
+                onChange={(e) => setDevTodayOverride(e.target.value || null)}
+                className="shrink-0 rounded-[6px] border border-white/15 bg-[#162220] px-2 py-0.5 font-uwind-mono text-[11px] text-white [color-scheme:dark]"
+              />
+            </div>
+
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { unit: 'day', label: 'Hari', short: 'Hr' },
+                  { unit: 'week', label: 'Minggu', short: 'Mg' },
+                  { unit: 'month', label: 'Bulan', short: 'Bln' },
+                ] as const
+              ).map((item) => (
+                <div
+                  key={item.unit}
+                  className="flex flex-col items-center gap-1 rounded-[8px] border border-white/10 bg-white/5 p-1.5"
+                >
+                  <span className="text-[10.5px] font-semibold text-[#C8DAD4]">{item.label}</span>
+                  <div className="grid w-full grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Mundur 1 ${item.label}`}
+                      onClick={() => shiftDevToday(item.unit, -1)}
+                      className="inline-flex h-7 items-center justify-center rounded-[6px] border border-white/12 bg-white/8 font-uwind-mono text-[11px] font-bold text-white transition-colors hover:bg-white/18"
+                    >
+                      -1{item.short}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Maju 1 ${item.label}`}
+                      onClick={() => shiftDevToday(item.unit, 1)}
+                      className="inline-flex h-7 items-center justify-center rounded-[6px] border border-white/12 bg-white/8 font-uwind-mono text-[11px] font-bold text-white transition-colors hover:bg-white/18"
+                    >
+                      +1{item.short}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {errorMessage && (
             <div
               role="alert"
@@ -263,14 +345,19 @@ export function DeveloperModeDock() {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex h-11 items-center gap-2.5 rounded-[12px] border border-[#2A3B38] bg-[#162220] px-3.5 text-[12.5px] font-bold text-white shadow-[0_12px_28px_rgba(15,23,22,0.28)] transition-colors hover:bg-[#1F302D]"
+        className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-[#2A3B38] bg-[#162220] px-3.5 text-[12.5px] font-bold text-white shadow-[0_12px_28px_rgba(15,23,22,0.28)] transition-colors hover:bg-[#1F302D]"
       >
         <span
           className={`h-2 w-2 rounded-full ${
-            hasUnpublishedChanges ? 'bg-[#E5B35C]' : 'bg-[#8FB387]'
+            hasUnpublishedChanges || devTodayOverride ? 'bg-[#E5B35C]' : 'bg-[#8FB387]'
           }`}
         />
         <span>Dev Mode</span>
+        {devTodayOverride && (
+          <span className="rounded-[6px] bg-[#E5B35C]/20 px-1.5 py-0.5 font-uwind-mono text-[11px] text-[#F4D594]">
+            {formatShortDate(activeTodayIso).slice(0, 5)}
+          </span>
+        )}
         <span className="rounded-[6px] bg-white/12 px-2 py-0.5 font-uwind-mono text-[11px] text-[#DCE8E4]">
           {activeSpec.shortLabel}
         </span>

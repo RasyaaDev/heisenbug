@@ -18,7 +18,7 @@ interface BreakPromptOverlayProps {
 
 type ActiveBreakActivity = null | 'stretch' | 'eye';
 
-const pikoRehat = '/timer/mascots/piko-rehat.png';
+const pikoRehat = '/timer/mascots/piko-rehat.webp';
 
 const STRETCH_CUES = [
   'Tarik napas pelan, putar bahu ke belakang 5 kali tanpa terburu-buru.',

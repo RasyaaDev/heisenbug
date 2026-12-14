@@ -205,10 +205,10 @@ export function QuickNotesDrawer({
             onKeyDown={handleTextareaKeyDown}
             rows={2}
             placeholder="Tulis pikiran yang melintas tanpa lupa..."
-            className={`w-full resize-none bg-transparent text-[13px] leading-[19px] focus:outline-none ${
+            className={`w-full resize-none rounded-[8px] bg-transparent text-[13px] leading-[19px] focus:outline-none focus-visible:ring-2 ${
               dark
-                ? 'text-[#EDF4F2] placeholder:text-[#6D8B83]'
-                : 'text-[#111817] placeholder:text-[#7A908A]'
+                ? 'text-[#EDF4F2] placeholder:text-[#89A89F] focus-visible:ring-[#7AB399]/60'
+                : 'text-[#111817] placeholder:text-[#5C6E6A] focus-visible:ring-[#356059]/40'
             }`}
           />
 

@@ -13,6 +13,14 @@ import {
   updateGlobalDisplayConfig,
 } from '../lib/api';
 import type { DisplayPresetId, GlobalDisplayConfigDto } from '../types/api';
+import {
+  getRealTodayIsoDate,
+  readDevTodayOverride,
+  shiftIsoByDays,
+  shiftIsoByMonths,
+  useTodayIsoDate,
+  writeDevTodayOverride,
+} from '../utils/dashboardUtils';
 import { useAuth } from './AuthContext';
 
 export interface DisplayPresetSpec {
@@ -112,6 +120,11 @@ interface DisplayConfigContextValue {
   submitDisplayPreset: () => Promise<boolean>;
   refreshGlobalConfig: () => Promise<void>;
   clearFeedback: () => void;
+  devTodayOverride: string | null;
+  activeTodayIso: string;
+  shiftDevToday: (unit: 'day' | 'week' | 'month', delta: number) => void;
+  setDevTodayOverride: (iso: string | null) => void;
+  resetDevToday: () => void;
 }
 
 const DisplayConfigContext = createContext<DisplayConfigContextValue | null>(null);
@@ -127,6 +140,15 @@ export function useDisplayConfig(): DisplayConfigContextValue {
 export function DisplayConfigProvider({ children }: { children: ReactNode }) {
   const { user, isDemo } = useAuth();
   const isSuperadmin = !isDemo && user?.account_role === 'superadmin';
+  const timezone = user?.timezone || 'Asia/Jakarta';
+  const activeTodayIso = useTodayIsoDate(timezone);
+  const devTodayOverride = isSuperadmin ? readDevTodayOverride() : null;
+
+  useEffect(() => {
+    if (user && !isSuperadmin && readDevTodayOverride() !== null) {
+      writeDevTodayOverride(null);
+    }
+  }, [user, isSuperadmin]);
 
   const [publishedPreset, setPublishedPreset] = useState<DisplayPresetId>(readCachedPreset);
   const [draftPreset, setDraftPresetState] = useState<DisplayPresetId>(readCachedPreset);
@@ -274,6 +296,32 @@ export function DisplayConfigProvider({ children }: { children: ReactNode }) {
     setStatusMessage(null);
   }, []);
 
+  const setDevTodayOverride = useCallback(
+    (iso: string | null) => {
+      if (!isSuperadmin) return;
+      writeDevTodayOverride(iso);
+    },
+    [isSuperadmin],
+  );
+
+  const shiftDevToday = useCallback(
+    (unit: 'day' | 'week' | 'month', delta: number) => {
+      if (!isSuperadmin) return;
+      const baseIso = readDevTodayOverride() ?? getRealTodayIsoDate(timezone);
+      const nextIso =
+        unit === 'month'
+          ? shiftIsoByMonths(baseIso, delta)
+          : shiftIsoByDays(baseIso, unit === 'week' ? delta * 7 : delta);
+      writeDevTodayOverride(nextIso);
+    },
+    [isSuperadmin, timezone],
+  );
+
+  const resetDevToday = useCallback(() => {
+    if (!isSuperadmin) return;
+    writeDevTodayOverride(null);
+  }, [isSuperadmin]);
+
   const value = useMemo<DisplayConfigContextValue>(
     () => ({
       isSuperadmin,
@@ -293,6 +341,11 @@ export function DisplayConfigProvider({ children }: { children: ReactNode }) {
       submitDisplayPreset,
       refreshGlobalConfig,
       clearFeedback,
+      devTodayOverride,
+      activeTodayIso,
+      shiftDevToday,
+      setDevTodayOverride,
+      resetDevToday,
     }),
     [
       isSuperadmin,
@@ -311,6 +364,11 @@ export function DisplayConfigProvider({ children }: { children: ReactNode }) {
       submitDisplayPreset,
       refreshGlobalConfig,
       clearFeedback,
+      devTodayOverride,
+      activeTodayIso,
+      shiftDevToday,
+      setDevTodayOverride,
+      resetDevToday,
     ],
   );
 

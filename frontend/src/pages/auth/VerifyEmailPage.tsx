@@ -19,7 +19,7 @@ import {
 } from '../../lib/api';
 import { formatCountdown } from '../../utils/authHelpers';
 
-const mascotMug = '/auth/mascots/mascot-mug.png';
+const mascotMug = '/auth/mascots/mascot-mug.webp';
 
 interface VerifyLocationState {
   email?: string;

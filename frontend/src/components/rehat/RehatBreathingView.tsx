@@ -7,7 +7,7 @@ interface RehatBreathingViewProps {
   onComplete: () => void;
 }
 
-const pikoNapas = '/rehat/mascots/piko-napas.png';
+const pikoNapas = '/rehat/mascots/piko-napas.webp';
 
 const BREATH_PHASES = [
   {

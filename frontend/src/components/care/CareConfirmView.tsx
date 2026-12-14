@@ -62,7 +62,7 @@ export function CareConfirmView({
               value={note}
               onChange={(e) => onNoteChange(e.target.value)}
               placeholder="Misal: Akhir-akhir ini gampang lelah secara mental di pertengahan minggu dan susah lepas mikirin deadline setelah jam pulang..."
-              className="mt-3 w-full resize-none rounded-[14px] border border-[#7E9691] bg-white p-4 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:outline-none"
+              className="mt-3 w-full resize-none rounded-[14px] border border-[#7E9691] bg-white p-4 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
             <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-[#6A7B77]">
               <span>Terenkripsi hanya untuk psikolog pilihanmu.</span>

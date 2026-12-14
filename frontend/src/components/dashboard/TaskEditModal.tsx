@@ -184,7 +184,7 @@ export function TaskEditModal({
                 setLocalError(null);
               }}
               placeholder="Tulis judul tugas utamamu..."
-              className="mt-2 h-11 w-full rounded-[12px] border border-[#BFD2CC] bg-[#F7FAF9] px-3.5 text-[14px] font-medium text-[#111817] placeholder:text-[#566562] focus:border-[#356059] focus:bg-white focus:outline-none"
+              className="mt-2 h-11 w-full rounded-[12px] border border-[#BFD2CC] bg-[#F7FAF9] px-3.5 text-[14px] font-medium text-[#111817] placeholder:text-[#566562] focus:border-[#356059] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
           </div>
 
@@ -245,7 +245,7 @@ export function TaskEditModal({
                       setHours(nextH);
                       setLocalError(null);
                     }}
-                    className="w-14 bg-transparent text-center font-uwind-mono text-[16px] font-bold text-[#111817] focus:outline-none"
+                    className="w-14 rounded-[6px] bg-transparent text-center font-uwind-mono text-[16px] font-bold text-[#111817] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
                   />
                   <button
                     type="button"
@@ -286,7 +286,7 @@ export function TaskEditModal({
                       setMinutes(nextM);
                       setLocalError(null);
                     }}
-                    className="w-14 bg-transparent text-center font-uwind-mono text-[16px] font-bold text-[#111817] focus:outline-none"
+                    className="w-14 rounded-[6px] bg-transparent text-center font-uwind-mono text-[16px] font-bold text-[#111817] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
                   />
                   <button
                     type="button"

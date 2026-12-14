@@ -328,7 +328,7 @@ export function OnboardingPage() {
                     aria-current={index === step ? 'step' : undefined}
                     aria-label={`Langkah ${index} dari 5`}
                     onClick={() => handleStepBarClick(index)}
-                    className={`group flex flex-1 items-center py-3.5 focus:outline-none ${
+                    className={`group flex flex-1 items-center rounded-full py-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059] ${
                       canJump ? 'cursor-pointer' : 'cursor-not-allowed'
                     }`}
                   >

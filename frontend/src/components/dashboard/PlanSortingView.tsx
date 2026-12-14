@@ -7,7 +7,7 @@ interface PlanSortingViewProps {
   sidePanel?: ReactNode;
 }
 
-const pikoSorting = '/dashboard/mascots/piko-sorting.png';
+const pikoSorting = '/dashboard/mascots/piko-sorting.webp';
 
 const SORTING_STEPS = [
   {

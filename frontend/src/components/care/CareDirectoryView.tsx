@@ -22,7 +22,7 @@ interface CareDirectoryViewProps {
   onSelectSchedule: (psychologist: PsychologistProfile) => void;
 }
 
-const pikoCareHero = '/care/mascots/piko-care-hero.png';
+const pikoCareHero = '/care/mascots/piko-care-hero.webp';
 
 const CATEGORY_TABS: Array<{ id: CareCategoryId; label: string; dotColor: string }> = [
   { id: 'all', label: 'Semua (4)', dotColor: '#2F5952' },
@@ -127,17 +127,18 @@ export function CareDirectoryView({
           </svg>
           <input
             type="text"
+            aria-label="Cari topik keluhan atau nama psikolog"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari topik keluhan atau nama psikolog..."
-            className="h-9 w-full bg-transparent text-[13.5px] text-[#111817] placeholder:text-[#7A8A87] focus:outline-none"
+            className="h-9 w-full rounded-[8px] bg-transparent px-1.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
           />
           {query.trim().length > 0 && (
             <button
               type="button"
               aria-label="Bersihkan kata kunci"
               onClick={() => setQuery('')}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[15px] text-[#5E6E6B] hover:bg-[#EEF4F2] hover:text-[#111817]"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[16px] text-[#5E6E6B] hover:bg-[#EEF4F2] hover:text-[#111817] sm:h-8 sm:w-8"
             >
               &times;
             </button>
@@ -150,7 +151,7 @@ export function CareDirectoryView({
           aria-label="Filter format sesi"
           value={formatFilter}
           onChange={(e) => setFormatFilter(e.target.value as 'all' | CareSessionFormat)}
-          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none"
+          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
         >
           <option value="all">Semua Format</option>
           <option value="video">Video Call</option>
@@ -161,7 +162,7 @@ export function CareDirectoryView({
           aria-label="Filter waktu tersedia"
           value={timeframeFilter}
           onChange={(e) => setTimeframeFilter(e.target.value as 'week' | 'nearest')}
-          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none"
+          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
         >
           <option value="week">Pekan Ini</option>
           <option value="nearest">Slot Terdekat</option>

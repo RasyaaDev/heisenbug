@@ -16,7 +16,7 @@ interface CareReceiptViewProps {
   onOpenSessions: () => void;
 }
 
-const pikoCareHero = '/care/mascots/piko-care-hero.png';
+const pikoCareHero = '/care/mascots/piko-care-hero.webp';
 
 export function CareReceiptView({
   booking,

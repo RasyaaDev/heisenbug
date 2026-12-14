@@ -131,10 +131,11 @@ export function PsychologistSessionsView({
         <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="text"
+            aria-label="Cari klien atau kode booking Care"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari klien atau #UW-CARE..."
-            className="h-10 w-full rounded-[12px] border border-[#CFE0D9] bg-white px-3.5 text-[13px] text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:outline-none sm:w-[230px]"
+            className="h-10 w-full rounded-[12px] border border-[#CFE0D9] bg-white px-3.5 text-[13px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25 sm:w-[230px]"
           />
         </div>
       </section>
@@ -338,7 +339,7 @@ export function PsychologistSessionsView({
                       value={meetingLinkDraft}
                       onChange={(e) => setMeetingLinkDraft(e.target.value)}
                       placeholder="https://meet.uwind.app/care/..."
-                      className="h-10 min-w-0 flex-1 rounded-[11px] border border-[#9DB3AE] bg-white px-3 font-uwind-mono text-[12.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                      className="h-10 min-w-0 flex-1 rounded-[11px] border border-[#9DB3AE] bg-white px-3 font-uwind-mono text-[12.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                     />
                     {selectedBooking.meeting_link && (
                       <button
@@ -366,7 +367,7 @@ export function PsychologistSessionsView({
                     value={responseNoteDraft}
                     onChange={(e) => setResponseNoteDraft(e.target.value)}
                     placeholder="Contoh: Kamera boleh dimatikan di awal sesi kalau belum nyaman."
-                    className="mt-1.5 h-10 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3 text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3 text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                   />
                 </div>
               </div>
@@ -392,7 +393,7 @@ export function PsychologistSessionsView({
                   value={clinicalNotesDraft}
                   onChange={(e) => setClinicalNotesDraft(e.target.value)}
                   placeholder="Tulis ringkasan observasi, teknik yang disepakati, dan rencana tindak lanjut sesi..."
-                  className="mt-2 w-full resize-none rounded-[12px] border border-[#9DB3AE] bg-white p-3.5 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:outline-none"
+                  className="mt-2 w-full resize-none rounded-[12px] border border-[#9DB3AE] bg-white p-3.5 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                 />
               </div>
             )}

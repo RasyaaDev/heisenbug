@@ -126,7 +126,7 @@ export function CareSessionsView({
       {activeBookings.length === 0 ? (
         <section className="flex flex-col items-center rounded-[22px] border border-dashed border-[#D2E2DC] bg-[#F8FBFA] px-6 py-14 text-center">
           <img
-            src="/care/mascots/piko-care-hero.png"
+            src="/care/mascots/piko-care-hero.webp"
             alt="Belum ada sesi"
             className="h-20 w-20 object-contain"
           />
@@ -422,7 +422,7 @@ export function CareSessionsView({
                                 value={reflectionDraft}
                                 onChange={(e) => setReflectionDraft(e.target.value)}
                                 placeholder="Tulis catatan pribadimu setelah sesi..."
-                                className="w-full rounded-[10px] border border-[#8DA5A0] p-2.5 text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                                className="w-full rounded-[10px] border border-[#8DA5A0] p-2.5 text-[13px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                               />
                               <div className="flex gap-2">
                                 <button

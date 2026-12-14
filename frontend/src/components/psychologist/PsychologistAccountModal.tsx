@@ -110,7 +110,7 @@ export function PsychologistAccountModal({
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Kata sandi saat ini"
-              className="h-10 w-full rounded-[11px] border border-[#9DB3AE] px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+              className="h-10 w-full rounded-[11px] border border-[#9DB3AE] px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
             <input
               type="password"
@@ -118,7 +118,7 @@ export function PsychologistAccountModal({
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Kata sandi baru (minimal 8 karakter, huruf & angka)"
-              className="h-10 w-full rounded-[11px] border border-[#9DB3AE] px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+              className="h-10 w-full rounded-[11px] border border-[#9DB3AE] px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
             <button
               type="submit"

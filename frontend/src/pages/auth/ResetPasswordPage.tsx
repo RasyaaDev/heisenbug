@@ -17,7 +17,7 @@ import {
   validateResetToken,
 } from '../../lib/api';
 
-const mascotBeret = '/auth/mascots/mascot-beret.png';
+const mascotBeret = '/auth/mascots/mascot-beret.webp';
 
 interface ResetLocationState {
   email?: string;

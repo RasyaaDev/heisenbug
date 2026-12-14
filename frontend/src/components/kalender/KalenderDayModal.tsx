@@ -10,7 +10,6 @@ import { Link } from 'react-router-dom';
 import type { MentalLoadLevel, OnboardingProfile, PlanHistoryItem } from '../../types/api';
 import { formatFullIndonesianDate } from '../../utils/dashboardUtils';
 import {
-  checkSlotRhythmSafety,
   getEventVisualStyle,
   getIsoWeekday,
   getMentalLoadText,
@@ -45,6 +44,7 @@ interface KalenderDayModalProps {
   dayEvents: CalendarEventItem[];
   initialFocusedEvent: CalendarEventItem | null;
   initialEditEvent: CalendarEventItem | null;
+  initialCreateMode?: boolean;
   onClose: () => void;
   onSaveEvent: (input: KalenderModalEventInput) => CalendarEventItem | void;
   onDeleteEvent: (eventId: string) => void;
@@ -68,46 +68,39 @@ const CATEGORY_OPTIONS: Array<{
   activeBg: string;
   activeBorder: string;
   activeText: string;
-  idleBg: string;
-  idleText: string;
 }> = [
   {
     id: 'fokus',
     label: 'Fokus',
-    activeBg: '#E4F2EC',
+    activeBg: '#E6F3EE',
     activeBorder: '#2F5952',
-    activeText: '#234A42',
-    idleBg: '#F4F8F6',
-    idleText: '#2E564F',
-  },
-  {
-    id: 'meeting',
-    label: 'Kerja',
-    activeBg: '#FBF2DE',
-    activeBorder: '#D59C43',
-    activeText: '#7A5216',
-    idleBg: '#FAF6EB',
-    idleText: '#7A5216',
+    activeText: '#1F443D',
   },
   {
     id: 'rehat',
     label: 'Rehat',
-    activeBg: '#E3F2F8',
+    activeBg: '#E5F3F8',
     activeBorder: '#2B85A4',
     activeText: '#1B4F61',
-    idleBg: '#EFF7FA',
-    idleText: '#1B576C',
   },
   {
     id: 'care',
     label: 'Care',
-    activeBg: '#E4F2EE',
-    activeBorder: '#2F5952',
-    activeText: '#234A42',
-    idleBg: '#F2F7F5',
-    idleText: '#2F5952',
+    activeBg: '#EFEDFA',
+    activeBorder: '#6854CE',
+    activeText: '#44358F',
   },
 ];
+
+function getLoadTone(level: MentalLoadLevel) {
+  if (level >= 4) {
+    return { dot: '#C44332', bg: '#FBECE8', text: '#8E3522' };
+  }
+  if (level === 3) {
+    return { dot: '#D59C43', bg: '#FBF2DE', text: '#7A5216' };
+  }
+  return { dot: '#356059', bg: '#E5F2EC', text: '#234A42' };
+}
 
 const LOAD_OPTIONS: Array<{ value: MentalLoadLevel; short: string; label: string }> = [
   { value: 1, short: '1', label: 'Santai' },
@@ -137,7 +130,7 @@ function createEmptyDraft() {
     title: '',
     startTime: '15:30',
     endTime: '16:15',
-    category: 'meeting' as CalendarCategoryId,
+    category: 'fokus' as CalendarCategoryId,
     mentalLoad: 3 as MentalLoadLevel,
     note: '',
   };
@@ -246,11 +239,12 @@ export function KalenderDayModal({
   workDays,
   workEnd,
   timezone,
-  onboardingProfile,
+  onboardingProfile: _onboardingProfile,
   dayPlan,
   dayEvents,
   initialFocusedEvent,
   initialEditEvent,
+  initialCreateMode = false,
   onClose,
   onSaveEvent,
   onDeleteEvent,
@@ -262,8 +256,10 @@ export function KalenderDayModal({
   const [draft, setDraft] = useState(createEmptyDraft);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [loadMenuOpen, setLoadMenuOpen] = useState(false);
 
   const popoverRef = useRef<HTMLDivElement>(null);
+  const loadMenuRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
 
   useEffect(() => {
@@ -274,7 +270,29 @@ export function KalenderDayModal({
 
   useEffect(() => {
     setConfirmDeleteId(null);
+    setLoadMenuOpen(false);
   }, [openDate, mode, selectedEventId]);
+
+  useEffect(() => {
+    if (!loadMenuOpen) return;
+    function handleOutside(event: MouseEvent) {
+      if (loadMenuRef.current && !loadMenuRef.current.contains(event.target as Node)) {
+        setLoadMenuOpen(false);
+      }
+    }
+    function handleEsc(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setLoadMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc, true);
+    };
+  }, [loadMenuOpen]);
 
   // Sync mode only when opening a new date/target from parent.
   useEffect(() => {
@@ -290,7 +308,7 @@ export function KalenderDayModal({
         title: initialEditEvent.title,
         startTime: initialEditEvent.startTime,
         endTime: initialEditEvent.endTime,
-        category: initialEditEvent.category,
+        category: initialEditEvent.category === 'meeting' ? 'fokus' : initialEditEvent.category,
         mentalLoad: initialEditEvent.mentalLoad,
         note: initialEditEvent.note,
       });
@@ -302,6 +320,13 @@ export function KalenderDayModal({
     if (initialFocusedEvent) {
       setSelectedEventId(initialFocusedEvent.id);
       setMode('event');
+      return;
+    }
+
+    if (initialCreateMode) {
+      setDraft(createEmptyDraft());
+      setSelectedEventId(null);
+      setMode('form');
       return;
     }
 
@@ -317,13 +342,13 @@ export function KalenderDayModal({
       setMode('day-list');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openDate, initialEditEvent, initialFocusedEvent, anchorEl]);
+  }, [openDate, initialEditEvent, initialFocusedEvent, initialCreateMode, anchorEl]);
 
   const updatePosition = useCallback(() => {
     const el = popoverRef.current;
     if (!el || !openDate) return;
     const popRect = el.getBoundingClientRect();
-    const popWidth = popRect.width || Math.min(356, window.innerWidth - 24);
+    const popWidth = popRect.width || Math.min(388, window.innerWidth - 24);
     const popHeight = popRect.height || 260;
     const anchorRect =
       anchorEl && anchorEl.isConnected ? anchorEl.getBoundingClientRect() : null;
@@ -385,12 +410,6 @@ export function KalenderDayModal({
   const isToday = openDate === todayIso;
   const isOffDay = !workDays.includes(getIsoWeekday(openDate));
   const isEditing = Boolean(draft.id);
-  const slotSafety = checkSlotRhythmSafety(
-    draft.startTime,
-    draft.endTime,
-    onboardingProfile,
-    timezone,
-  );
 
   const activeEvent =
     dayEvents.find((evt) => evt.id === selectedEventId) ??
@@ -409,7 +428,7 @@ export function KalenderDayModal({
       title: evt.title,
       startTime: evt.startTime,
       endTime: evt.endTime,
-      category: evt.category,
+      category: evt.category === 'meeting' ? 'fokus' : evt.category,
       mentalLoad: evt.mentalLoad,
       note: evt.note,
     });
@@ -516,7 +535,7 @@ export function KalenderDayModal({
             ? { top: `${coords.top}px`, left: `${coords.left}px` }
             : { top: '-9999px', left: '-9999px', visibility: 'hidden' }
         }
-        className="fixed z-50 flex max-h-[calc(100dvh-24px)] w-[min(356px,calc(100vw-24px))] flex-col rounded-[14px] border border-[#DCE8E4] bg-white shadow-[0_14px_38px_rgba(17,24,23,0.13),0_2px_8px_rgba(17,24,23,0.06)]"
+        className="fixed z-50 flex max-h-[calc(100dvh-24px)] w-[min(388px,calc(100vw-24px))] flex-col rounded-[14px] border border-[#DCE8E4] bg-white shadow-[0_18px_44px_rgba(17,24,23,0.14),0_4px_12px_rgba(17,24,23,0.06)]"
       >
         {renderCaret()}
 
@@ -796,7 +815,7 @@ export function KalenderDayModal({
                       {getMentalLoadText(evt.mentalLoad)}
                     </p>
                   </div>
-                  <span aria-hidden="true" className="text-[15px] font-semibold text-[#7A8A87]">
+                  <span aria-hidden="true" className="text-[15px] font-semibold text-[#5C6E6A]">
                     &rsaquo;
                   </span>
                 </button>
@@ -833,277 +852,420 @@ export function KalenderDayModal({
         </div>
       )}
 
-      {mode === 'form' && (
-        <form onSubmit={handleSubmit}>
-          <div className="flex items-start justify-between gap-2 px-4 pb-2.5 pt-3.5">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h2
-                  id="kalender-popover-title"
-                  className="text-[14.5px] font-bold leading-[20px] text-[#111817]"
-                >
-                  {isEditing ? 'Edit Acara' : 'Tambah Acara'}
-                </h2>
-                {isToday && (
-                  <span className="inline-flex items-center rounded-[5px] bg-[#2F5952] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    Hari Ini
-                  </span>
-                )}
-                {!isToday && isOffDay && (
-                  <span className="inline-flex items-center rounded-[5px] bg-[#EEF4F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#4B5B58]">
-                    Libur
-                  </span>
-                )}
-              </div>
-              <p className="mt-0.5 text-[12px] text-[#566562]">
-                {formatFullIndonesianDate(openDate)}
-              </p>
-            </div>
+      {mode === 'form' && (() => {
+        const loadTone = getLoadTone(draft.mentalLoad);
 
-            <div className="flex shrink-0 items-center gap-2">
-              {isEditing && draft.id && (
+        return (
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex items-center justify-between gap-2 px-4 py-3">
+              <h2
+                id="kalender-popover-title"
+                className="text-[14.5px] font-bold leading-[20px] tracking-[-0.01em] text-[#111817]"
+              >
+                {isEditing ? 'Edit Acara' : 'Tambah Acara'}
+              </h2>
+
+              <div className="flex shrink-0 items-center gap-1">
+                {isEditing && draft.id && (
+                  <button
+                    type="button"
+                    aria-label={confirmDeleteId === draft.id ? 'Konfirmasi hapus acara' : 'Hapus acara'}
+                    onClick={() => {
+                      if (confirmDeleteId !== draft.id) {
+                        setConfirmDeleteId(draft.id!);
+                        return;
+                      }
+                      setConfirmDeleteId(null);
+                      onDeleteEvent(draft.id!);
+                      if (scheduledEvents.length <= 1) {
+                        onClose();
+                      } else {
+                        setDraft(createEmptyDraft());
+                        setFormError(null);
+                        setMode('day-list');
+                      }
+                    }}
+                    className={`inline-flex h-8 items-center justify-center rounded-[8px] transition-colors ${
+                      confirmDeleteId === draft.id
+                        ? 'bg-[#8E3522] px-2.5 text-[11px] font-bold text-white hover:bg-[#752B1B]'
+                        : 'w-8 bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DCD5]'
+                    }`}
+                  >
+                    {confirmDeleteId === draft.id ? (
+                      <span>Hapus?</span>
+                    ) : (
+                      <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                          d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
-                  aria-label={confirmDeleteId === draft.id ? 'Konfirmasi hapus acara' : 'Hapus acara'}
-                  onClick={() => {
-                    if (confirmDeleteId !== draft.id) {
-                      setConfirmDeleteId(draft.id!);
-                      return;
-                    }
-                    setConfirmDeleteId(null);
-                    onDeleteEvent(draft.id!);
-                    if (scheduledEvents.length <= 1) {
-                      onClose();
-                    } else {
-                      setDraft(createEmptyDraft());
-                      setFormError(null);
-                      setMode('day-list');
-                    }
-                  }}
-                  className={`inline-flex h-8 items-center justify-center rounded-[8px] transition-colors ${
-                    confirmDeleteId === draft.id
-                      ? 'bg-[#8E3522] px-2.5 text-[11px] font-bold text-white hover:bg-[#752B1B]'
-                      : 'w-8 bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DCD5]'
-                  }`}
+                  aria-label="Tutup pop up"
+                  onClick={onClose}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#566562] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
                 >
-                  {confirmDeleteId === draft.id ? (
-                    <span>Hapus?</span>
-                  ) : (
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-[calc(100dvh-150px)] overflow-y-auto border-t border-[#EEF3F1] px-4 py-3">
+              <div className="grid grid-cols-[78px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2.5">
+                <label
+                  htmlFor="kalender-modal-title"
+                  className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#566562]"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                    <path
+                      d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>Judul</span>
+                </label>
+                <input
+                  id="kalender-modal-title"
+                  type="text"
+                  maxLength={120}
+                  value={draft.title}
+                  onChange={(e) => {
+                    setDraft((prev) => ({ ...prev, title: e.target.value }));
+                    setFormError(null);
+                  }}
+                  placeholder="Review tugas..."
+                  className="h-9 w-full rounded-[9px] border border-[#DCE8E4] bg-white px-3 text-[13px] font-semibold text-[#111817] placeholder:font-normal placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/20"
+                />
+
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#566562]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
+                    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
+                    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
+                    <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
+                  </svg>
+                  <span>Kategori</span>
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {CATEGORY_OPTIONS.map((opt) => {
+                    const active = draft.category === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setDraft((prev) => ({ ...prev, category: opt.id }))}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: opt.activeBg,
+                                borderColor: opt.activeBorder,
+                                color: opt.activeText,
+                              }
+                            : undefined
+                        }
+                        className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-[9px] border text-[12px] transition-colors ${
+                          active
+                            ? 'font-semibold'
+                            : 'border-[#DCE8E4] bg-white font-medium text-[#4B5B58] hover:bg-[#F7FAF9] hover:text-[#111817]'
+                        }`}
+                      >
+                        {opt.id === 'fokus' && (
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.8" />
+                            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" />
+                          </svg>
+                        )}
+                        {opt.id === 'rehat' && (
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                              d="M5 12h11a4 4 0 0 1 0 8H8a3 3 0 0 1-3-3v-5Zm11 2h2a2 2 0 0 1 0 4h-2"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        )}
+                        {opt.id === 'care' && (
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                              d="M12 20s-7-4.4-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.6 12 20 12 20Z"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        )}
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#566562]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="currentColor" strokeWidth="1.75" />
+                    <path d="M8 3v4M16 3v4M3.5 9.5h17" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                  </svg>
+                  <span>Tanggal</span>
+                </span>
+                <div className="flex h-9 items-center justify-between gap-2 rounded-[9px] border border-[#DCE8E4] bg-[#FAFDFC] px-3 text-[12.5px] font-medium text-[#111817]">
+                  <span className="truncate">{formatFullIndonesianDate(openDate)}</span>
+                  {(isToday || isOffDay) && (
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        isToday ? 'bg-[#2F5952] text-white' : 'bg-[#EEF4F2] text-[#4B5B58]'
+                      }`}
+                    >
+                      {isToday ? 'Hari Ini' : 'Libur'}
+                    </span>
+                  )}
+                </div>
+
+                <label
+                  htmlFor="kalender-modal-start"
+                  className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#566562]"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                    <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.75" />
+                    <path d="M12 7.5V12l3 1.8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                  </svg>
+                  <span>Waktu</span>
+                </label>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                  <StyledTimePicker
+                    id="kalender-modal-start"
+                    value={draft.startTime}
+                    tzLabel={tzLabel}
+                    compact
+                    align="left"
+                    mode="start"
+                    onChange={(startTime) => {
+                      setDraft((prev) => {
+                        const prevDuration = Math.max(
+                          15,
+                          hhmmToMinutes(prev.endTime) - hhmmToMinutes(prev.startTime),
+                        );
+                        const nextStartM = hhmmToMinutes(startTime);
+                        const nextEndTime = minutesToHhmm(
+                          Math.min(23 * 60 + 55, nextStartM + prevDuration),
+                        );
+                        return { ...prev, startTime, endTime: nextEndTime };
+                      });
+                      setFormError(null);
+                    }}
+                  />
+
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    className="text-[#5C6E6A]"
+                  >
+                    <path
+                      d="M3 8H13M13 8L9.5 4.5M13 8L9.5 11.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+
+                  <StyledTimePicker
+                    id="kalender-modal-end"
+                    value={draft.endTime}
+                    tzLabel={tzLabel}
+                    compact
+                    align="right"
+                    mode="end"
+                    referenceStart={draft.startTime}
+                    onChange={(endTime) => {
+                      setDraft((prev) => ({ ...prev, endTime }));
+                      setFormError(null);
+                    }}
+                  />
+                </div>
+
+                <label
+                  htmlFor="kalender-modal-note"
+                  className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#566562]"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                    <path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                  </svg>
+                  <span>Catatan</span>
+                </label>
+                <input
+                  id="kalender-modal-note"
+                  type="text"
+                  maxLength={500}
+                  value={draft.note}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, note: e.target.value }))}
+                  placeholder="Tambah catatan..."
+                  className="h-9 w-full rounded-[9px] border border-[#DCE8E4] bg-white px-3 text-[12.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/20"
+                />
+
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#566562]">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                    <path
+                      d="M12 4a8 8 0 0 0-8 8c0 2.1.8 4 2.1 5.4M12 4a8 8 0 0 1 8 8c0 2.1-.8 4-2.1 5.4M12 12l3.5-3.5"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span>Beban</span>
+                </span>
+                <div ref={loadMenuRef} className="relative flex items-center">
+                  <button
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={loadMenuOpen}
+                    onClick={() => setLoadMenuOpen((prev) => !prev)}
+                    className="inline-flex h-8.5 items-center gap-2 rounded-[9px] border border-[#DCE8E4] bg-white px-3 text-[12px] font-semibold text-[#111817] transition-colors hover:border-[#8DA5A0]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: loadTone.dot }}
+                      className="h-2 w-2 rounded-full"
+                    />
+                    <span>
+                      {activeLoadMeta.short} &middot; {activeLoadMeta.label}
+                    </span>
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                      className={`text-[#566562] transition-transform duration-150 ${
+                        loadMenuOpen ? 'rotate-180' : ''
+                      }`}
+                    >
                       <path
-                        d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
+                        d="M6 9L12 15L18 9"
                         stroke="currentColor"
-                        strokeWidth="1.9"
+                        strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
                     </svg>
+                  </button>
+
+                  {loadMenuOpen && (
+                    <div
+                      role="listbox"
+                      aria-label="Pilih beban mental"
+                      className="absolute bottom-[calc(100%+6px)] left-0 z-30 w-[184px] rounded-[11px] border border-[#D4E4DF] bg-white p-1 shadow-[0_14px_32px_rgba(17,24,23,0.16)]"
+                    >
+                      {LOAD_OPTIONS.map((opt) => {
+                        const active = draft.mentalLoad === opt.value;
+                        const optTone = getLoadTone(opt.value);
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onClick={() => {
+                              setDraft((prev) => ({ ...prev, mentalLoad: opt.value }));
+                              setLoadMenuOpen(false);
+                            }}
+                            className={`flex h-8 w-full items-center justify-between rounded-[7px] px-2.5 text-left text-[12px] transition-colors ${
+                              active
+                                ? 'bg-[#E5F2EC] font-bold text-[#234A42]'
+                                : 'font-medium text-[#111817] hover:bg-[#F3F8F6]'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                aria-hidden="true"
+                                style={{ backgroundColor: optTone.dot }}
+                                className="h-2 w-2 rounded-full"
+                              />
+                              <span>
+                                {opt.short} &middot; {opt.label}
+                              </span>
+                            </span>
+                            {active && (
+                              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path
+                                  d="M3.5 8.2L6.5 11.2L12.5 5"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
-                </button>
+                </div>
+              </div>
+
+              {formError && (
+                <div
+                  role="alert"
+                  className="mt-2.5 rounded-[8px] border border-[#EABEB4] bg-[#FBECE8] px-3 py-1.5 text-[12px] font-medium text-[#7D3022]"
+                >
+                  {formError}
+                </div>
               )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-[#EEF3F1] px-4 py-2.5">
               <button
                 type="button"
-                aria-label="Tutup pop up"
-                onClick={onClose}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[17px] font-semibold text-[#566562] transition-colors hover:bg-[#F3F7F6] hover:text-[#111817]"
+                onClick={() => {
+                  setDraft(createEmptyDraft());
+                  setFormError(null);
+                  if (scheduledEvents.length > 0) {
+                    setMode(
+                      scheduledEvents.length === 1 || (isEditing && activeEvent)
+                        ? 'event'
+                        : 'day-list',
+                    );
+                  } else {
+                    onClose();
+                  }
+                }}
+                className="inline-flex h-9 items-center justify-center rounded-[9px] border border-[#DCE8E4] bg-white px-3.5 text-[12.5px] font-semibold text-[#4B5B58] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
               >
-                &times;
+                {scheduledEvents.length > 0 ? 'Batal' : 'Tutup'}
+              </button>
+              <button
+                type="submit"
+                className="inline-flex h-9 items-center justify-center rounded-[9px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#244741]"
+              >
+                Simpan
               </button>
             </div>
-          </div>
-
-          <div className="max-h-[calc(100dvh-160px)] space-y-2.5 overflow-y-auto border-t border-[#EEF3F1] px-4 py-3">
-            <div>
-              <label htmlFor="kalender-modal-title" className="sr-only">
-                Judul Acara
-              </label>
-              <input
-                id="kalender-modal-title"
-                type="text"
-                maxLength={120}
-                value={draft.title}
-                onChange={(e) => {
-                  setDraft((prev) => ({ ...prev, title: e.target.value }));
-                  setFormError(null);
-                }}
-                placeholder="Judul acara (mis. Review tugas, meeting)"
-                className="h-9 w-full rounded-[8px] border border-[#CFE0DB] bg-white px-3 text-[13px] font-medium text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label
-                  htmlFor="kalender-modal-start"
-                  className="mb-1 block text-[11px] font-semibold text-[#566562]"
-                >
-                  Mulai
-                </label>
-                <StyledTimePicker
-                  id="kalender-modal-start"
-                  value={draft.startTime}
-                  tzLabel={tzLabel}
-                  compact
-                  align="left"
-                  onChange={(startTime) => {
-                    setDraft((prev) => {
-                      const prevDuration = Math.max(
-                        15,
-                        hhmmToMinutes(prev.endTime) - hhmmToMinutes(prev.startTime),
-                      );
-                      const nextStartM = hhmmToMinutes(startTime);
-                      const curEndM = hhmmToMinutes(prev.endTime);
-                      const nextEndTime =
-                        nextStartM >= curEndM
-                          ? minutesToHhmm(Math.min(23 * 60 + 55, nextStartM + prevDuration))
-                          : prev.endTime;
-                      return { ...prev, startTime, endTime: nextEndTime };
-                    });
-                    setFormError(null);
-                  }}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="kalender-modal-end"
-                  className="mb-1 block text-[11px] font-semibold text-[#566562]"
-                >
-                  Selesai
-                </label>
-                <StyledTimePicker
-                  id="kalender-modal-end"
-                  value={draft.endTime}
-                  tzLabel={tzLabel}
-                  compact
-                  align="right"
-                  onChange={(endTime) => {
-                    setDraft((prev) => ({ ...prev, endTime }));
-                    setFormError(null);
-                  }}
-                />
-              </div>
-            </div>
-
-            <p
-              className={`rounded-[7px] px-2.5 py-1.5 text-[11.5px] font-medium leading-[15px] ${
-                slotSafety.safe
-                  ? 'bg-[#EDF5F1] text-[#234A42]'
-                  : 'bg-[#FBF2DE] text-[#7A5216]'
-              }`}
-            >
-              {slotSafety.headline}
-            </p>
-
-            <div>
-              <p className="mb-1 text-[11px] font-semibold text-[#566562]">Kategori</p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {CATEGORY_OPTIONS.map((opt) => {
-                  const active = draft.category === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setDraft((prev) => ({ ...prev, category: opt.id }))}
-                      style={{
-                        backgroundColor: active ? opt.activeBg : opt.idleBg,
-                        borderColor: active ? opt.activeBorder : 'transparent',
-                        color: active ? opt.activeText : opt.idleText,
-                      }}
-                      className="flex h-8 items-center justify-center rounded-[7px] border text-[11.5px] font-bold transition-colors"
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold text-[#566562]">Beban Mental</p>
-                <span className="text-[11px] font-semibold text-[#234A42]">
-                  {activeLoadMeta.short} &middot; {activeLoadMeta.label}
-                </span>
-              </div>
-              <div className="grid grid-cols-5 gap-1.5">
-                {LOAD_OPTIONS.map((opt) => {
-                  const active = draft.mentalLoad === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      aria-label={`Beban ${opt.short} ${opt.label}`}
-                      onClick={() => setDraft((prev) => ({ ...prev, mentalLoad: opt.value }))}
-                      className={`flex h-8 items-center justify-center rounded-[7px] border text-[12px] font-semibold transition-colors ${
-                        active
-                          ? 'border-[#D59C43] bg-[#FBF2DE] font-bold text-[#7A5216]'
-                          : 'border-[#E2ECE9] bg-white text-[#4B5B58] hover:bg-[#EFF5F1]'
-                      }`}
-                    >
-                      {opt.short}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="kalender-modal-note" className="sr-only">
-                Catatan Singkat
-              </label>
-              <input
-                id="kalender-modal-note"
-                type="text"
-                maxLength={500}
-                value={draft.note}
-                onChange={(e) => setDraft((prev) => ({ ...prev, note: e.target.value }))}
-                placeholder="Catatan singkat (opsional)"
-                className="h-9 w-full rounded-[8px] border border-[#DCE7E4] bg-white px-3 text-[12.5px] text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:outline-none"
-              />
-            </div>
-
-            {formError && (
-              <div
-                role="alert"
-                className="rounded-[7px] border border-[#EABEB4] bg-[#FBECE8] px-2.5 py-1.5 text-[12px] font-medium text-[#7D3022]"
-              >
-                {formError}
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 border-t border-[#EEF3F1] px-3.5 py-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(createEmptyDraft());
-                setFormError(null);
-                if (scheduledEvents.length > 0) {
-                  setMode(
-                    scheduledEvents.length === 1 || (isEditing && activeEvent)
-                      ? 'event'
-                      : 'day-list',
-                  );
-                } else {
-                  onClose();
-                }
-              }}
-              className="inline-flex h-9 items-center justify-center rounded-[9px] border border-[#DCE8E4] bg-white px-3 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F5F8F7]"
-            >
-              {scheduledEvents.length > 0 ? 'Batal' : 'Tutup'}
-            </button>
-            <button
-              type="submit"
-              className="inline-flex h-9 items-center justify-center rounded-[9px] bg-[#2F5952] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#244741]"
-            >
-              {isEditing ? 'Simpan' : 'Simpan Acara'}
-            </button>
-          </div>
-        </form>
-      )}
+          </form>
+        );
+      })()}
       </div>
     </>
   );

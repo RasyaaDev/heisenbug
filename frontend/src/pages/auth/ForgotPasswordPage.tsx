@@ -8,7 +8,7 @@ import {
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { ApiClientError, requestPasswordReset } from '../../lib/api';
 
-const mascotScarf = '/auth/mascots/mascot-scarf.png';
+const mascotScarf = '/auth/mascots/mascot-scarf.webp';
 
 interface ForgotLocationState {
   email?: string;

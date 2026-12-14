@@ -7,7 +7,7 @@ import type { DailyPlan, PlanTask } from '../types/api';
 import {
   formatFullIndonesianDate,
   getFirstName,
-  getTodayIsoDate,
+  useTodayIsoDate,
 } from '../utils/dashboardUtils';
 import {
   formatDdMmYyyy,
@@ -29,7 +29,7 @@ import {
   type TutupHariRecord,
 } from '../utils/tutupHariStorage';
 
-const pikoGoodnight = '/tutup-hari/mascots/piko-goodnight.png';
+const pikoGoodnight = '/tutup-hari/mascots/piko-goodnight.webp';
 
 const MOOD_AFFIRMATIONS: Record<TutupHariMoodId, string> = {
   senang: 'Senang harimu berjalan hangat. Bawa rasa cukup ini ke waktu istirahatmu malam ini.',
@@ -58,7 +58,7 @@ export function TutupHariPage() {
   const { setShellConfig, showNotice } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const tomorrowIso = useMemo(() => shiftIsoDate(todayIso, 1), [todayIso]);
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
   const tzLabel = getTimezoneShortLabel(timezone);

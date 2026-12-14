@@ -14,7 +14,7 @@ import {
 } from '../lib/api';
 import type { DailyPlan } from '../types/api';
 import { AMBIENT_PRESETS, BotanicalAmbientEngine } from '../utils/ambientAudio';
-import { formatCompactDuration, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatCompactDuration, useTodayIsoDate } from '../utils/dashboardUtils';
 import { normalizeStretchFrequency } from '../utils/onboardingUtils';
 import { recordRehatSession } from '../utils/rehatStorage';
 import {
@@ -88,7 +88,7 @@ export function FocusTimerPage() {
 
   const state = location.state as TimerLocationState | null;
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const stretchIntervalMinutes = normalizeStretchFrequency(
     onboardingProfile?.stretch_interval_minutes,
   );
