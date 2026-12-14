@@ -60,7 +60,7 @@ export function QuickNotesDrawer({
 
       <aside
         aria-label="Catatan Cepat"
-        className={`fixed inset-y-3 right-3 z-50 flex w-[calc(100%-24px)] max-w-[368px] flex-col rounded-[22px] border p-5 transition-colors lg:static lg:inset-auto lg:z-auto lg:my-4 lg:mr-4 lg:h-[calc(100dvh-32px)] lg:w-[356px] lg:shrink-0 xl:w-[380px] ${
+        className={`fixed inset-y-3 right-3 z-50 flex w-[calc(100%-24px)] max-w-[368px] flex-col rounded-[22px] border p-5 transition-colors lg:static lg:inset-auto lg:z-auto lg:my-4 lg:mr-4 lg:h-[calc(var(--uwind-viewport-h)-32px)] lg:w-[356px] lg:shrink-0 xl:w-[380px] ${
           dark
             ? 'border-[#273E39] bg-[#1A2C28] text-[#EDF4F2] shadow-[0_18px_48px_rgba(0,0,0,0.38)]'
             : 'border-[#DCEAE4] bg-[#F8FBFA] text-[#111817] shadow-[0_12px_36px_rgba(17,24,23,0.08)]'

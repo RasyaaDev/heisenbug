@@ -19,6 +19,7 @@ import {
 } from '../utils/kalenderStorage';
 import { getTimezoneShortLabel, normalizeHhmm } from '../utils/onboardingUtils';
 import { formatCurrentClock } from '../utils/rehatStorage';
+import { loadBrainDumpNotes, loadFocusSessions } from '../utils/timerStorage';
 import {
   TUTUP_HARI_MOOD_OPTIONS,
   getTutupHariMoodLabel,
@@ -124,6 +125,17 @@ export function TutupHariPage() {
       .map((evt) => evt.title);
   }, [tomorrowIso, calendarRevision]);
 
+  const todayBrainDumpNotes = useMemo(() => loadBrainDumpNotes(todayIso), [todayIso]);
+  const todayFocusSummary = useMemo(() => {
+    const focusLogs = loadFocusSessions().filter(
+      (s) => s.date === todayIso && s.phase === 'focus',
+    );
+    return {
+      count: focusLogs.length,
+      minutes: focusLogs.reduce((acc, s) => acc + s.durationMinutes, 0),
+    };
+  }, [todayIso]);
+
   if (!user) {
     return null;
   }
@@ -182,6 +194,16 @@ export function TutupHariPage() {
         <span className="font-uwind-mono font-bold">{loadingPlan ? '–' : completedCount}</span>
         <span>Tugas Selesai</span>
       </div>
+
+      {todayFocusSummary.count > 0 && (
+        <>
+          <span aria-hidden="true" className="hidden h-4 w-px bg-[#DCE8E4] sm:inline-block" />
+          <div className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#EAF2F6] px-3 py-1 text-[12.5px] font-semibold text-[#204C5E]">
+            <span className="font-uwind-mono font-bold">{todayFocusSummary.count}x</span>
+            <span>Fokus ({todayFocusSummary.minutes}m)</span>
+          </div>
+        </>
+      )}
 
       <span aria-hidden="true" className="hidden h-4 w-px bg-[#DCE8E4] sm:inline-block" />
 
@@ -357,6 +379,52 @@ export function TutupHariPage() {
           </button>
         </div>
       </section>
+
+      {todayBrainDumpNotes.length > 0 && (
+        <section className="mt-4 w-full rounded-[20px] border border-[#E5EEEC] bg-[#FAFDFC] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-[15px] font-bold text-[#111817]">
+                Catatan Brain Dump Hari Ini
+              </h3>
+              <p className="mt-0.5 text-[12px] text-[#5E6E6B]">
+                Pikiran yang kamu titipkan di Ruang Fokus supaya tetap tenang.
+              </p>
+            </div>
+            <span className="inline-flex h-6 items-center rounded-full bg-[#E5F2EC] px-2.5 font-uwind-mono text-[11px] font-bold text-[#234A42]">
+              {todayBrainDumpNotes.length} catatan
+            </span>
+          </div>
+
+          <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {todayBrainDumpNotes.map((note) => (
+              <div
+                key={note.id}
+                className="rounded-[14px] border border-[#E3EEEA] bg-white px-3.5 py-3 text-left"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-uwind-mono text-[10.5px] font-semibold text-[#6A817B]">
+                      {note.timeLabel}
+                    </span>
+                    <span className="inline-flex h-5 items-center rounded-full bg-[#E9F3EE] px-2 text-[10.5px] font-semibold text-[#285149]">
+                      {note.tag}
+                    </span>
+                  </div>
+                  {note.promoted && (
+                    <span className="text-[10.5px] font-semibold text-[#2F6456]">
+                      ✓ Masuk tugas
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] leading-[18px] text-[#182623]">
+                  {note.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
