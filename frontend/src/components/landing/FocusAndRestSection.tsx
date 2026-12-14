@@ -1,6 +1,6 @@
 import { useRevealOnScroll } from './useRevealOnScroll';
 
-const pikoRehatCenter = '/landing/mascots/piko-rehat-center.png';
+const pikoRehatCenter = '/landing/mascots/piko-rehat-center.webp';
 
 const REHAT_CARDS = [
   {
@@ -10,7 +10,7 @@ const REHAT_CARDS = [
   },
   {
     title: 'Rehat Mata 20-20-20',
-    desc: 'Layar meredup otomatis 20 detik sambil kamu memandang titik jauh, lengkap dengan bunyi lembut.',
+    desc: 'Istirahatkan otot mata 20 detik sambil memandang titik jauh 6 meter, lengkap dengan bunyi lembut.',
     position: 'lg:-translate-x-10',
   },
   {
@@ -73,6 +73,10 @@ export function FocusAndRestSection() {
               <img
                 src={pikoRehatCenter}
                 alt="Piko menarik napas tenang di Ruang Rehat"
+                width={300}
+                height={300}
+                loading="lazy"
+                decoding="async"
                 className="uwind-breath-mascot h-[220px] w-[220px] object-contain sm:h-[260px] sm:w-[260px] lg:h-[300px] lg:w-[300px]"
               />
             </div>

@@ -1,19 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { MentalLoadLevel, PlanTask } from '../../types/api';
 import { describeTaskSessions, formatCompactDuration } from '../../utils/dashboardUtils';
+import { DurationWheelPicker } from './DurationWheelPicker';
 
 interface TaskEditModalProps {
   task: PlanTask | null;
   saving: boolean;
+  suspended?: boolean;
   onClose: () => void;
   onSave: (
     taskId: string,
     patch: { title: string; estimated_minutes: number; mental_load: MentalLoadLevel },
   ) => Promise<void>;
-  onDelete: (taskId: string) => Promise<void>;
+  onRequestDelete: (task: PlanTask) => void;
 }
-
-const DURATION_PRESETS = [15, 25, 30, 45, 60, 90, 120] as const;
 
 const MENTAL_LOAD_OPTIONS: Array<{
   level: MentalLoadLevel;
@@ -62,9 +62,10 @@ const MENTAL_LOAD_OPTIONS: Array<{
 export function TaskEditModal({
   task,
   saving,
+  suspended = false,
   onClose,
   onSave,
-  onDelete,
+  onRequestDelete,
 }: TaskEditModalProps) {
   const [title, setTitle] = useState('');
   const [hours, setHours] = useState(0);
@@ -83,7 +84,7 @@ export function TaskEditModal({
   }, [task]);
 
   useEffect(() => {
-    if (!task) return;
+    if (!task || suspended) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape' && !saving) {
         onClose();
@@ -91,7 +92,7 @@ export function TaskEditModal({
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [task, saving, onClose]);
+  }, [task, saving, suspended, onClose]);
 
   if (!task) return null;
 
@@ -99,10 +100,11 @@ export function TaskEditModal({
   const clampedTotal = Math.max(5, Math.min(480, totalMinutes));
   const sessionPreview = describeTaskSessions(clampedTotal);
 
-  function applyTotalMinutes(nextTotal: number) {
-    const safe = Math.max(5, Math.min(480, nextTotal));
-    setHours(Math.floor(safe / 60));
-    setMinutes(safe % 60);
+  function handleChangeDuration(nextHours: number, nextMinutes: number) {
+    const safeHours = Math.max(0, Math.min(8, nextHours));
+    const safeMinutes = safeHours === 8 ? 0 : Math.max(0, Math.min(59, nextMinutes));
+    setHours(safeHours);
+    setMinutes(safeMinutes);
     setLocalError(null);
   }
 
@@ -191,114 +193,28 @@ export function TaskEditModal({
           <div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-[13px] font-bold text-[#111817]">Durasi Waktu</p>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F2EC] px-3 py-0.5 font-uwind-mono text-[11.5px] font-bold text-[#234A42]">
-                {formatCompactDuration(clampedTotal)} · {sessionPreview.subDuration}
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-uwind-mono text-[11.5px] font-bold ${
+                  totalMinutes < 5
+                    ? 'bg-[#FBF2E0] text-[#7A5216]'
+                    : 'bg-[#E5F2EC] text-[#234A42]'
+                }`}
+              >
+                {totalMinutes < 5
+                  ? 'Minimal 5M'
+                  : `${formatCompactDuration(clampedTotal)} · ${sessionPreview.subDuration}`}
               </span>
             </div>
 
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {DURATION_PRESETS.map((preset) => {
-                const active = totalMinutes === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => applyTotalMinutes(preset)}
-                    className={`inline-flex h-8 items-center rounded-[10px] border px-3 font-uwind-mono text-[12px] font-semibold transition-colors ${
-                      active
-                        ? 'border-[#2F5952] bg-[#2F5952] text-white'
-                        : 'border-[#DCE8E4] bg-[#F7FAF9] text-[#234A42] hover:bg-[#EAF3EE]'
-                    }`}
-                  >
-                    {formatCompactDuration(preset)}
-                  </button>
-                );
-              })}
-            </div>
+            <DurationWheelPicker
+              hours={hours}
+              minutes={minutes}
+              onChange={handleChangeDuration}
+            />
 
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <div className="rounded-[12px] border border-[#E3ECE9] bg-[#F7FAF9] px-3 py-2.5">
-                <label
-                  htmlFor="edit-task-hours"
-                  className="block font-uwind-mono text-[10.5px] font-semibold uppercase text-[#566562]"
-                >
-                  Jam (J)
-                </label>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    aria-label="Kurangi 1 jam"
-                    onClick={() => applyTotalMinutes(Math.max(5, totalMinutes - 60))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#D4E4DF] bg-white text-[15px] font-bold text-[#234A42] hover:bg-[#EFF5F1]"
-                  >
-                    -
-                  </button>
-                  <input
-                    id="edit-task-hours"
-                    type="number"
-                    min={0}
-                    max={8}
-                    value={hours}
-                    onChange={(e) => {
-                      const nextH = Math.max(0, Math.min(8, Number(e.target.value) || 0));
-                      setHours(nextH);
-                      setLocalError(null);
-                    }}
-                    className="w-14 bg-transparent text-center font-uwind-mono text-[16px] font-bold text-[#111817] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Tambah 1 jam"
-                    onClick={() => applyTotalMinutes(Math.min(480, totalMinutes + 60))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#D4E4DF] bg-white text-[15px] font-bold text-[#234A42] hover:bg-[#EFF5F1]"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-
-              <div className="rounded-[12px] border border-[#E3ECE9] bg-[#F7FAF9] px-3 py-2.5">
-                <label
-                  htmlFor="edit-task-minutes"
-                  className="block font-uwind-mono text-[10.5px] font-semibold uppercase text-[#566562]"
-                >
-                  Menit (M)
-                </label>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    aria-label="Kurangi 5 menit"
-                    onClick={() => applyTotalMinutes(Math.max(5, totalMinutes - 5))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#D4E4DF] bg-white text-[15px] font-bold text-[#234A42] hover:bg-[#EFF5F1]"
-                  >
-                    -
-                  </button>
-                  <input
-                    id="edit-task-minutes"
-                    type="number"
-                    min={0}
-                    max={55}
-                    step={5}
-                    value={minutes}
-                    onChange={(e) => {
-                      const nextM = Math.max(0, Math.min(59, Number(e.target.value) || 0));
-                      setMinutes(nextM);
-                      setLocalError(null);
-                    }}
-                    className="w-14 bg-transparent text-center font-uwind-mono text-[16px] font-bold text-[#111817] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Tambah 5 menit"
-                    onClick={() => applyTotalMinutes(Math.min(480, totalMinutes + 5))}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#D4E4DF] bg-white text-[15px] font-bold text-[#234A42] hover:bg-[#EFF5F1]"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
+            <p className="mt-1.5 text-center text-[11.5px] text-[#566562]">
+              Scroll atau geser ke atas dan bawah untuk mengatur jam dan menit.
+            </p>
           </div>
 
           <div>
@@ -347,10 +263,7 @@ export function TaskEditModal({
             <button
               type="button"
               disabled={saving}
-              onClick={async () => {
-                await onDelete(task.id);
-                onClose();
-              }}
+              onClick={() => onRequestDelete(task)}
               className="inline-flex h-10 items-center justify-center rounded-[11px] bg-[#FBECE8] px-4 text-[12.5px] font-bold text-[#8E3522] transition-colors hover:bg-[#F7DDD6] disabled:opacity-50"
             >
               Hapus Tugas

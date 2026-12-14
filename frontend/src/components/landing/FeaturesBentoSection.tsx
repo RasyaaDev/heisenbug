@@ -7,7 +7,7 @@ const FOCUS_CARDS = [
     tag: 'Curhat-to-Plan',
     title: 'Cerita Aja, Biar Piko yang Rapihin.',
     desc: 'Ketik bebas atau rekam suara saat kepala lagi ramai. Tidak perlu rapi atau langsung jadi to-do list.',
-    mascot: '/landing/mascots/piko-card-curhat.png',
+    mascot: '/landing/mascots/piko-card-curhat.webp',
     mascotAlt: 'Piko merapikan curhat jadi rencana',
     highlighted: false,
     descColor: 'text-[#3E524E]',
@@ -16,7 +16,7 @@ const FOCUS_CARDS = [
     tag: 'Takaran Beban Mental',
     title: 'Takar Energi, Bukan Cuma Waktu.',
     desc: 'Setiap tugas diberi bobot ringan sampai berat supaya harimu tetap masuk akal.',
-    mascot: '/landing/mascots/piko-card-energi.png',
+    mascot: '/landing/mascots/piko-card-energi.webp',
     mascotAlt: 'Piko menakar energi dan beban mental',
     highlighted: true,
     descColor: 'text-[#5A4721]',
@@ -25,7 +25,7 @@ const FOCUS_CARDS = [
     tag: 'Mode Fokus & Tenang',
     title: 'Mode Tenang dan Bebas Distraksi.',
     desc: 'Kerjain satu tugas dulu ditemani timer tenang dan ambience, sambil titip pikiran mendadak di Brain Dump.',
-    mascot: '/landing/mascots/piko-card-fokus.png',
+    mascot: '/landing/mascots/piko-card-fokus.webp',
     mascotAlt: 'Piko fokus dengan headphone tenang',
     highlighted: false,
     descColor: 'text-[#294D50]',
@@ -108,6 +108,10 @@ export function FeaturesBentoSection() {
               <img
                 src={card.mascot}
                 alt={card.mascotAlt}
+                width={192}
+                height={192}
+                loading="lazy"
+                decoding="async"
                 className="pointer-events-none absolute -bottom-3 -right-2 h-[176px] w-[176px] object-contain transition-transform duration-500 ease-out group-hover:-translate-y-2.5 group-hover:-rotate-3 group-hover:scale-[1.07] sm:h-[192px] sm:w-[192px]"
               />
             </article>

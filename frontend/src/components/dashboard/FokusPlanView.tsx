@@ -7,6 +7,7 @@ import {
   getMentalLoadBadgeStyle,
 } from '../../utils/dashboardUtils';
 import { PikoClarificationPanel } from './PikoClarificationPanel';
+import { TaskDeleteConfirmModal } from './TaskDeleteConfirmModal';
 import { TaskEditModal } from './TaskEditModal';
 import { loadStudioTheme, type StudioTheme } from '../../utils/timerStorage';
 
@@ -43,6 +44,7 @@ export function FokusPlanView({
 }: FokusPlanViewProps) {
   const [quickSideTitle, setQuickSideTitle] = useState('');
   const [editingModalTaskId, setEditingModalTaskId] = useState<string | null>(null);
+  const [pendingDeleteTaskId, setPendingDeleteTaskId] = useState<string | null>(null);
   const [inlineEditTaskId, setInlineEditTaskId] = useState<string | null>(null);
   const [inlineTitleDraft, setInlineTitleDraft] = useState('');
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
@@ -70,6 +72,11 @@ export function FokusPlanView({
   const editingModalTask = useMemo(
     () => plan.main_tasks.find((t) => t.id === editingModalTaskId) ?? null,
     [plan.main_tasks, editingModalTaskId],
+  );
+
+  const pendingDeleteTask = useMemo(
+    () => orderedQueue.find((t) => t.id === pendingDeleteTaskId) ?? null,
+    [orderedQueue, pendingDeleteTaskId],
   );
 
   const mainMinutes = plan.main_tasks.reduce((sum, t) => sum + t.estimated_minutes, 0);
@@ -217,6 +224,16 @@ export function FokusPlanView({
     patch: { title: string; estimated_minutes: number; mental_load: MentalLoadLevel },
   ) {
     await onUpdateTask(taskId, patch);
+  }
+
+  async function handleConfirmDeleteTask() {
+    if (!pendingDeleteTask) return;
+    const targetId = pendingDeleteTask.id;
+    await onDeleteTask(targetId);
+    setPendingDeleteTaskId(null);
+    if (editingModalTaskId === targetId) {
+      setEditingModalTaskId(null);
+    }
   }
 
   async function handleSubmitSideTask(event: FormEvent<HTMLFormElement>) {
@@ -634,7 +651,7 @@ export function FokusPlanView({
                     type="button"
                     disabled={isBusy}
                     aria-label={`Hapus tugas ${task.title}`}
-                    onClick={() => void onDeleteTask(task.id)}
+                    onClick={() => setPendingDeleteTaskId(task.id)}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#566562] opacity-0 transition-opacity hover:bg-[#FBECE8] hover:text-[#7D3022] focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     ×
@@ -722,7 +739,7 @@ export function FokusPlanView({
                       type="button"
                       disabled={isBusy}
                       aria-label={`Hapus ${task.title}`}
-                      onClick={() => void onDeleteTask(task.id)}
+                      onClick={() => setPendingDeleteTaskId(task.id)}
                       className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#8B9B97] opacity-0 transition-opacity hover:bg-[#FBECE8] hover:text-[#7D3022] focus-visible:opacity-100 group-hover:opacity-100"
                     >
                       ×
@@ -767,9 +784,17 @@ export function FokusPlanView({
       <TaskEditModal
         task={editingModalTask}
         saving={Boolean(editingModalTask && mutatingTaskId === editingModalTask.id)}
+        suspended={Boolean(pendingDeleteTask)}
         onClose={() => setEditingModalTaskId(null)}
         onSave={handleSaveTaskModal}
-        onDelete={onDeleteTask}
+        onRequestDelete={(target) => setPendingDeleteTaskId(target.id)}
+      />
+
+      <TaskDeleteConfirmModal
+        task={pendingDeleteTask}
+        deleting={Boolean(pendingDeleteTask && mutatingTaskId === pendingDeleteTask.id)}
+        onCancel={() => setPendingDeleteTaskId(null)}
+        onConfirm={handleConfirmDeleteTask}
       />
 
       {enteringFocus && (

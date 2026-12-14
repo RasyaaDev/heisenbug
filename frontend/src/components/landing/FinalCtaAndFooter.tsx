@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { UwindBrandLockup } from './LandingIcons';
 import { useRevealOnScroll } from './useRevealOnScroll';
 
-const pikoCelebrate = '/landing/mascots/piko-cta-celebrate.png';
+const pikoCelebrate = '/landing/mascots/piko-cta-celebrate.webp';
 
 interface TestimonialItem {
   quote: string;
@@ -67,7 +67,11 @@ const ROW_TWO: TestimonialItem[] = [
 
 function StarsRow() {
   return (
-    <div className="flex items-center gap-0.5 text-[#F6D365]" aria-label="Rating 5 dari 5">
+    <div
+      role="img"
+      className="flex items-center gap-0.5 text-[#F6D365]"
+      aria-label="Rating 5 dari 5"
+    >
       {[1, 2, 3, 4, 5].map((n) => (
         <svg key={n} width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l7.1-1.01L12 2Z" />
@@ -129,6 +133,10 @@ export function FinalCtaAndFooter() {
             <img
               src={pikoCelebrate}
               alt="Piko merayakan ritme tenang"
+              width={156}
+              height={156}
+              loading="lazy"
+              decoding="async"
               className="uwind-celebrate-float hidden h-[156px] w-[156px] shrink-0 object-contain md:block"
             />
           </div>

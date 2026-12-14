@@ -667,6 +667,7 @@ export async function updatePsychologistProfile(
 
 export async function getGlobalDisplayConfig(): Promise<ApiResult<GlobalDisplayConfigDto>> {
   return request<GlobalDisplayConfigDto>('/api/v1/display-config', {
+    auth: false,
     retryOnUnauthorized: false,
   });
 }

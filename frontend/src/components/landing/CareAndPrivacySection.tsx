@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useRevealOnScroll } from './useRevealOnScroll';
 
-const pikoCarePeek = '/landing/mascots/piko-care-peek.png';
-const pikoCareHero = '/care/mascots/piko-care-hero.png';
-const uwindMark = '/brand/uwind-mark.png';
+const pikoCarePeek = '/landing/mascots/piko-care-peek.webp';
+const pikoCareHero = '/landing/thumbs/piko-care-mini.webp';
+const uwindMark = '/landing/thumbs/uwind-mark-sm.webp';
 
 const MINI_PSIKOLOGS = [
   {
@@ -12,7 +12,7 @@ const MINI_PSIKOLOGS = [
     tag: 'Khusus Stres Kerja',
     tagBg: '#E4F2EC',
     tagInk: '#234A42',
-    avatar: '/care/mascots/psikolog-1.png',
+    avatar: '/landing/thumbs/psikolog-1.webp',
     slot: 'Kam, 03/12 · 16:00 WIB',
   },
   {
@@ -20,7 +20,7 @@ const MINI_PSIKOLOGS = [
     tag: 'Khusus Burnout',
     tagBg: '#FBF0D9',
     tagInk: '#7A5216',
-    avatar: '/care/mascots/psikolog-2.png',
+    avatar: '/landing/thumbs/psikolog-2.webp',
     slot: 'Jum, 04/12 · 14:00 WIB',
   },
   {
@@ -28,7 +28,7 @@ const MINI_PSIKOLOGS = [
     tag: 'Khusus Akademik',
     tagBg: '#E4F2F7',
     tagInk: '#1B576C',
-    avatar: '/care/mascots/psikolog-3.png',
+    avatar: '/landing/thumbs/psikolog-3.webp',
     slot: 'Sab, 05/12 · 10:00 WIB',
   },
   {
@@ -36,7 +36,7 @@ const MINI_PSIKOLOGS = [
     tag: 'Khusus Cemas & Tidur',
     tagBg: '#FBECE8',
     tagInk: '#8A3522',
-    avatar: '/care/mascots/psikolog-4.png',
+    avatar: '/landing/thumbs/psikolog-4.webp',
     slot: 'Sen, 07/12 · 19:00 WIB',
   },
 ];
@@ -65,6 +65,10 @@ export function CareAndPrivacySection() {
           <img
             src={pikoCarePeek}
             alt="Piko menyapa dari atas pratinjau Uwind Care"
+            width={118}
+            height={118}
+            loading="lazy"
+            decoding="async"
             className="uwind-piko-bob pointer-events-none absolute -top-2 left-4 z-20 h-[106px] w-[106px] object-contain sm:h-[118px] sm:w-[118px]"
           />
 
@@ -76,7 +80,15 @@ export function CareAndPrivacySection() {
               <div className="flex gap-3">
                 <div className="hidden flex-col items-center gap-2 sm:flex">
                   <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#356059]">
-                    <img src={uwindMark} alt="" className="h-4 w-4 object-contain" />
+                    <img
+                      src={uwindMark}
+                      alt=""
+                      width={16}
+                      height={16}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-4 w-4 object-contain"
+                    />
                   </span>
                   <div className="flex flex-col items-center gap-2 rounded-full border border-[#E5EEEC] px-1.5 py-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#CBD9D5]" />
@@ -103,6 +115,10 @@ export function CareAndPrivacySection() {
                       <img
                         src={pikoCareHero}
                         alt=""
+                        width={48}
+                        height={48}
+                        loading="lazy"
+                        decoding="async"
                         className="h-12 w-12 shrink-0 object-contain"
                       />
                     </div>
@@ -125,6 +141,10 @@ export function CareAndPrivacySection() {
                           <img
                             src={psy.avatar}
                             alt=""
+                            width={32}
+                            height={32}
+                            loading="lazy"
+                            decoding="async"
                             className="h-8 w-8 shrink-0 rounded-[8px] bg-[#F2F7F5] object-contain p-0.5"
                           />
                           <div className="min-w-0">

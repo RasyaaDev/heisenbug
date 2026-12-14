@@ -1,4 +1,4 @@
-const uwindMark = '/brand/uwind-mark.png';
+const uwindMark = '/landing/thumbs/uwind-mark-sm.webp';
 
 export function UwindBrandLockup() {
   return (
@@ -7,6 +7,9 @@ export function UwindBrandLockup() {
         <img
           src={uwindMark}
           alt="Uwind"
+          width={20}
+          height={20}
+          decoding="async"
           className="absolute left-2 top-2 h-5 w-5 object-contain"
         />
       </span>
@@ -147,7 +150,11 @@ export function MentalLoadBar({
           : 'gap-[8px]';
 
   return (
-    <div className={`flex items-center ${gapClass}`} aria-label={`Beban mental ${level} dari 5`}>
+    <div
+      role="img"
+      className={`flex items-center ${gapClass}`}
+      aria-label={`Beban mental ${level} dari 5`}
+    >
       {[1, 2, 3, 4, 5].map((index) => (
         <span
           key={index}

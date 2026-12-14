@@ -27,11 +27,12 @@
     --uwind-shell-max-w: 1344px;
     --uwind-rail-w-collapsed: 72px;
     --uwind-rail-w-expanded: 224px;
+    --uwind-rail-nav-px: 5px;
     --uwind-rail-py: 12px;
     --uwind-rail-gap: 10px;
     --uwind-rail-logo-size: 42px;
     --uwind-rail-item-h: 40px;
-    --uwind-rail-profile-h: 50px;
+    --uwind-rail-profile-h: 52px;
     --uwind-topbar-py: 10px;
     --uwind-topbar-mb: 12px;
     --uwind-topbar-btn-h: 38px;
@@ -79,11 +80,12 @@
     --uwind-shell-max-w: 1344px;
     --uwind-rail-w-collapsed: 72px;
     --uwind-rail-w-expanded: 224px;
+    --uwind-rail-nav-px: 5px;
     --uwind-rail-py: 12px;
     --uwind-rail-gap: 10px;
     --uwind-rail-logo-size: 42px;
     --uwind-rail-item-h: 40px;
-    --uwind-rail-profile-h: 50px;
+    --uwind-rail-profile-h: 52px;
     --uwind-topbar-py: 10px;
     --uwind-topbar-mb: 12px;
     --uwind-topbar-btn-h: 38px;
@@ -127,6 +129,7 @@
     --uwind-shell-max-w: 1376px;
     --uwind-rail-w-collapsed: 80px;
     --uwind-rail-w-expanded: 248px;
+    --uwind-rail-nav-px: 6px;
     --uwind-rail-py: 22px;
     --uwind-rail-gap: 16px;
     --uwind-rail-logo-size: 50px;
@@ -369,13 +372,13 @@ html[data-text-scale='large'] {
 
 @keyframes uwindProgressSweep {
   0% {
-    width: 34%;
+    transform: scaleX(0.34);
   }
   50% {
-    width: 84%;
+    transform: scaleX(0.84);
   }
   100% {
-    width: 34%;
+    transform: scaleX(0.34);
   }
 }
 
@@ -442,6 +445,7 @@ html[data-text-scale='large'] {
 }
 
 .uwind-progress-sweep {
+  transform-origin: left center;
   animation: uwindProgressSweep 5.5s ease-in-out infinite;
 }
 
@@ -976,6 +980,15 @@ html[data-text-scale='large'] {
 
 .uwind-gaze-travel {
   animation: uwindGazeTravel 2.4s ease-in-out infinite;
+}
+
+.uwind-wheel-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.uwind-wheel-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

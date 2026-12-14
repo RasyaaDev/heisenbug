@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   checkReadiness,
   clearAccessToken,
@@ -38,14 +47,34 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const PUBLIC_MARKETING_PATHS = new Set(['/', '/landing', '/privasi', '/privacy', '/error', '/404']);
+
+function isPublicMarketingPath(pathname: string): boolean {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return PUBLIC_MARKETING_PATHS.has(normalized);
+}
+
+function hasSessionHintCookie(): boolean {
+  if (typeof document === 'undefined') return false;
+  return /(?:^|;\s*)hb_has_session=1(?:;|$)/.test(document.cookie);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   const [backendStatus, setBackendStatus] = useState<BackendStatus>('checking');
   const [dbState, setDbState] = useState<string | null>(null);
-  const [initializingSession, setInitializingSession] = useState(true);
+  const [initializingSession, setInitializingSession] = useState<boolean>(
+    () => isDemoModeActive() || !isPublicMarketingPath(pathname) || hasSessionHintCookie(),
+  );
   const [user, setUser] = useState<PublicUser | null>(null);
   const [isDemo, setIsDemo] = useState<boolean>(() => isDemoModeActive());
   const [onboardingProfile, setOnboardingProfileState] = useState<OnboardingProfile | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const bootstrappedRef = useRef(false);
+
+  const shouldBootstrapForPath =
+    !bootstrappedRef.current &&
+    (isDemoModeActive() || !isPublicMarketingPath(pathname) || hasSessionHintCookie());
 
   const refreshHealth = useCallback(async () => {
     setBackendStatus('checking');
@@ -70,7 +99,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!shouldBootstrapForPath) {
+      setInitializingSession(false);
+      return;
+    }
+
+    bootstrappedRef.current = true;
     let active = true;
+    setInitializingSession(true);
 
     async function bootstrap() {
       if (isDemoModeActive()) {
@@ -117,9 +153,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [refreshHealth]);
+  }, [shouldBootstrapForPath, refreshHealth]);
 
   const setAuthenticatedUser = useCallback((authenticatedUser: PublicUser) => {
+    bootstrappedRef.current = true;
     disableDemoSession();
     setIsDemo(false);
     setUser(authenticatedUser);
@@ -130,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enterDemoMode = useCallback((accountRole: AccountRole = 'user') => {
+    bootstrappedRef.current = true;
     clearAccessToken();
     const demo = enableDemoSession(accountRole);
     setUser(demo.user);
@@ -157,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         backendStatus,
         dbState,
-        initializingSession,
+        initializingSession: initializingSession || shouldBootstrapForPath,
         user,
         isDemo,
         onboardingProfile,

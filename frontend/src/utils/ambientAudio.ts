@@ -46,6 +46,7 @@ export class BotanicalAmbientEngine {
   private masterGain: GainNode | null = null;
   private activeNodes: AudioNode[] = [];
   private activePreset: AmbientSoundId = 'silent';
+  private lastTickAt = 0;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -243,6 +244,73 @@ export class BotanicalAmbientEngine {
     }
 
     this.playTone(ctx, 528, now, 0.85, scale * 0.9);
+  }
+
+  playWheelTick(direction: 1 | -1 = 1): void {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastTickAt < 26) return;
+    this.lastTickAt = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.002;
+
+    const clickGain = ctx.createGain();
+    clickGain.gain.setValueAtTime(0.0001, now);
+    clickGain.gain.linearRampToValueAtTime(0.085, now + 0.002);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.017);
+    clickGain.connect(ctx.destination);
+
+    const clickOsc = ctx.createOscillator();
+    clickOsc.type = 'triangle';
+    const startFreq = direction > 0 ? 1180 : 1040;
+    const endFreq = direction > 0 ? 390 : 330;
+    clickOsc.frequency.setValueAtTime(startFreq, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.015);
+    clickOsc.connect(clickGain);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.02);
+
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.setValueAtTime(0.0001, now);
+    bodyGain.gain.linearRampToValueAtTime(0.045, now + 0.002);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+    bodyGain.connect(ctx.destination);
+
+    const bodyOsc = ctx.createOscillator();
+    bodyOsc.type = 'sine';
+    bodyOsc.frequency.setValueAtTime(direction > 0 ? 290 : 250, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(125, now + 0.02);
+    bodyOsc.connect(bodyGain);
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.026);
+  }
+
+  playWheelCarry(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.004;
+    this.playTone(ctx, 523.25, now, 0.14, 0.08);
+    this.playTone(ctx, 783.99, now + 0.055, 0.22, 0.095);
+  }
+
+  playWheelThud(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.002;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.06, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+    gain.connect(ctx.destination);
+
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(185, now);
+    osc.frequency.exponentialRampToValueAtTime(84, now + 0.038);
+    osc.connect(gain);
+    osc.start(now);
+    osc.stop(now + 0.048);
   }
 
   playChime(volumePercent: number): void {

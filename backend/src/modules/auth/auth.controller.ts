@@ -26,6 +26,7 @@ import {
 } from './google.oauth.js';
 
 export const REFRESH_COOKIE_NAME = 'hb_refresh_token';
+export const SESSION_HINT_COOKIE_NAME = 'hb_has_session';
 
 function extractMeta(req: Request): RequestMeta {
   const ua = req.headers['user-agent'];
@@ -36,12 +37,20 @@ function extractMeta(req: Request): RequestMeta {
 }
 
 export function setRefreshCookie(res: Response, token: string): void {
+  const maxAge = env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
   res.cookie(REFRESH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: env.NODE_ENV === 'production',
     path: '/api/v1/auth',
-    maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+    maxAge,
+  });
+  res.cookie(SESSION_HINT_COOKIE_NAME, '1', {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: env.NODE_ENV === 'production',
+    path: '/',
+    maxAge,
   });
 }
 
@@ -51,6 +60,12 @@ export function clearRefreshCookie(res: Response): void {
     sameSite: 'lax',
     secure: env.NODE_ENV === 'production',
     path: '/api/v1/auth',
+  });
+  res.clearCookie(SESSION_HINT_COOKIE_NAME, {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: env.NODE_ENV === 'production',
+    path: '/',
   });
 }
 

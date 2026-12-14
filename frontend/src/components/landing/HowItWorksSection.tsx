@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRevealOnScroll } from './useRevealOnScroll';
 
-const pikoInsightHero = '/insight/mascots/piko-hero.png';
+const pikoInsightHero = '/landing/thumbs/piko-insight.webp';
 
 interface DayPoint {
   label: string;
@@ -68,6 +68,10 @@ export function HowItWorksSection() {
           <img
             src={pikoInsightHero}
             alt="Piko membaca catatan beban mingguan"
+            width={160}
+            height={160}
+            loading="lazy"
+            decoding="async"
             className="uwind-piko-bob pointer-events-none absolute -bottom-4 -left-36 z-20 hidden h-[160px] w-[160px] object-contain drop-shadow-sm xl:block"
           />
 

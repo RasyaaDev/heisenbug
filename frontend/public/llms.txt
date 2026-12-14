@@ -1,0 +1,10 @@
+# Uwind
+
+> Uwind adalah asisten perencanaan harian yang tenang untuk mengubah curhat teks maupun suara menjadi maksimal 3 tugas utama yang terukur beban mentalnya, dilengkapi Ruang Fokus, Ruang Rehat, Kalender, Insight Mingguan, dan direktori Uwind Care.
+
+## Halaman Utama
+
+- [Beranda Uwind](/): Pengenalan fitur Ruang Fokus, Ruang Rehat, Insight Mingguan, dan Uwind Care.
+- [Masuk](/login): Masuk ke ruang kerja Uwind menggunakan email atau akun Google.
+- [Daftar Gratis](/signup): Mulai menyusun rencana harian yang realistis bersama Piko.
+- [Kebijakan Privasi](/privasi): Penjelasan privasi jurnal curhat, pengelolaan sesi, dan kendali pengguna atas data pribadi.

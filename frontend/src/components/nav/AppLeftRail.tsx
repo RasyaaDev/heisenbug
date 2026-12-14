@@ -75,7 +75,7 @@ export function AppLeftRail({
         paddingBottom: 'var(--uwind-rail-py)',
         gap: 'var(--uwind-rail-gap)',
       }}
-      className="sticky top-0 z-40 hidden h-dvh shrink-0 flex-col justify-between pl-3 pr-2 transition-[width,padding] duration-200 ease-out lg:flex"
+      className="sticky top-0 z-40 hidden h-dvh shrink-0 flex-col justify-between pl-[12px] pr-[8px] transition-[width] duration-200 ease-out lg:flex"
     >
       <div className="flex w-full flex-col gap-[var(--uwind-rail-gap)]">
         <div className="group/logo relative w-full">
@@ -132,7 +132,11 @@ export function AppLeftRail({
 
         <nav
           aria-label="Navigasi ruang kerja"
-          className="flex w-full flex-col gap-1 rounded-[16px] border border-[#E3ECE9] bg-white p-1.5 [@media(max-height:760px)]:gap-0.5 [@media(max-height:760px)]:p-1"
+          style={{
+            paddingLeft: 'var(--uwind-rail-nav-px)',
+            paddingRight: 'var(--uwind-rail-nav-px)',
+          }}
+          className="flex w-full flex-col gap-1 rounded-[16px] border border-[#E3ECE9] bg-white py-[var(--uwind-rail-nav-px)] [@media(max-height:760px)]:gap-0.5 [@media(max-height:760px)]:py-1"
         >
           {PRIMARY_NAV_ITEMS.map((item) => {
             const active = !settingsOpen && activeNav === item.id;
@@ -150,13 +154,16 @@ export function AppLeftRail({
                       : 'font-medium text-[#566562] hover:bg-[#F2F7F5] hover:text-[#111817]'
                   }`}
                 >
-                  <span className="inline-flex h-full w-11 shrink-0 items-center justify-center">
+                  <span
+                    style={{ width: 'var(--uwind-rail-item-h)' }}
+                    className="inline-flex h-full shrink-0 items-center justify-center"
+                  >
                     <AppNavIcon id={item.id} active={active} />
                   </span>
                   <span
                     aria-hidden={!expanded}
-                    className={`min-w-0 truncate whitespace-nowrap pr-3 text-[13.5px] transition-opacity duration-150 ${
-                      expanded ? 'opacity-100' : 'opacity-0'
+                    className={`min-w-0 truncate whitespace-nowrap text-[13.5px] transition-opacity duration-150 ${
+                      expanded ? 'pr-3 opacity-100' : 'pr-0 opacity-0'
                     }`}
                   >
                     {item.label}
@@ -190,13 +197,16 @@ export function AppLeftRail({
               style={{ height: 'var(--uwind-rail-item-h)' }}
               className="flex w-full items-center overflow-hidden rounded-[12px] font-medium text-[#566562] transition-colors hover:bg-[#EFF5F1] hover:text-[#234A42]"
             >
-              <span className="inline-flex h-full w-11 shrink-0 items-center justify-center">
+              <span
+                style={{ width: 'var(--uwind-rail-item-h)' }}
+                className="inline-flex h-full shrink-0 items-center justify-center"
+              >
                 <SidebarToggleIcon />
               </span>
               <span
                 aria-hidden={!expanded}
-                className={`min-w-0 truncate whitespace-nowrap pr-3 text-[13.5px] transition-opacity duration-150 ${
-                  expanded ? 'opacity-100' : 'opacity-0'
+                className={`min-w-0 truncate whitespace-nowrap text-[13.5px] transition-opacity duration-150 ${
+                  expanded ? 'pr-3 opacity-100' : 'pr-0 opacity-0'
                 }`}
               >
                 Tutup sidebar

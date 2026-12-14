@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { DuotoneMenuIcon, UwindBrandLockup } from './LandingIcons';
 
-const heroDashboardPreview = '/landing/previews/hero-dashboard.png';
-const pikoHeroPeek = '/landing/mascots/piko-hero-peek.png';
-const stickerRehat = '/landing/stickers/sticker-rehat.png';
-const stickerGauge = '/landing/stickers/sticker-gauge.png';
+const heroDashboardPreview = '/landing/previews/hero-dashboard.webp';
+const heroDashboardPreviewSm = '/landing/previews/hero-dashboard-sm.webp';
+const pikoHeroPeek = '/landing/mascots/piko-hero-peek.webp';
+const stickerRehat = '/landing/stickers/sticker-rehat.webp';
+const stickerGauge = '/landing/stickers/sticker-gauge.webp';
 
 const NAV_LINKS = [
   { label: 'Fitur', href: '#fitur' },
@@ -172,6 +173,9 @@ export function HeroSection() {
               <img
                 src={stickerRehat}
                 alt=""
+                width={44}
+                height={44}
+                decoding="async"
                 className="h-11 w-11 shrink-0 object-contain"
               />
               <div>
@@ -185,7 +189,7 @@ export function HeroSection() {
                   Bahu &amp; leher rileks · 03:00
                 </p>
                 <div className="mt-2 h-1.5 w-[124px] overflow-hidden rounded-full bg-[#E6EFEC]">
-                  <div className="uwind-progress-sweep h-full rounded-full bg-[#356059]" />
+                  <div className="uwind-progress-sweep h-full w-full rounded-full bg-[#356059]" />
                 </div>
               </div>
             </div>
@@ -208,6 +212,9 @@ export function HeroSection() {
                 <img
                   src={stickerGauge}
                   alt=""
+                  width={44}
+                  height={44}
+                  decoding="async"
                   className="h-11 w-11 shrink-0 object-contain"
                 />
                 <div>
@@ -237,8 +244,14 @@ export function HeroSection() {
         >
           <img
             src={heroDashboardPreview}
+            srcSet={`${heroDashboardPreviewSm} 760w, ${heroDashboardPreview} 1280w`}
+            sizes="(max-width: 768px) 100vw, 1040px"
+            width={1280}
+            height={877}
+            fetchPriority="high"
+            decoding="sync"
             alt="Pratinjau ruang curhat dan rencana harian Uwind"
-            className="block h-auto w-full transition-transform duration-700 hover:scale-[1.008]"
+            className="block aspect-[1280/877] h-auto w-full transition-transform duration-700 hover:scale-[1.008]"
           />
 
           <div
@@ -249,6 +262,9 @@ export function HeroSection() {
           <img
             src={pikoHeroPeek}
             alt="Piko menyapa dari sudut pratinjau"
+            width={154}
+            height={154}
+            decoding="async"
             className="uwind-piko-bob pointer-events-none absolute -bottom-2 -right-3 z-20 hidden h-[132px] w-[132px] object-contain sm:block lg:-right-8 lg:h-[154px] lg:w-[154px]"
           />
         </div>
