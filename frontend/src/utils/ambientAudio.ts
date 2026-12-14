@@ -1,4 +1,11 @@
-export type AmbientSoundId = 'lofi_rain' | 'forest' | 'cafe' | 'silent';
+export type AmbientSoundId =
+  | 'lofi_chill'
+  | 'soft_piano'
+  | 'acoustic_guitar'
+  | 'cafe_jazz'
+  | 'silent';
+
+export type ChimeVariant = 'focus_done' | 'break_done' | 'gentle';
 
 export interface AmbientPresetMeta {
   id: AmbientSoundId;
@@ -6,29 +13,41 @@ export interface AmbientPresetMeta {
   shortTitle: string;
   subtitle: string;
   settingsSubtitle: string;
+  audioUrl?: string;
 }
 
 export const AMBIENT_PRESETS: readonly AmbientPresetMeta[] = [
   {
-    id: 'lofi_rain',
-    title: 'Lo-fi Hujan',
-    shortTitle: 'Lo-fi Hujan',
-    subtitle: 'Rintik hujan lembut + beat pelan',
-    settingsSubtitle: 'Rintik lembut + beat',
+    id: 'lofi_chill',
+    title: 'Lo-fi Santai',
+    shortTitle: 'Lo-fi Santai',
+    subtitle: 'Beat lofi hangat & gitar tenang (4:17)',
+    settingsSubtitle: 'Lo-fi chill 4:17',
+    audioUrl: '/timer/audio/lofi-chill.mp3',
   },
   {
-    id: 'forest',
-    title: 'Hutan Pagi',
-    shortTitle: 'Hutan Pagi',
-    subtitle: 'Angin pagi dan gemerisik dedaunan',
-    settingsSubtitle: 'Angin & dedaunan',
+    id: 'soft_piano',
+    title: 'Piano Tenang',
+    shortTitle: 'Piano Tenang',
+    subtitle: 'Alunan solo piano lembut (3:50)',
+    settingsSubtitle: 'Solo piano 3:50',
+    audioUrl: '/timer/audio/soft-piano.mp3',
   },
   {
-    id: 'cafe',
-    title: 'Kafe Tenang',
-    shortTitle: 'Kafe Tenang',
-    subtitle: 'Suasana kerja hangat di kejauhan',
-    settingsSubtitle: 'Suasana kerja samar',
+    id: 'acoustic_guitar',
+    title: 'Gitar Akustik',
+    shortTitle: 'Gitar Akustik',
+    subtitle: 'Petikan gitar akustik santai (3:25)',
+    settingsSubtitle: 'Akustik santai 3:25',
+    audioUrl: '/timer/audio/acoustic-guitar.mp3',
+  },
+  {
+    id: 'cafe_jazz',
+    title: 'Kafe Jazz',
+    shortTitle: 'Kafe Jazz',
+    subtitle: 'Nuansa smooth jazz hangat (2:38)',
+    settingsSubtitle: 'Smooth jazz 2:38',
+    audioUrl: '/timer/audio/cafe-jazz.mp3',
   },
   {
     id: 'silent',
@@ -39,11 +58,16 @@ export const AMBIENT_PRESETS: readonly AmbientPresetMeta[] = [
   },
 ];
 
+const MAX_ELEMENT_VOLUME = 0.65;
+
 export class BotanicalAmbientEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private activeNodes: AudioNode[] = [];
+  private audioEl: HTMLAudioElement | null = null;
+  private fadeTimer: number | null = null;
   private activePreset: AmbientSoundId = 'silent';
+  private targetVolume = 0;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -63,6 +87,13 @@ export class BotanicalAmbientEngine {
     return this.ctx;
   }
 
+  private clearFadeTimer() {
+    if (this.fadeTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
   private clearActiveSources() {
     for (const node of this.activeNodes) {
       try {
@@ -75,6 +106,54 @@ export class BotanicalAmbientEngine {
       }
     }
     this.activeNodes = [];
+  }
+
+  private stopAudioElement(immediate = false) {
+    this.clearFadeTimer();
+    const el = this.audioEl;
+    if (!el) return;
+
+    if (immediate || el.paused || el.volume <= 0.02) {
+      el.pause();
+      el.currentTime = 0;
+      return;
+    }
+
+    const startVol = el.volume;
+    const steps = 8;
+    let step = 0;
+    this.fadeTimer = window.setInterval(() => {
+      step += 1;
+      const ratio = Math.max(0, 1 - step / steps);
+      el.volume = Math.max(0, Math.min(1, startVol * ratio));
+      if (step >= steps) {
+        this.clearFadeTimer();
+        el.pause();
+      }
+    }, 28);
+  }
+
+  private rampAudioElementVolume(target: number) {
+    const el = this.audioEl;
+    if (!el) return;
+    this.clearFadeTimer();
+    const clampedTarget = Math.max(0, Math.min(1, target));
+    const startVol = el.volume;
+    if (Math.abs(startVol - clampedTarget) < 0.015) {
+      el.volume = clampedTarget;
+      return;
+    }
+
+    const steps = 10;
+    let step = 0;
+    this.fadeTimer = window.setInterval(() => {
+      step += 1;
+      const progress = step / steps;
+      el.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * progress));
+      if (step >= steps) {
+        this.clearFadeTimer();
+      }
+    }, 30);
   }
 
   private createNoiseBuffer(ctx: AudioContext, color: 'pink' | 'brown'): AudioBuffer {
@@ -101,96 +180,171 @@ export class BotanicalAmbientEngine {
     return buffer;
   }
 
+  private startSynthesisFallback(preset: AmbientSoundId, volumePercent: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+
+    this.clearActiveSources();
+    const source = ctx.createBufferSource();
+    source.buffer = this.createNoiseBuffer(ctx, preset === 'cafe_jazz' ? 'brown' : 'pink');
+    source.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = preset === 'soft_piano' ? 760 : 540;
+
+    source.connect(filter);
+    filter.connect(this.masterGain);
+    source.start();
+    this.activeNodes.push(source, filter);
+
+    const clamped = Math.max(0, Math.min(100, volumePercent)) / 100;
+    this.masterGain.gain.setTargetAtTime(clamped * 0.35, ctx.currentTime, 0.08);
+  }
+
   start(preset: AmbientSoundId, volumePercent: number): void {
     if (preset === 'silent') {
       this.stop();
       return;
     }
 
-    const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return;
+    const meta = AMBIENT_PRESETS.find((p) => p.id === preset);
+    const clampedRatio = Math.max(0, Math.min(100, volumePercent)) / 100;
+    this.targetVolume = clampedRatio * MAX_ELEMENT_VOLUME;
 
-    if (this.activePreset !== preset || this.activeNodes.length === 0) {
-      this.clearActiveSources();
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || !meta?.audioUrl) {
       this.activePreset = preset;
-
-      const source = ctx.createBufferSource();
-      source.buffer = this.createNoiseBuffer(ctx, preset === 'cafe' ? 'brown' : 'pink');
-      source.loop = true;
-
-      const filter = ctx.createBiquadFilter();
-      if (preset === 'lofi_rain') {
-        filter.type = 'lowpass';
-        filter.frequency.value = 1150;
-      } else if (preset === 'forest') {
-        filter.type = 'bandpass';
-        filter.frequency.value = 680;
-        filter.Q.value = 0.7;
-      } else {
-        filter.type = 'lowpass';
-        filter.frequency.value = 460;
-      }
-
-      source.connect(filter);
-      filter.connect(this.masterGain);
-      source.start();
-      this.activeNodes.push(source, filter);
-
-      if (preset === 'lofi_rain') {
-        const chordGain = ctx.createGain();
-        chordGain.gain.value = 0.045;
-        chordGain.connect(this.masterGain);
-        this.activeNodes.push(chordGain);
-
-        for (const freq of [220, 261.63, 329.63]) {
-          const osc = ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          osc.connect(chordGain);
-          osc.start();
-          this.activeNodes.push(osc);
-        }
-      }
+      this.startSynthesisFallback(preset, volumePercent);
+      return;
     }
 
-    this.setVolume(volumePercent);
+    this.clearActiveSources();
+    this.clearFadeTimer();
+
+    if (!this.audioEl) {
+      this.audioEl = new Audio();
+      this.audioEl.loop = true;
+      this.audioEl.preload = 'none';
+      this.audioEl.onerror = () => {
+        if (this.activePreset !== 'silent') {
+          this.startSynthesisFallback(this.activePreset, Math.round((this.targetVolume / MAX_ELEMENT_VOLUME) * 100));
+        }
+      };
+    }
+
+    const el = this.audioEl;
+    const isSamePreset = this.activePreset === preset && el.src.endsWith(meta.audioUrl);
+    this.activePreset = preset;
+
+    if (!isSamePreset) {
+      el.pause();
+      el.src = meta.audioUrl;
+      el.currentTime = 0;
+      el.volume = 0;
+    }
+
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          this.rampAudioElementVolume(this.targetVolume);
+        })
+        .catch(() => {
+          return;
+        });
+    } else {
+      this.rampAudioElementVolume(this.targetVolume);
+    }
   }
 
   setVolume(volumePercent: number): void {
-    if (!this.ctx || !this.masterGain) return;
     const clamped = Math.max(0, Math.min(100, volumePercent)) / 100;
-    this.masterGain.gain.setTargetAtTime(clamped * 0.45, this.ctx.currentTime, 0.08);
+    this.targetVolume = clamped * MAX_ELEMENT_VOLUME;
+
+    if (this.audioEl && !this.audioEl.paused) {
+      this.rampAudioElementVolume(this.targetVolume);
+    }
+    if (this.ctx && this.masterGain && this.activeNodes.length > 0) {
+      this.masterGain.gain.setTargetAtTime(clamped * 0.35, this.ctx.currentTime, 0.08);
+    }
   }
 
   stop(): void {
     this.activePreset = 'silent';
+    this.stopAudioElement(false);
     if (this.ctx && this.masterGain) {
       this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
     }
     this.clearActiveSources();
   }
 
-  playChime(volumePercent: number): void {
+  playChime(volumePercent: number, variant: ChimeVariant = 'gentle'): void {
     if (volumePercent <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const gain = ctx.createGain();
-    const vol = (Math.max(0, Math.min(100, volumePercent)) / 100) * 0.22;
-    const now = ctx.currentTime;
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
-    gain.connect(ctx.destination);
 
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(528, now);
-    osc.connect(gain);
-    osc.start(now);
-    osc.stop(now + 1.45);
+    const baseGain = (Math.max(0, Math.min(100, volumePercent)) / 100) * 0.16;
+    const now = ctx.currentTime;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1900, now);
+    filter.connect(ctx.destination);
+
+    const notes =
+      variant === 'focus_done'
+        ? [
+            { freq: 523.25, delay: 0, duration: 0.95 },
+            { freq: 783.99, delay: 0.16, duration: 1.35 },
+          ]
+        : variant === 'break_done'
+          ? [
+              { freq: 392.0, delay: 0, duration: 0.75 },
+              { freq: 493.88, delay: 0.14, duration: 0.85 },
+              { freq: 587.33, delay: 0.28, duration: 1.25 },
+            ]
+          : [
+              { freq: 528.0, delay: 0, duration: 0.9 },
+              { freq: 659.25, delay: 0.15, duration: 1.2 },
+            ];
+
+    notes.forEach(({ freq, delay, duration }, idx) => {
+      const startAt = now + delay;
+      const gain = ctx.createGain();
+      const peak = baseGain * (idx === notes.length - 1 ? 1 : 0.82);
+
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.linearRampToValueAtTime(peak, startAt + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+      gain.connect(filter);
+
+      const mainOsc = ctx.createOscillator();
+      mainOsc.type = 'sine';
+      mainOsc.frequency.setValueAtTime(freq, startAt);
+      mainOsc.connect(gain);
+      mainOsc.start(startAt);
+      mainOsc.stop(startAt + duration + 0.05);
+
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.setValueAtTime(0.22, startAt);
+      overtoneGain.connect(gain);
+
+      const overtoneOsc = ctx.createOscillator();
+      overtoneOsc.type = 'triangle';
+      overtoneOsc.frequency.setValueAtTime(freq * 2, startAt);
+      overtoneOsc.connect(overtoneGain);
+      overtoneOsc.start(startAt);
+      overtoneOsc.stop(startAt + duration * 0.65);
+    });
   }
 
   dispose(): void {
+    this.stopAudioElement(true);
+    if (this.audioEl) {
+      this.audioEl.onerror = null;
+      this.audioEl.src = '';
+      this.audioEl = null;
+    }
     this.clearActiveSources();
     if (this.ctx) {
       void this.ctx.close();

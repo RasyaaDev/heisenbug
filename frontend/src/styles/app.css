@@ -226,12 +226,12 @@
 .uwind-timer-dial {
   width: clamp(
     184px,
-    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 356px)),
+    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 316px)),
     var(--uwind-timer-dial-size)
   );
   height: clamp(
     184px,
-    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 356px)),
+    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 316px)),
     var(--uwind-timer-dial-size)
   );
   container-type: size;
