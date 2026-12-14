@@ -11,6 +11,7 @@ const pikoMata = '/rehat/mascots/piko-mata.webp';
 
 export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
   const [secondsLeft, setSecondsLeft] = useState(20);
+  const [running, setRunning] = useState(false);
   const audioRef = useRef<BotanicalAmbientEngine | null>(null);
   const finishedRef = useRef(false);
 
@@ -33,6 +34,7 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
 
   useEffect(() => {
     if (secondsLeft <= 0) {
+      setRunning(false);
       if (!finishedRef.current) {
         finishedRef.current = true;
         const prefs = loadStudioAudioPrefs();
@@ -40,16 +42,31 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
       }
       return;
     }
+    if (!running) return;
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [secondsLeft]);
+  }, [running, secondsLeft]);
+
+  function handleTogglePlayPause() {
+    if (secondsLeft <= 0) {
+      finishedRef.current = false;
+      setSecondsLeft(20);
+      setRunning(true);
+      return;
+    }
+    setRunning((prev) => !prev);
+  }
 
   function handleReset() {
     finishedRef.current = false;
+    setRunning(false);
     setSecondsLeft(20);
   }
+
+  const playButtonLabel =
+    secondsLeft === 0 ? 'Mulai Lagi' : running ? 'Jeda' : secondsLeft === 20 ? 'Mulai' : 'Lanjut';
 
   return (
     <div
@@ -74,7 +91,7 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
       </header>
 
       <div className="flex flex-1 items-center justify-center overflow-y-auto p-4 sm:p-6">
-        <div className="my-auto flex w-full max-w-[456px] flex-col items-center rounded-[24px] bg-[#1F3733] px-6 py-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.35)] sm:px-8 sm:py-7">
+        <div className="my-auto flex w-full max-w-[440px] flex-col items-center rounded-[24px] bg-[#1F3733] px-6 py-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.35)] sm:px-8 sm:py-8">
           <div className="flex h-[84px] w-[84px] items-center justify-center rounded-full border border-[#6EA98C]/50 bg-[#25413C]">
             <img
               src={pikoMata}
@@ -86,51 +103,82 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
           </div>
 
           <h1 className="mt-4 text-[19px] font-bold leading-[26px] text-white sm:text-[21px]">
-            Alihkan pandangan ke titik sejauh 6 meter
+            Alihkan pandangan dari layar sejenak
           </h1>
 
           <p className="mt-1.5 text-[13px] text-[#A7C0B8]">
-            Tiap 20 menit · Lihat 6 meter · Selama 20 detik
+            Lihat titik jauh di luar ruangan selama 20 detik
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex h-10 items-center gap-2 rounded-[11px] bg-white/10 px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/15"
-            >
-              <span>↻</span>
-              <span>Ulangi 20 Detik</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onComplete}
-              className="inline-flex h-10 items-center justify-center rounded-[11px] bg-[#84B597] px-4 text-[13px] font-bold text-[#102420] transition-colors hover:bg-[#97C4A8]"
-            >
-              Sudah Selesai &amp; Terangin Layar
-            </button>
-          </div>
-
-          <div className="mt-4 flex w-full items-center justify-between gap-3 rounded-[12px] bg-[#142522] px-4 py-3 text-[12.5px] font-medium text-[#E0ECE8]">
-            <span>Layarmu</span>
-            <div className="flex flex-1 items-center justify-center gap-2 font-uwind-mono text-[11px] text-[#7FB098]">
-              <span className="h-px flex-1 bg-[#496F62]" />
-              <span>6 meter</span>
-              <span className="h-px flex-1 bg-[#496F62]" />
-              <span>→</span>
-            </div>
-            <span>Titik jauh</span>
-          </div>
-
-          <p className="tabular mt-4 font-uwind-mono text-[36px] font-bold leading-none text-white">
+          <p className="tabular mt-6 font-uwind-mono text-[44px] font-bold leading-none text-white">
             00 : {String(secondsLeft).padStart(2, '0')}
           </p>
 
-          <p role="status" aria-live="polite" className="mt-2.5 text-[12px] leading-[18px] text-[#A7C0B8]">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              aria-label={running ? 'Jeda timer rehat mata' : 'Mulai timer rehat mata'}
+              onClick={handleTogglePlayPause}
+              className="inline-flex h-11 min-w-[128px] items-center justify-center gap-2 rounded-[11px] border border-[#84B597]/60 bg-[#274640] px-5 text-[13px] font-bold text-white transition-colors hover:bg-[#31564F]"
+            >
+              {running ? (
+                <>
+                  <svg width="12" height="14" viewBox="0 0 14 16" fill="none" aria-hidden="true">
+                    <rect x="2" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                    <rect x="8.8" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                  </svg>
+                  <span>{playButtonLabel}</span>
+                </>
+              ) : (
+                <>
+                  <svg width="11" height="13" viewBox="0 0 13 15" fill="none" aria-hidden="true">
+                    <path d="M2 1.8L11.5 7.5L2 13.2V1.8Z" fill="currentColor" />
+                  </svg>
+                  <span>{playButtonLabel}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              aria-label="Reset timer ke 20 detik"
+              onClick={handleReset}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[11px] bg-white/10 px-4 text-[13px] font-semibold text-[#E5F2EC] transition-colors hover:bg-white/15"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M3 12a9 9 0 1 0 3-6.7L3 8"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M3 3v5h5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onComplete}
+            className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#84B597] px-5 text-[13.5px] font-bold text-[#102420] transition-colors hover:bg-[#97C4A8]"
+          >
+            Sudah Selesai &amp; Terangin Layar
+          </button>
+
+          <p role="status" aria-live="polite" className="mt-3 text-[12px] leading-[18px] text-[#A7C0B8]">
             {secondsLeft === 0
               ? '20 detik selesai! Matamu sudah terasa lebih rileks.'
-              : 'Piko bakal kasih bunyi lembut pas 20 detik selesai, jadi nggak perlu lihat layar terus.'}
+              : running
+                ? 'Piko bakal kasih bunyi lembut pas 20 detik selesai, jadi nggak perlu lihat layar terus.'
+                : 'Tekan Mulai saat kamu sudah siap mengalihkan pandangan dari layar.'}
           </p>
         </div>
       </div>

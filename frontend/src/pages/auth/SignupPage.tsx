@@ -58,8 +58,9 @@ export function SignupPage() {
   function handleEnterDemo() {
     setError(null);
     setInfoNotice(null);
-    enterDemoMode('user');
-    navigate('/dashboard', { replace: true });
+    const targetRole = accountRole === 'psychologist' ? 'psychologist' : 'user';
+    enterDemoMode(targetRole);
+    navigate(targetRole === 'psychologist' ? '/psikolog' : '/dashboard', { replace: true });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -306,16 +307,20 @@ export function SignupPage() {
               : 'Buat Akun Uwind'}
         </PrimaryButton>
 
-        {accountRole === 'user' && (
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleEnterDemo}
-            className="mt-3 inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 text-[14px] font-semibold text-[#234A42] transition-colors hover:bg-[#E1EFE8]"
-          >
-            Coba Akun Demo tanpa daftar
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={handleEnterDemo}
+          className={`mt-3 inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border px-4 text-[14px] font-semibold transition-colors ${
+            accountRole === 'psychologist'
+              ? 'border-[#CBD5DF] bg-[#EAF1F7] text-[#1E3A56] hover:bg-[#DCE7F2]'
+              : 'border-[#CBE0D8] bg-[#EFF5F1] text-[#234A42] hover:bg-[#E1EFE8]'
+          }`}
+        >
+          {accountRole === 'psychologist'
+            ? 'Coba Demo Psikolog tanpa daftar'
+            : 'Coba Akun Demo tanpa daftar'}
+        </button>
 
         <p className="mt-6 text-center text-[13px] leading-[18px] text-uwind-ink-muted">
           Sudah punya akun?{' '}

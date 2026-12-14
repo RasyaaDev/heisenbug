@@ -53,6 +53,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
 
   const totalTargetSeconds = durationMinutes * 60;
   const activePhase = BREATH_PHASES[phaseIndex] ?? BREATH_PHASES[0];
+  const nextPhase = BREATH_PHASES[(phaseIndex + 1) % BREATH_PHASES.length] ?? BREATH_PHASES[0];
 
   useEffect(() => {
     audioRef.current = new BotanicalAmbientEngine();
@@ -81,7 +82,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [running, totalTargetSeconds, onComplete]);
+  }, [running, totalTargetSeconds]);
 
   function handleChangeDuration(minutes: number) {
     setDurationMinutes(minutes);
@@ -125,36 +126,55 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
             </div>
           </div>
 
-          <div className="my-4 flex flex-col items-center justify-center">
-            <p className="tabular text-[28px] font-bold leading-none text-[#111817]">
-              {phaseSecond}
-            </p>
+          <div className="my-4 flex flex-col items-center justify-center text-center">
+            <div className="max-w-[520px]">
+              <p className="text-[22px] font-bold leading-[1.2] text-[#2F5952]">
+                {completed ? 'Napas Selesai' : activePhase.title}
+              </p>
+              <p className="mt-1.5 text-[13.5px] leading-[20px] text-[#4B5B58]">
+                {completed
+                  ? 'Semua siklus napas selesai. Bahu dan pikiranmu sekarang lebih ringan.'
+                  : activePhase.cue}
+              </p>
+              {!completed && (
+                <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#EFF5F1] px-3.5 py-1 text-[12px] text-[#234A42]">
+                  <span className="font-medium">Berikutnya:</span>
+                  <span className="font-bold">{nextPhase.title}</span>
+                  <span className="font-uwind-mono text-[11px] text-[#4B5B58]">
+                    ({nextPhase.shortLabel})
+                  </span>
+                </p>
+              )}
+            </div>
 
             <div
-              className={`mt-4 flex h-[238px] w-[238px] items-center justify-center rounded-full border-[18px] border-[#C6DFD7] bg-white transition-transform sm:h-[260px] sm:w-[260px] ${
+              className={`mt-5 flex h-[238px] w-[238px] items-center justify-center rounded-full border-[18px] border-[#C6DFD7] bg-white transition-transform sm:h-[252px] sm:w-[252px] ${
                 running ? `duration-[4000ms] ease-in-out ${activePhase.scale}` : 'duration-200 ease-out scale-100'
               }`}
             >
               <div className="flex flex-col items-center justify-center">
-                <div className="flex h-[112px] w-[112px] items-center justify-center rounded-full border border-[#D4E6DF] bg-[#F7FBF9]">
+                <div className="flex h-[96px] w-[96px] items-center justify-center rounded-full border border-[#D4E6DF] bg-[#F7FBF9]">
                   <img
                     src={pikoNapas}
                     alt="Piko berlatih napas"
-                    width={90}
-                    height={90}
-                    className="h-[90px] w-[90px] object-contain"
+                    width={78}
+                    height={78}
+                    className="h-[78px] w-[78px] object-contain"
                   />
                 </div>
 
-                <p className="mt-2.5 text-[18px] font-bold text-[#2F5952]">
-                  {completed ? 'Napas Selesai' : activePhase.title}
-                </p>
+                {!completed && (
+                  <p className="mt-2.5 flex items-baseline gap-1 font-uwind-mono text-[#111817]">
+                    <span className="tabular text-[32px] font-bold leading-none">{phaseSecond}</span>
+                    <span className="text-[12px] font-semibold text-[#5E6E6B]">/ 4 dtk</span>
+                  </p>
+                )}
 
                 {completed ? (
                   <button
                     type="button"
                     onClick={onComplete}
-                    className="mt-2.5 inline-flex h-9 items-center justify-center rounded-full bg-[#2F5952] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#244741]"
+                    className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-[#2F5952] px-5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#244741]"
                   >
                     Selesai &amp; Kembali
                   </button>
@@ -165,45 +185,40 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
                     onClick={() => setRunning((prev) => !prev)}
                     className="mt-2.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-2 border-[#2F5952] bg-white px-4 text-[12px] font-semibold text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
                   >
-                  {running ? (
-                    <>
-                      <svg width="11" height="13" viewBox="0 0 14 16" fill="none" aria-hidden="true">
-                        <rect x="2" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
-                        <rect x="8.8" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
-                      </svg>
-                      <span>Jeda</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg width="11" height="13" viewBox="0 0 13 15" fill="none" aria-hidden="true">
-                        <path d="M2 1.8L11.5 7.5L2 13.2V1.8Z" fill="currentColor" />
-                      </svg>
-                      <span>{elapsedSeconds === 0 ? 'Mulai' : 'Lanjut'}</span>
-                    </>
-                  )}
-                </button>
+                    {running ? (
+                      <>
+                        <svg width="11" height="13" viewBox="0 0 14 16" fill="none" aria-hidden="true">
+                          <rect x="2" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                          <rect x="8.8" y="2" width="3.2" height="12" rx="1.2" fill="currentColor" />
+                        </svg>
+                        <span>Jeda</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg width="11" height="13" viewBox="0 0 13 15" fill="none" aria-hidden="true">
+                          <path d="M2 1.8L11.5 7.5L2 13.2V1.8Z" fill="currentColor" />
+                        </svg>
+                        <span>{elapsedSeconds === 0 ? 'Mulai' : 'Lanjut'}</span>
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-2 text-center">
-            <p className="max-w-[520px] text-[13px] leading-[20px] text-[#4B5B58]">
-              {activePhase.cue}
-            </p>
-            <div className="flex items-center gap-3 text-[12px] text-[#566562]">
-              <span className="font-uwind-mono">
-                {Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')} /{' '}
-                {durationMinutes}:00
-              </span>
-              <button
-                type="button"
-                onClick={onComplete}
-                className="font-semibold text-[#2F5952] hover:underline"
-              >
-                Selesai lebih awal
-              </button>
-            </div>
+          <div className="flex items-center justify-center gap-3 text-[12px] text-[#566562]">
+            <span className="font-uwind-mono tabular-nums">
+              {Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')} /{' '}
+              {durationMinutes}:00
+            </span>
+            <button
+              type="button"
+              onClick={onComplete}
+              className="font-semibold text-[#2F5952] hover:underline"
+            >
+              Selesai lebih awal
+            </button>
           </div>
         </div>
 

@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppShell } from '../layouts/AppLayout';
 import { getPlanHistory } from '../lib/api';
 import type { PlanHistoryItem } from '../types/api';
-import { formatFullIndonesianDate, loadHydrationCount, useTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, useTodayIsoDate } from '../utils/dashboardUtils';
 import { loadCareBookings } from '../utils/careStorage';
 import {
   buildMergedCalendarEvents,
@@ -29,7 +29,6 @@ import {
   type CalendarEventItem,
 } from '../utils/kalenderStorage';
 import { normalizeHhmm, normalizeWorkDays } from '../utils/onboardingUtils';
-import { loadRehatSessions } from '../utils/rehatStorage';
 
 export function KalenderPage() {
   const { user, onboardingProfile } = useAuth();
@@ -73,6 +72,7 @@ export function KalenderPage() {
   const [modalFocusedEvent, setModalFocusedEvent] = useState<CalendarEventItem | null>(null);
   const [modalEditEvent, setModalEditEvent] = useState<CalendarEventItem | null>(null);
   const [modalCreateMode, setModalCreateMode] = useState<boolean>(false);
+  const [modalInitialStartTime, setModalInitialStartTime] = useState<string | null>(null);
 
   useEffect(() => {
     setShellConfig({
@@ -139,36 +139,10 @@ export function KalenderPage() {
     [allMergedEvents, filters],
   );
 
-  const nextUpcomingEvent = useMemo(() => {
-    const candidates = filteredWeekEvents.filter(
-      (evt) => evt.source !== 'break' && evt.date >= todayIso,
-    );
-    return candidates[0] ?? filteredWeekEvents.find((evt) => evt.source !== 'break') ?? null;
-  }, [filteredWeekEvents, todayIso]);
-
-  const monthPrefix = `${miniYear}-${String(miniMonth + 1).padStart(2, '0')}-`;
-  const monthNonBreakEvents = useMemo(
-    () => allMergedEvents.filter((e) => e.source !== 'break' && e.date.startsWith(monthPrefix)),
-    [allMergedEvents, monthPrefix],
+  const filteredDayEvents = useMemo(
+    () => filteredWeekEvents.filter((e) => e.date === selectedDate),
+    [filteredWeekEvents, selectedDate],
   );
-  const monthCareCount = useMemo(
-    () => monthNonBreakEvents.filter((e) => e.category === 'care').length,
-    [monthNonBreakEvents],
-  );
-
-  const dayPlan = useMemo(
-    () => plans.find((p) => p.plan_date === selectedDate) ?? null,
-    [plans, selectedDate],
-  );
-  const dayEvents = useMemo(
-    () => allMergedEvents.filter((e) => e.date === selectedDate),
-    [allMergedEvents, selectedDate],
-  );
-  const dayRehatCount = useMemo(
-    () => loadRehatSessions().filter((s) => s.date === selectedDate).length,
-    [selectedDate, view],
-  );
-  const dayHydrationCount = useMemo(() => loadHydrationCount(selectedDate), [selectedDate, view]);
 
   const modalDayPlan = useMemo(
     () => (dayModalDate ? plans.find((p) => p.plan_date === dayModalDate) ?? null : null),
@@ -180,6 +154,7 @@ export function KalenderPage() {
   );
 
   const workDays = normalizeWorkDays(onboardingProfile?.work_days);
+  const workStart = normalizeHhmm(onboardingProfile?.work_start, '09:00');
   const workEnd = normalizeHhmm(onboardingProfile?.work_end, '17:00');
 
   function syncMiniCalendarToIso(iso: string) {
@@ -205,12 +180,19 @@ export function KalenderPage() {
     syncMiniCalendarToIso(nextIso);
   }
 
+  function handleShiftDay(deltaDays: number) {
+    const nextIso = shiftIsoDate(selectedDate, deltaDays);
+    setSelectedDate(nextIso);
+    syncMiniCalendarToIso(nextIso);
+  }
+
   function handleOpenDayModal(
     iso: string,
     editEvent: CalendarEventItem | null = null,
     anchorEl: HTMLElement | null = null,
     focusedEvent: CalendarEventItem | null = null,
     createMode = false,
+    initialStartTime: string | null = null,
   ) {
     if (
       dayModalDate === iso &&
@@ -218,6 +200,7 @@ export function KalenderPage() {
       modalAnchorEl === anchorEl &&
       !editEvent &&
       modalCreateMode === createMode &&
+      modalInitialStartTime === initialStartTime &&
       (focusedEvent?.id ?? null) === (modalFocusedEvent?.id ?? null)
     ) {
       setDayModalDate(null);
@@ -225,6 +208,7 @@ export function KalenderPage() {
       setModalFocusedEvent(null);
       setModalEditEvent(null);
       setModalCreateMode(false);
+      setModalInitialStartTime(null);
       return;
     }
     setSelectedDate(iso);
@@ -233,6 +217,7 @@ export function KalenderPage() {
     setModalEditEvent(editEvent);
     setModalFocusedEvent(focusedEvent);
     setModalCreateMode(createMode);
+    setModalInitialStartTime(initialStartTime);
     setDayModalDate(iso);
   }
 
@@ -303,14 +288,6 @@ export function KalenderPage() {
         }
         onboardingProfile={onboardingProfile}
         timezone={timezone}
-        nextUpcomingEvent={nextUpcomingEvent}
-        monthEventsCount={monthNonBreakEvents.length}
-        monthCareCount={monthCareCount}
-        dayPlan={dayPlan}
-        dayRehatCount={dayRehatCount}
-        dayHydrationCount={dayHydrationCount}
-        onOpenEventDetail={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
-        onOpenTodayDetail={(anchorEl) => handleOpenDayModal(todayIso, null, anchorEl ?? null)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -357,18 +334,18 @@ export function KalenderPage() {
           <KalenderDayDetailView
             selectedDate={selectedDate}
             todayIso={todayIso}
-            dayPlan={dayPlan}
-            dayEvents={dayEvents}
-            rehatCount={dayRehatCount}
-            hydrationCount={dayHydrationCount}
+            dayEvents={filteredDayEvents}
+            showShutdownLine={filters.showShutdownLine}
+            workStart={workStart}
             workEnd={workEnd}
             timezone={timezone}
             onSelectDate={handleSelectDate}
-            onBackToCalendar={() => setView('month')}
-            onEditCustomEvent={(evt, anchorEl) =>
-              handleOpenDayModal(evt.date, evt, anchorEl ?? null)
+            onShiftDay={handleShiftDay}
+            onSwitchView={setView}
+            onClickEvent={(evt, anchorEl) => handleClickCalendarEvent(evt, anchorEl ?? null)}
+            onAddEventAtTime={(iso, startTime, anchorEl) =>
+              handleOpenDayModal(iso, null, anchorEl ?? null, null, true, startTime)
             }
-            onOpenAddEvent={(anchorEl) => handleOpenDayModal(selectedDate, null, anchorEl ?? null)}
           />
         ) : (
           <KalenderWeekView
@@ -404,12 +381,14 @@ export function KalenderPage() {
         initialFocusedEvent={modalFocusedEvent}
         initialEditEvent={modalEditEvent}
         initialCreateMode={modalCreateMode}
+        initialStartTime={modalInitialStartTime}
         onClose={() => {
           setDayModalDate(null);
           setModalAnchorEl(null);
           setModalFocusedEvent(null);
           setModalEditEvent(null);
           setModalCreateMode(false);
+          setModalInitialStartTime(null);
         }}
         onSaveEvent={handleSaveModalEvent}
         onDeleteEvent={handleDeleteModalEvent}
