@@ -4,7 +4,6 @@ import { CareConfirmView } from '../components/care/CareConfirmView';
 import { CareDirectoryView } from '../components/care/CareDirectoryView';
 import { CareProfileView } from '../components/care/CareProfileView';
 import { CareReceiptView } from '../components/care/CareReceiptView';
-import { CareScheduleView } from '../components/care/CareScheduleView';
 import { CareSessionsView } from '../components/care/CareSessionsView';
 import { CARE_CATEGORY_META } from '../components/psychologist/psychologistHelpers';
 import { useAuth } from '../context/AuthContext';
@@ -19,9 +18,10 @@ import {
 import type { CareBookingClientDto, PsychologistProfileDto } from '../types/api';
 import {
   PSYCHOLOGIST_CATALOG,
-  buildCareDateOptions,
   createCareBooking,
+  findFirstAvailableCareSlot,
   getPsychologistById,
+  getSlotsForCareDate,
   loadCareBookings,
   rescheduleCareBooking,
   saveCareReflection,
@@ -33,7 +33,7 @@ import {
 import { formatFullIndonesianDate, getFirstName, useTodayIsoDate } from '../utils/dashboardUtils';
 import { loadSettingsPrefs } from '../utils/settingsStorage';
 
-type CareViewStage = 'directory' | 'profile' | 'schedule' | 'confirm' | 'receipt' | 'sessions';
+type CareViewStage = 'directory' | 'profile' | 'confirm' | 'receipt' | 'sessions';
 
 function mapApiPsychologistToView(item: PsychologistProfileDto): PsychologistProfile {
   const meta = CARE_CATEGORY_META[item.category];
@@ -107,6 +107,7 @@ export function CarePage() {
     searchParams.get('view') === 'sessions' ? 'sessions' : 'directory',
   );
   const [loadingCare, setLoadingCare] = useState<boolean>(() => !isDemo);
+  const [careError, setCareError] = useState<string | null>(null);
   const [submittingBooking, setSubmittingBooking] = useState<boolean>(false);
   const [mutatingBookingId, setMutatingBookingId] = useState<string | null>(null);
   const [apiPsychologists, setApiPsychologists] = useState<PsychologistProfile[]>([]);
@@ -130,10 +131,12 @@ export function CarePage() {
     async (silent = false) => {
       if (isDemo || !user) {
         setLoadingCare(false);
+        setCareError(null);
         return;
       }
       if (!silent) {
         setLoadingCare(true);
+        setCareError(null);
       }
       try {
         const [psyRes, bookingRes] = await Promise.all([
@@ -143,6 +146,7 @@ export function CarePage() {
         const mappedPsys = psyRes.data.psychologists.map(mapApiPsychologistToView);
         setApiPsychologists(mappedPsys);
         setApiBookings(bookingRes.data.bookings.map(mapApiBookingToView));
+        setCareError(null);
         setSelectedPsy((prev) => {
           if (prev) {
             return mappedPsys.find((p) => p.id === prev.id) ?? prev;
@@ -150,7 +154,11 @@ export function CarePage() {
           return mappedPsys[0] ?? null;
         });
       } catch {
-        showNotice('Gagal memuat data psikolog mitra dari server.');
+        const errMessage = 'Gagal memuat data psikolog mitra dari server.';
+        if (!silent) {
+          setCareError(errMessage);
+        }
+        showNotice(errMessage);
       } finally {
         setLoadingCare(false);
       }
@@ -187,26 +195,21 @@ export function CarePage() {
 
   const activePsychologist = selectedPsy ?? allPsychologists[0] ?? null;
 
-  const dateOptions = useMemo(
-    () =>
-      buildCareDateOptions(
+  const pickFirstAvailableSlotForDate = useCallback(
+    (isoDate: string) => {
+      const evaluated = getSlotsForCareDate(
+        isoDate,
         todayIso,
         activePsychologist?.availability,
         activePsychologist?.bookedSlots,
-      ),
-    [todayIso, activePsychologist],
-  );
-
-  const pickFirstAvailableSlotForDate = useCallback(
-    (isoDate: string, opts = dateOptions) => {
-      const target = opts.find((d) => d.isoDate === isoDate);
-      const firstOpenSlot = target?.slots.find((s) => !s.full);
+      );
+      const firstOpenSlot = evaluated.slots.find((s) => !s.full);
       if (firstOpenSlot) {
         setSelectedTimeStart(firstOpenSlot.start);
         setSelectedTimeEnd(firstOpenSlot.end);
       }
     },
-    [dateOptions],
+    [todayIso, activePsychologist],
   );
 
   const resolvePsychologist = useCallback(
@@ -250,14 +253,12 @@ export function CarePage() {
   }
 
   function preparePsychologist(psy: PsychologistProfile) {
-    const psyDates = buildCareDateOptions(todayIso, psy.availability, psy.bookedSlots);
-    const openDay = psyDates.find((d) => d.status === 'open') ?? psyDates[0];
-    const openSlot = openDay?.slots.find((s) => !s.full);
+    const firstOpen = findFirstAvailableCareSlot(todayIso, psy.availability, psy.bookedSlots);
     setSelectedPsy(psy);
     setSelectedFormat(psy.formats.includes('video') ? 'video' : 'chat');
-    setSelectedDateIso(openDay?.isoDate ?? todayIso);
-    setSelectedTimeStart(openSlot?.start ?? psy.defaultSlotTime ?? '16:00');
-    setSelectedTimeEnd(openSlot?.end ?? '16:50');
+    setSelectedDateIso(firstOpen?.isoDate ?? todayIso);
+    setSelectedTimeStart(firstOpen?.start ?? psy.defaultSlotTime ?? '16:00');
+    setSelectedTimeEnd(firstOpen?.end ?? '16:50');
     setReschedulingId(null);
   }
 
@@ -368,35 +369,29 @@ export function CarePage() {
     );
   }
 
+  if (careError && !isDemo && apiPsychologists.length === 0) {
+    return (
+      <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col items-center justify-center gap-3 py-20 text-center">
+        <p className="text-[16px] font-bold text-[#111817]">{careError}</p>
+        <p className="text-[13.5px] text-[#566562]">
+          Periksa koneksi internetmu lalu muat ulang daftar psikolog.
+        </p>
+        <button
+          type="button"
+          onClick={() => void refreshCareApi(false)}
+          className="mt-2 inline-flex h-11 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#234A42]"
+        >
+          Coba Muat Ulang
+        </button>
+      </div>
+    );
+  }
+
   if (stage === 'profile' && activePsychologist) {
     return (
       <CareProfileView
         psychologist={activePsychologist}
-        dateOptions={dateOptions}
-        selectedFormat={selectedFormat}
-        selectedDateIso={selectedDateIso}
-        selectedTimeStart={selectedTimeStart}
-        timezone={timezone}
-        onSelectFormat={setSelectedFormat}
-        onSelectDate={(iso) => {
-          setSelectedDateIso(iso);
-          pickFirstAvailableSlotForDate(iso);
-        }}
-        onSelectTime={(start, end) => {
-          setSelectedTimeStart(start);
-          setSelectedTimeEnd(end);
-        }}
-        onBack={() => goStage('directory')}
-        onContinueToSchedule={() => goStage('schedule')}
-      />
-    );
-  }
-
-  if (stage === 'schedule' && activePsychologist) {
-    return (
-      <CareScheduleView
-        psychologist={activePsychologist}
-        dateOptions={dateOptions}
+        todayIso={todayIso}
         selectedFormat={selectedFormat}
         selectedDateIso={selectedDateIso}
         selectedTimeStart={selectedTimeStart}
@@ -412,8 +407,15 @@ export function CarePage() {
           setSelectedTimeStart(start);
           setSelectedTimeEnd(end);
         }}
-        onBack={() => goStage(reschedulingId ? 'sessions' : 'profile')}
-        onContinue={() => goStage('confirm')}
+        onBack={() => {
+          if (reschedulingId) {
+            setReschedulingId(null);
+            goStage('sessions');
+          } else {
+            goStage('directory');
+          }
+        }}
+        onContinueToConfirm={() => goStage('confirm')}
       />
     );
   }
@@ -434,7 +436,7 @@ export function CarePage() {
         submitting={submittingBooking}
         onNoteChange={setBookingNote}
         onShareWeeklyLoadChange={setShareWeeklyLoad}
-        onBackToSchedule={() => goStage('schedule')}
+        onBackToBooking={() => goStage('profile')}
         onSubmitBooking={() => void handleSubmitBooking()}
       />
     );
@@ -474,7 +476,7 @@ export function CarePage() {
           setSelectedTimeStart(booking.timeStart);
           setSelectedTimeEnd(booking.timeEnd);
           setReschedulingId(booking.id);
-          goStage('schedule');
+          goStage('profile');
         }}
         onCancel={(bookingId) => {
           if (!isDemo) {
@@ -536,7 +538,7 @@ export function CarePage() {
           const psy = resolvePsychologist(psychologistId);
           if (psy) {
             preparePsychologist(psy);
-            goStage('schedule');
+            goStage('profile');
           } else {
             goStage('directory');
           }
@@ -553,13 +555,9 @@ export function CarePage() {
       activeSessionCount={activeSessionCount}
       psychologists={allPsychologists}
       onOpenSessions={() => goStage('sessions')}
-      onSelectProfile={(psy) => {
+      onSelectPsychologist={(psy) => {
         preparePsychologist(psy);
         goStage('profile');
-      }}
-      onSelectSchedule={(psy) => {
-        preparePsychologist(psy);
-        goStage('schedule');
       }}
     />
   );

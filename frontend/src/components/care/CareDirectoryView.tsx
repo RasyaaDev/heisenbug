@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   PSYCHOLOGIST_CATALOG,
-  buildCareDateOptions,
+  findFirstAvailableCareSlot,
   formatSlotShortDate,
   type CareCategoryId,
   type CareSessionFormat,
@@ -18,8 +18,7 @@ interface CareDirectoryViewProps {
   activeSessionCount: number;
   psychologists?: readonly PsychologistProfile[];
   onOpenSessions: () => void;
-  onSelectProfile: (psychologist: PsychologistProfile) => void;
-  onSelectSchedule: (psychologist: PsychologistProfile) => void;
+  onSelectPsychologist: (psychologist: PsychologistProfile) => void;
 }
 
 const pikoCareHero = '/care/mascots/piko-care-hero.webp';
@@ -39,8 +38,7 @@ export function CareDirectoryView({
   activeSessionCount,
   psychologists = PSYCHOLOGIST_CATALOG,
   onOpenSessions,
-  onSelectProfile,
-  onSelectSchedule,
+  onSelectPsychologist,
 }: CareDirectoryViewProps) {
   const [query, setQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<'all' | CareSessionFormat>('all');
@@ -91,7 +89,7 @@ export function CareDirectoryView({
               Hai {firstName}, yuk cari <span className="text-[#2F5952]">teman ngobrol.</span>
             </h1>
             <p className="mt-1.5 text-[13.5px] text-[#4E605C]">
-              Pilih spesialisasi yang pas sama ceritamu. Jurnal curhat tetap aman.
+              Pilih spesialisasi yang pas sama ceritamu.
             </p>
           </div>
 
@@ -229,14 +227,14 @@ export function CareDirectoryView({
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {visiblePsychologists.map((psy) => {
-            const psyDates = psy.availability
-              ? buildCareDateOptions(todayIso, psy.availability, psy.bookedSlots)
-              : null;
-            const firstOpen = psyDates?.find((d) => d.status === 'open');
-            const firstOpenSlot = firstOpen?.slots.find((s) => !s.full);
+            const firstSlot = findFirstAvailableCareSlot(
+              todayIso,
+              psy.availability,
+              psy.bookedSlots,
+            );
             const nextDateIso =
-              firstOpen?.isoDate ?? shiftIsoDate(todayIso, psy.defaultSlotOffsetDays);
-            const nextSlotTime = firstOpenSlot?.start ?? psy.defaultSlotTime;
+              firstSlot?.isoDate ?? shiftIsoDate(todayIso, psy.defaultSlotOffsetDays);
+            const nextSlotTime = firstSlot?.start ?? psy.defaultSlotTime;
             return (
               <article
                 key={psy.id}
@@ -269,28 +267,19 @@ export function CareDirectoryView({
 
                 <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EDF3F1] pt-3">
                   <div>
-                    <p className="text-[11px] text-[#6A7B77]">Slot terdekat</p>
+                    <p className="text-[11px] text-[#5E6E6B]">Slot terdekat</p>
                     <p className="font-uwind-mono text-[12.5px] font-bold text-[#111817]">
                       {formatSlotShortDate(nextDateIso)} · {nextSlotTime} {tzLabel}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectProfile(psy)}
-                      className="inline-flex h-9 items-center justify-center rounded-[10px] px-3 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F2F7F5]"
-                    >
-                      Lihat Profil
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectSchedule(psy)}
-                      className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#244741]"
-                    >
-                      Pilih Jadwal
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onSelectPsychologist(psy)}
+                    className="inline-flex h-10 items-center justify-center rounded-[11px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#234A42]"
+                  >
+                    Pilih &amp; Jadwalkan
+                  </button>
                 </div>
               </article>
             );

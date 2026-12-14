@@ -4,7 +4,6 @@ import {
   type PsychologistProfile,
 } from '../../utils/careStorage';
 import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
-import { CareEmergencyStrip, CareStepHeader } from './CareEmergencyStrip';
 
 interface CareConfirmViewProps {
   psychologist: PsychologistProfile;
@@ -20,7 +19,7 @@ interface CareConfirmViewProps {
   submitting?: boolean;
   onNoteChange: (val: string) => void;
   onShareWeeklyLoadChange: (val: boolean) => void;
-  onBackToSchedule: () => void;
+  onBackToBooking: () => void;
   onSubmitBooking: () => void;
 }
 
@@ -38,193 +37,197 @@ export function CareConfirmView({
   submitting = false,
   onNoteChange,
   onShareWeeklyLoadChange,
-  onBackToSchedule,
+  onBackToBooking,
   onSubmitBooking,
 }: CareConfirmViewProps) {
   const tzLabel = getTimezoneShortLabel(timezone);
 
   return (
-    <div className="flex w-full flex-col gap-5">
-      <CareStepHeader backLabel="Ubah Jadwal & Format" activeStep={3} onBack={onBackToSchedule} />
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="flex flex-col gap-5 rounded-[22px] border border-[#E3ECEA] bg-white p-6">
-          <div>
-            <h1 className="text-[17px] font-bold text-[#111817]">
-              1. Catatan buat psikolog (opsional)
-            </h1>
-            <p className="mt-1 text-[13px] text-[#5E6E6B]">
-              Boleh diisi singkat atau dikosongkan untuk cerita langsung saat sesi.
-            </p>
-            <textarea
-              rows={5}
-              maxLength={500}
-              value={note}
-              onChange={(e) => onNoteChange(e.target.value)}
-              placeholder="Misal: Akhir-akhir ini gampang lelah secara mental di pertengahan minggu dan susah lepas mikirin deadline setelah jam pulang..."
-              className="mt-3 w-full resize-none rounded-[14px] border border-[#7E9691] bg-white p-4 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
-            />
-            <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-[#6A7B77]">
-              <span>Terenkripsi hanya untuk psikolog pilihanmu.</span>
-              <span className="font-uwind-mono">{note.length} / 500</span>
-            </div>
-          </div>
-
-          <div className="border-t border-[#EDF3F1] pt-5">
-            <h2 className="text-[16px] font-bold text-[#111817]">2. Privasi data curhatmu</h2>
-            <label className="mt-3 flex cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                checked={shareWeeklyLoad}
-                onChange={(e) => onShareWeeklyLoadChange(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-[#8FA5A0] accent-[#2F5952]"
+    <div className="flex w-full flex-1 flex-col">
+      <div className="flex flex-1 flex-col overflow-hidden rounded-[22px] border border-[#E3ECEA] bg-white shadow-[var(--uwind-shadow-sm)]">
+        <div className="flex items-center justify-between border-b border-[#E6EFEC] bg-[#F7FAF8] px-5 py-2.5 lg:hidden">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onBackToBooking}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] pr-2 text-[13px] font-semibold text-[#111817] transition-colors duration-150 hover:text-[#2F5952] disabled:opacity-50"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M15 18l-6-6 6-6"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <div>
-                <p className="text-[13.5px] font-semibold text-[#111817]">
-                  Bagikan ringkasan skor beban mental 7 hari terakhir (
-                  {shareWeeklyLoad ? 'Aktif' : 'Default Mati'})
-                </p>
-                <p className="mt-0.5 text-[12px] text-[#5E6E6B]">
-                  Cuma angka tren 1-5 tanpa teks asli curhat atau Brain Dump-mu.
-                </p>
-              </div>
-            </label>
+            </svg>
+            <span>Ubah Jadwal</span>
+          </button>
+          <span className="font-uwind-mono text-[11.5px] font-semibold text-[#5E6E6B] tabular-nums">
+            2 / 2
+          </span>
+        </div>
 
-            <div className="mt-4 flex items-center gap-3 rounded-[14px] bg-[#EBF5F1] px-4 py-3 text-[12.5px] font-medium text-[#234A42]">
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-white text-[#2F5952]">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3Z"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
+        <div className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.25fr)]">
+          <section className="flex flex-col justify-between gap-6 border-b border-[#E6EFEC] bg-[#F7FAF8] p-5 lg:border-b-0 lg:border-r lg:px-7 lg:py-6">
+            <div>
+              <div className="flex items-center gap-4">
+                <div
+                  style={{ backgroundColor: psychologist.avatarBg }}
+                  className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full ring-4 ring-white shadow-[var(--uwind-shadow-sm)] sm:h-[72px] sm:w-[72px]"
+                >
+                  <img
+                    src={psychologist.avatar}
+                    alt={psychologist.name}
+                    className="h-[84%] w-[84%] object-contain"
                   />
-                </svg>
-              </span>
-              <span>Tautan ruang sesi privat aktif otomatis di Sesi Saya 10 menit sebelum mulai.</span>
-            </div>
-          </div>
-
-          <div className="border-t border-[#EDF3F1] pt-5">
-            <h2 className="text-[16px] font-bold text-[#111817]">3. Kirim info konfirmasi ke</h2>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-[#F7FAF9] px-4 py-3">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-[#2F5952] shadow-xs">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect
-                      x="3"
-                      y="5"
-                      width="18"
-                      height="14"
-                      rx="2"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                    />
-                    <path d="M4 7l8 6 8-6" stroke="currentColor" strokeWidth="1.9" />
-                  </svg>
-                </span>
-                <div>
-                  <p className="font-uwind-mono text-[13px] font-bold text-[#111817]">{userEmail}</p>
-                  <p className="text-[11.5px] text-[#5E6E6B]">
-                    Pengingat jadwal &amp; konfirmasi mitra dikirim ke email ini.
-                  </p>
+                </div>
+                <div className="min-w-0">
+                  <span
+                    style={{ backgroundColor: psychologist.tagBg, color: psychologist.tagInk }}
+                    className="inline-flex h-6 items-center rounded-full px-3 text-[11px] font-bold"
+                  >
+                    {psychologist.categoryTag}
+                  </span>
+                  <h2 className="mt-1.5 text-[19px] font-bold leading-[1.3] text-[#111817]">
+                    {psychologist.fullName}
+                  </h2>
                 </div>
               </div>
-              <span className="inline-flex h-7 items-center rounded-full bg-[#E4F2EC] px-3 text-[11.5px] font-bold text-[#234A42]">
-                Email &amp; Sesi Saya Aktif
-              </span>
-            </div>
-          </div>
-        </section>
 
-        <aside className="flex flex-col justify-between rounded-[22px] border border-[#CFE2DB] bg-white p-6">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[18px] font-bold text-[#111817]">Konfirmasi Akhir</h2>
+              <p className="mt-4 text-[13px] leading-[1.6] text-[#4B5B58]">
+                {psychologist.summary}
+              </p>
+
+              <div className="mt-5 divide-y divide-[#E6EFEC] border-y border-[#E6EFEC] text-[13px]">
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-[#5E6E6B]">Tanggal</span>
+                  <span className="text-right font-bold text-[#111817]">
+                    {formatCareFullDate(selectedDateIso)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-[#5E6E6B]">Jam Sesi</span>
+                  <span className="font-uwind-mono font-bold text-[#111817] tabular-nums">
+                    {selectedTimeStart} - {selectedTimeEnd} {tzLabel} · 50 mnt
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-[#5E6E6B]">Format</span>
+                  <span className="font-bold text-[#111817]">
+                    {selectedFormat === 'video' ? 'Online · Video Call' : 'Online · Chat Terstruktur'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-[#5E6E6B]">Konfirmasi ke</span>
+                  <span className="truncate font-uwind-mono text-[12px] font-semibold text-[#111817]">
+                    {userEmail}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={onBackToBooking}
+              className="inline-flex h-11 w-full items-center justify-center rounded-[12px] border border-[#DCE8E4] bg-white px-4 text-[13px] font-semibold text-[#111817] transition-colors duration-150 hover:bg-[#EDF4F2] disabled:opacity-50"
+            >
+              Ubah Jadwal
+            </button>
+          </section>
+
+          <section className="flex flex-col justify-between gap-5 bg-white p-5 lg:px-7 lg:py-6">
+            <div className="flex flex-1 flex-col">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    aria-label="Kembali pilih jadwal"
+                    onClick={onBackToBooking}
+                    className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F2F6F5] text-[#111817] transition-colors duration-150 before:absolute before:-inset-1 before:content-[''] hover:bg-[#E4EEEB] disabled:opacity-50 lg:inline-flex"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M15 18l-6-6 6-6"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <h1 className="text-[18px] font-bold tracking-[-0.015em] text-[#111817] sm:text-[19px]">
+                    {isRescheduling ? 'Konfirmasi Jadwal Baru' : 'Konfirmasi Sesi'}
+                  </h1>
+                </div>
+
+                <span className="hidden font-uwind-mono text-[11.5px] font-semibold text-[#5E6E6B] tabular-nums lg:inline-flex">
+                  2 / 2
+                </span>
+              </div>
+
+              <div className="mt-5 flex flex-1 flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="care-booking-note" className="text-[13px] font-bold text-[#111817]">
+                    Catatan buat psikolog (opsional)
+                  </label>
+                  <span className="font-uwind-mono text-[11.5px] text-[#5E6E6B] tabular-nums">
+                    {note.length} / 500
+                  </span>
+                </div>
+                <textarea
+                  id="care-booking-note"
+                  rows={5}
+                  maxLength={500}
+                  value={note}
+                  onChange={(e) => onNoteChange(e.target.value)}
+                  placeholder="Ceritakan singkat topik yang ingin kamu bahas di sesi nanti..."
+                  className="mt-2 min-h-[150px] w-full flex-1 resize-none rounded-[14px] border border-[#DCE8E4] bg-white p-4 text-[13.5px] leading-[1.6] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
+                />
+              </div>
+
+              <div className="mt-4 rounded-[14px] bg-[#F7FAF8] p-4">
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={shareWeeklyLoad}
+                    onChange={(e) => onShareWeeklyLoadChange(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 rounded border-[#8FA5A0] accent-[#2F5952]"
+                  />
+                  <div>
+                    <p className="text-[13.5px] font-semibold text-[#111817]">
+                      Bagikan ringkasan skor beban mental 7 hari terakhir
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[#5E6E6B]">
+                      Hanya angka tren 1-5, tanpa teks curhat.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end border-t border-[#EDF3F1] pt-4">
               <button
                 type="button"
-                onClick={onBackToSchedule}
-                className="relative text-[12.5px] font-semibold text-[#2F5952] before:absolute before:-inset-2 before:content-[''] hover:underline"
+                disabled={submitting}
+                aria-busy={submitting}
+                onClick={onSubmitBooking}
+                className="inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#2F5952] px-6 text-[13.5px] font-bold text-white transition-colors duration-150 hover:bg-[#234A42] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[240px]"
               >
-                Ubah Jadwal
+                {submitting
+                  ? isRescheduling
+                    ? 'Menyimpan Jadwal...'
+                    : 'Mengirim Booking...'
+                  : isRescheduling
+                    ? 'Simpan Jadwal Baru'
+                    : 'Kirim Permintaan Booking'}
               </button>
             </div>
-
-            <div className="mt-4 flex items-center gap-3">
-              <div
-                style={{ backgroundColor: psychologist.avatarBg }}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[13px]"
-              >
-                <img src={psychologist.avatar} alt={psychologist.name} className="h-10 w-10 object-contain" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[14px] font-bold text-[#111817]">{psychologist.name}</p>
-                <p className="text-[12px] text-[#5E6E6B]">{psychologist.profileTag}</p>
-              </div>
-            </div>
-
-            <div className="mt-5 divide-y divide-[#EDF3F1] border-y border-[#EDF3F1] text-[13px]">
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#5E6E6B]">Format</span>
-                <span className="font-bold text-[#111817]">
-                  {selectedFormat === 'video' ? 'Online · Video Call' : 'Online · Chat Terstruktur'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#5E6E6B]">Tanggal</span>
-                <span className="font-bold text-[#111817]">
-                  {formatCareFullDate(selectedDateIso)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#5E6E6B]">Jam Sesi</span>
-                <span className="font-uwind-mono font-bold text-[#111817]">
-                  {selectedTimeStart} - {selectedTimeEnd} {tzLabel}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-[#5E6E6B]">Durasi</span>
-                <span className="font-bold text-[#111817]">50 menit</span>
-              </div>
-            </div>
-
-            <div className="mt-5 border-l-[3px] border-[#E0A94A] pl-3.5 text-[12px] leading-[18px]">
-              <p className="font-bold text-[#7A5216]">Tarif &amp; Pembayaran Diurus Mitra</p>
-              <p className="mt-0.5 text-[#566562]">
-                Rincian tarif dikirim lewat email setelah jadwal dikonfirmasi.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 flex flex-col gap-2.5">
-            <button
-              type="button"
-              disabled={submitting}
-              aria-busy={submitting}
-              onClick={onSubmitBooking}
-              className="inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#244741] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {submitting
-                ? isRescheduling
-                  ? 'Menyimpan Jadwal...'
-                  : 'Mengirim Booking...'
-                : isRescheduling
-                  ? 'Simpan Jadwal Baru'
-                  : 'Kirim Permintaan Booking'}
-            </button>
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={onBackToSchedule}
-              className="inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#F4F8F7] px-5 text-[13.5px] font-semibold text-[#111817] transition-colors hover:bg-[#E7F0EE] disabled:opacity-50"
-            >
-              Kembali Ubah Jadwal
-            </button>
-          </div>
-        </aside>
+          </section>
+        </div>
       </div>
-
-      <CareEmergencyStrip />
     </div>
   );
 }
