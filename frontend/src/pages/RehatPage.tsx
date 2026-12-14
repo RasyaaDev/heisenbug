@@ -114,7 +114,7 @@ export function RehatPage() {
         onClose={() => changeMode('home')}
         onComplete={() => {
           recordRehatSession(todayIso, 'eye');
-          showNotice('Rehat mata 20-20-20 selesai! Layar kembali normal.');
+          showNotice('Rehat mata 20-20-20 selesai! Matamu pasti terasa lebih segar.');
           changeMode('home');
         }}
       />

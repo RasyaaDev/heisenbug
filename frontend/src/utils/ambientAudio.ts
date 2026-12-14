@@ -39,6 +39,8 @@ export const AMBIENT_PRESETS: readonly AmbientPresetMeta[] = [
   },
 ];
 
+export type BotanicalCueKind = 'start' | 'rise' | 'phase' | 'soft' | 'complete';
+
 export class BotanicalAmbientEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -170,24 +172,81 @@ export class BotanicalAmbientEngine {
     this.clearActiveSources();
   }
 
-  playChime(volumePercent: number): void {
-    if (volumePercent <= 0) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+  unlock(): void {
+    this.ensureContext();
+  }
+
+  private playTone(
+    ctx: AudioContext,
+    frequency: number,
+    startTime: number,
+    duration: number,
+    peakGain: number,
+  ): void {
     const gain = ctx.createGain();
-    const vol = (Math.max(0, Math.min(100, volumePercent)) / 100) * 0.22;
-    const now = ctx.currentTime;
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
     gain.connect(ctx.destination);
 
     const osc = ctx.createOscillator();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(528, now);
+    osc.frequency.setValueAtTime(frequency, startTime);
     osc.connect(gain);
-    osc.start(now);
-    osc.stop(now + 1.45);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.04);
+
+    const harmonicGain = ctx.createGain();
+    harmonicGain.gain.setValueAtTime(0.0001, startTime);
+    harmonicGain.gain.linearRampToValueAtTime(peakGain * 0.24, startTime + 0.02);
+    harmonicGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.65);
+    harmonicGain.connect(ctx.destination);
+
+    const harmonicOsc = ctx.createOscillator();
+    harmonicOsc.type = 'triangle';
+    harmonicOsc.frequency.setValueAtTime(frequency * 2, startTime);
+    harmonicOsc.connect(harmonicGain);
+    harmonicOsc.start(startTime);
+    harmonicOsc.stop(startTime + duration * 0.7 + 0.04);
+  }
+
+  playCue(kind: BotanicalCueKind, volumePercent = 65): void {
+    if (volumePercent <= 0) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const scale = (Math.max(0, Math.min(100, volumePercent)) / 100) * 0.19;
+    const now = ctx.currentTime + 0.01;
+
+    if (kind === 'start') {
+      this.playTone(ctx, 392, now, 0.55, scale * 0.85);
+      this.playTone(ctx, 523.25, now + 0.11, 0.85, scale);
+      return;
+    }
+
+    if (kind === 'rise') {
+      this.playTone(ctx, 440, now, 0.5, scale * 0.8);
+      this.playTone(ctx, 587.33, now + 0.12, 0.9, scale);
+      return;
+    }
+
+    if (kind === 'soft') {
+      this.playTone(ctx, 493.88, now, 0.52, scale * 0.82);
+      this.playTone(ctx, 392, now + 0.13, 0.95, scale * 0.92);
+      return;
+    }
+
+    if (kind === 'complete') {
+      this.playTone(ctx, 523.25, now, 0.65, scale * 0.85);
+      this.playTone(ctx, 659.25, now + 0.13, 0.75, scale * 0.92);
+      this.playTone(ctx, 783.99, now + 0.27, 1.25, scale);
+      return;
+    }
+
+    this.playTone(ctx, 528, now, 0.85, scale * 0.9);
+  }
+
+  playChime(volumePercent: number): void {
+    this.playCue('phase', volumePercent);
   }
 
   dispose(): void {

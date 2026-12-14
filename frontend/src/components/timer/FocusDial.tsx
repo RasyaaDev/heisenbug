@@ -1,4 +1,11 @@
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 
 interface FocusDialProps {
   dark: boolean;
@@ -26,6 +33,14 @@ function formatMinutesSeconds(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    document.documentElement.getAttribute('data-reduce-motion') === 'true' ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  );
+}
+
 export function FocusDial({
   dark,
   totalSeconds,
@@ -36,9 +51,70 @@ export function FocusDial({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
 
+  const [animatedSeconds, setAnimatedSeconds] = useState<number>(() =>
+    prefersReducedMotion() ? remainingSeconds : 0,
+  );
+  const animatedSecondsRef = useRef<number>(animatedSeconds);
+  const hasMountedSweepRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    animatedSecondsRef.current = animatedSeconds;
+  }, [animatedSeconds]);
+
+  useEffect(() => {
+    const target = Math.max(0, Math.min(MAX_DIAL_SECONDS, remainingSeconds));
+    const current = animatedSecondsRef.current;
+
+    if (dragging || prefersReducedMotion()) {
+      animatedSecondsRef.current = target;
+      setAnimatedSeconds(target);
+      hasMountedSweepRef.current = true;
+      return;
+    }
+
+    const delta = Math.abs(target - current);
+    if (delta < 0.5) {
+      animatedSecondsRef.current = target;
+      setAnimatedSeconds(target);
+      hasMountedSweepRef.current = true;
+      return;
+    }
+
+    const isInitialSweep = !hasMountedSweepRef.current;
+    hasMountedSweepRef.current = true;
+
+    if (!isInitialSweep && running && delta <= 2) {
+      animatedSecondsRef.current = target;
+      setAnimatedSeconds(target);
+      return;
+    }
+
+    const durationMs = isInitialSweep ? 680 : 380;
+    const startVal = current;
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const nextVal = startVal + (target - startVal) * eased;
+      animatedSecondsRef.current = nextVal;
+      setAnimatedSeconds(nextVal);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [remainingSeconds, dragging, running]);
+
   const isIdle = !running && remainingSeconds === totalSeconds;
-  const clampedSeconds = Math.max(0, Math.min(MAX_DIAL_SECONDS, remainingSeconds));
-  const fraction = clampedSeconds / MAX_DIAL_SECONDS;
+  const clampedVisualSeconds = Math.max(0, Math.min(MAX_DIAL_SECONDS, animatedSeconds));
+  const fraction = clampedVisualSeconds / MAX_DIAL_SECONDS;
   const displayMinutes = Math.max(1, Math.round(totalSeconds / 60));
 
   const sweepDegrees = fraction * 360;
@@ -131,6 +207,19 @@ export function FocusDial({
       onKeyDown={handleKeyDown}
       className="relative flex h-[min(var(--uwind-timer-dial-size),78vw)] w-[min(var(--uwind-timer-dial-size),78vw)] select-none items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70"
     >
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-[-24px] rounded-full blur-[54px] transition-opacity duration-700 ${
+          dark ? 'bg-[#458069]' : 'bg-[#94CEB7]'
+        } ${
+          running
+            ? 'uwind-timer-halo-breathe'
+            : dark
+              ? 'opacity-[0.14]'
+              : 'opacity-[0.22]'
+        }`}
+      />
+
       <svg
         ref={svgRef}
         viewBox={`0 0 ${DIAL_SIZE} ${DIAL_SIZE}`}
@@ -138,7 +227,16 @@ export function FocusDial({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
-        className={`absolute inset-0 h-full w-full touch-none ${
+        style={
+          running
+            ? {
+                filter: dark
+                  ? 'drop-shadow(0 0 18px rgba(122, 179, 153, 0.18))'
+                  : 'drop-shadow(0 6px 20px rgba(93, 155, 132, 0.18))',
+              }
+            : undefined
+        }
+        className={`relative z-10 h-full w-full touch-none transition-[filter] duration-500 ${
           canDrag ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         }`}
       >
@@ -208,16 +306,19 @@ export function FocusDial({
               <circle
                 cx={tipX}
                 cy={tipY}
-                r="11"
-                fill={dark ? 'rgba(22, 42, 38, 0.24)' : 'rgba(30, 70, 58, 0.16)'}
+                r="13"
+                fill={dark ? 'rgba(22, 42, 38, 0.28)' : 'rgba(30, 70, 58, 0.18)'}
               />
             )}
-            <circle cx={tipX} cy={tipY} r="3.4" fill={handleDotColor} />
+            <circle cx={tipX} cy={tipY} r={dragging ? 4 : 3.4} fill={handleDotColor} />
           </g>
         )}
       </svg>
 
-      <div className="pointer-events-none relative z-10 flex flex-col items-center text-center">
+      <div
+        key={isIdle ? 'idle' : 'active'}
+        className="uwind-timer-swap pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center text-center"
+      >
         {isIdle ? (
           <>
             <span

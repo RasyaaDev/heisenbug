@@ -538,6 +538,446 @@ html[data-text-scale='large'] {
   animation: uwindPikoBob 5.8s ease-in-out infinite;
 }
 
+@keyframes uwindFocusStageIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindFocusFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes uwindDialBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes uwindTimerHaloBreathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 0.44;
+  }
+}
+
+@keyframes uwindTimerSwap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindPopoverDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindPopoverUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindModalPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindNoteEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(12px, -4px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindEqWave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes uwindPortalVeil {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes uwindPortalRing {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes uwindCheckPop {
+  0% {
+    transform: scale(0.84);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.uwind-focus-stage-in {
+  animation: uwindFocusStageIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-focus-fade {
+  animation: uwindFocusFade 340ms ease-out both;
+}
+
+.uwind-dial-bloom {
+  animation: uwindDialBloom 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.uwind-timer-halo-breathe {
+  animation: uwindTimerHaloBreathe 5.2s ease-in-out infinite;
+}
+
+.uwind-timer-swap {
+  animation: uwindTimerSwap 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-popover-down {
+  transform-origin: top center;
+  animation: uwindPopoverDown 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-popover-up {
+  transform-origin: bottom right;
+  animation: uwindPopoverUp 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-modal-backdrop {
+  animation: uwindFocusFade 220ms ease-out both;
+}
+
+.uwind-modal-pop {
+  animation: uwindModalPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-note-in {
+  animation: uwindNoteEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-eq-bar {
+  transform-origin: bottom center;
+  animation: uwindEqWave 1.15s ease-in-out infinite;
+}
+
+.uwind-portal-veil {
+  animation: uwindPortalVeil 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.uwind-portal-ring {
+  animation: uwindPortalRing 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-check-pop {
+  animation: uwindCheckPop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes uwindStretchNeckRight {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  38%,
+  64% {
+    transform: translate3d(4px, 2px, 0) rotate(5deg) scale(1.025);
+  }
+}
+
+@keyframes uwindStretchNeckLeft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  38%,
+  64% {
+    transform: translate3d(-4px, 2px, 0) rotate(-5deg) scale(1.025);
+  }
+}
+
+@keyframes uwindStretchShoulderRoll {
+  0%,
+  100% {
+    transform: translate3d(0, 3px, 0) scale(1.015, 0.98);
+  }
+  28% {
+    transform: translate3d(-2px, -7px, 0) scale(0.975, 1.045);
+  }
+  58% {
+    transform: translate3d(4px, -3px, 0) scale(1.035, 1.005);
+  }
+  82% {
+    transform: translate3d(1px, 4px, 0) scale(1.02, 0.975);
+  }
+}
+
+@keyframes uwindStretchBackReach {
+  0%,
+  100% {
+    transform: translate3d(0, 3px, 0) scale(1, 0.985);
+  }
+  36%,
+  62% {
+    transform: translate3d(0, -9px, 0) scale(0.97, 1.055);
+  }
+}
+
+@keyframes uwindStretchWristRight {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  42%,
+  66% {
+    transform: translate3d(6px, -2px, 0) rotate(4deg) scale(1.03);
+  }
+}
+
+@keyframes uwindStretchWristLeft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  42%,
+  66% {
+    transform: translate3d(-6px, -2px, 0) rotate(-4deg) scale(1.03);
+  }
+}
+
+@keyframes uwindStretchShake {
+  0%,
+  100% {
+    transform: translate3d(-3px, 0, 0) rotate(-4.5deg);
+  }
+  25% {
+    transform: translate3d(3px, -3px, 0) rotate(4.5deg);
+  }
+  50% {
+    transform: translate3d(-3px, -1px, 0) rotate(-4deg);
+  }
+  75% {
+    transform: translate3d(3px, -3px, 0) rotate(4deg);
+  }
+}
+
+@keyframes uwindStretchRipple {
+  0% {
+    transform: scale(0.68);
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.48;
+  }
+  100% {
+    transform: scale(1.02);
+    opacity: 0;
+  }
+}
+
+@keyframes uwindCueLift {
+  0%,
+  100% {
+    transform: translate3d(0, 2px, 0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+    opacity: 0.95;
+  }
+}
+
+.uwind-stretch-neck-right {
+  transform-origin: 50% 80%;
+  animation: uwindStretchNeckRight 4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.uwind-stretch-neck-left {
+  transform-origin: 50% 80%;
+  animation: uwindStretchNeckLeft 4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.uwind-stretch-shoulder-roll {
+  transform-origin: 50% 65%;
+  animation: uwindStretchShoulderRoll 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.uwind-stretch-back-reach {
+  transform-origin: 50% 85%;
+  animation: uwindStretchBackReach 4.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.uwind-stretch-wrist-right {
+  transform-origin: 50% 72%;
+  animation: uwindStretchWristRight 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.uwind-stretch-wrist-left {
+  transform-origin: 50% 72%;
+  animation: uwindStretchWristLeft 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.uwind-stretch-shake {
+  transform-origin: 50% 65%;
+  animation: uwindStretchShake 0.85s ease-in-out infinite;
+}
+
+.uwind-stretch-ripple {
+  animation: uwindStretchRipple 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.uwind-cue-lift {
+  animation: uwindCueLift 2.1s ease-in-out infinite;
+}
+
+@keyframes uwindBreathWaveOut {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.58;
+  }
+  100% {
+    transform: scale(1.03);
+    opacity: 0;
+  }
+}
+
+@keyframes uwindBreathWaveIn {
+  0% {
+    transform: scale(1.01);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.52;
+  }
+  100% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes uwindBreathHoldPulse {
+  0%,
+  100% {
+    transform: scale(0.97);
+    opacity: 0.34;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.62;
+  }
+}
+
+@keyframes uwindSecondPop {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(0, 4px, 0) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uwindGazeTravel {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0) scale(1);
+    opacity: 0.35;
+  }
+}
+
+.uwind-breath-wave-out {
+  animation: uwindBreathWaveOut 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.uwind-breath-wave-in {
+  animation: uwindBreathWaveIn 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.uwind-breath-hold-pulse {
+  animation: uwindBreathHoldPulse 2s ease-in-out infinite;
+}
+
+.uwind-second-pop {
+  animation: uwindSecondPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uwind-gaze-travel {
+  animation: uwindGazeTravel 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .uwind-orbit-slow,
   .uwind-shimmer-sweep,
@@ -545,7 +985,35 @@ html[data-text-scale='large'] {
   .uwind-sort-chip,
   .uwind-piko-bob,
   .uwind-piko-bob-calm,
-  .uwind-breath-halo {
+  .uwind-breath-halo,
+  .uwind-timer-halo-breathe,
+  .uwind-eq-bar,
+  .uwind-focus-stage-in,
+  .uwind-focus-fade,
+  .uwind-dial-bloom,
+  .uwind-timer-swap,
+  .uwind-popover-down,
+  .uwind-popover-up,
+  .uwind-modal-backdrop,
+  .uwind-modal-pop,
+  .uwind-note-in,
+  .uwind-portal-veil,
+  .uwind-portal-ring,
+  .uwind-check-pop,
+  .uwind-stretch-neck-right,
+  .uwind-stretch-neck-left,
+  .uwind-stretch-shoulder-roll,
+  .uwind-stretch-back-reach,
+  .uwind-stretch-wrist-right,
+  .uwind-stretch-wrist-left,
+  .uwind-stretch-shake,
+  .uwind-stretch-ripple,
+  .uwind-cue-lift,
+  .uwind-breath-wave-out,
+  .uwind-breath-wave-in,
+  .uwind-breath-hold-pulse,
+  .uwind-second-pop,
+  .uwind-gaze-travel {
     animation: none;
   }
 }

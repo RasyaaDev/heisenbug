@@ -59,20 +59,20 @@ export function BreakPromptOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Waktunya rehat sebentar"
-      className={`fixed inset-0 z-50 flex items-center justify-center p-4 font-manrope transition-colors duration-500 ${
+      className={`uwind-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 font-manrope transition-colors duration-500 ${
         activity === 'eye' ? 'bg-[#0C1715]/98' : 'bg-[#152421]'
       }`}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#24423C] opacity-45 blur-[110px]"
+        className="uwind-timer-halo-breathe pointer-events-none fixed left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#24423C] opacity-45 blur-[110px]"
       />
 
-      <div className="relative z-10 flex w-full max-w-[668px] flex-col items-center rounded-[24px] border border-[#28403B] bg-[#1E332F] px-6 py-9 text-center shadow-[0_24px_60px_rgba(0,0,0,0.4)] sm:px-9 sm:py-10">
+      <div className="uwind-modal-pop relative z-10 flex w-full max-w-[668px] flex-col items-center rounded-[24px] border border-[#28403B] bg-[#1E332F] px-6 py-9 text-center shadow-[0_24px_60px_rgba(0,0,0,0.4)] sm:px-9 sm:py-10">
         <img
           src={pikoRehat}
           alt="Piko mengajak rehat sebentar"
-          className="h-[96px] w-[96px] object-contain sm:h-[104px] sm:w-[104px]"
+          className="uwind-piko-bob-calm h-[96px] w-[96px] object-contain sm:h-[104px] sm:w-[104px]"
         />
 
         {activity === null ? (

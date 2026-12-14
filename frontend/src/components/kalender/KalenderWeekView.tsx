@@ -188,10 +188,8 @@ export function KalenderWeekView({
                             onClick={(e) => onClickEvent(evt, e.currentTarget)}
                             style={{
                               backgroundColor: style.bg,
-                              borderColor: style.border,
-                              borderLeftColor: style.accent,
                             }}
-                            className="flex w-full flex-col rounded-[8px] border border-l-[3px] p-2.5 text-left transition-transform hover:-translate-y-0.5"
+                            className="flex w-full flex-col rounded-[8px] p-2.5 text-left transition-transform hover:-translate-y-0.5"
                           >
                             <span className="line-clamp-2 text-[12px] font-bold leading-[16px] text-[#111817]">
                               {evt.title}

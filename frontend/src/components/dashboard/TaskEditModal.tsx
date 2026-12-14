@@ -135,13 +135,13 @@ export function TaskEditModal({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#111817]/40 p-4 backdrop-blur-[2px]"
+      className="uwind-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#111817]/40 p-4 backdrop-blur-[2px]"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-edit-modal-title"
-        className="w-full max-w-[492px] rounded-[22px] border border-[#DCE8E4] bg-white p-5 shadow-[0_22px_54px_rgba(17,24,23,0.2)] sm:p-6"
+        className="uwind-modal-pop w-full max-w-[492px] rounded-[22px] border border-[#DCE8E4] bg-white p-5 shadow-[0_22px_54px_rgba(17,24,23,0.2)] sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>

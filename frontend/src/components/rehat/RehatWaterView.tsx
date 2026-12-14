@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { WaterGlassLog } from '../../utils/rehatStorage';
 
 interface RehatWaterViewProps {
@@ -10,9 +11,66 @@ interface RehatWaterViewProps {
   onBack: () => void;
 }
 
-const pikoMinum = '/rehat/mascots/piko-minum.png';
+interface WaterMoodState {
+  id: 'empty' | 'sipping' | 'hydrated' | 'goal_done';
+  imageSrc: string;
+  alt: string;
+  headline: string;
+  description: string;
+}
 
 const SUGGESTED_TIMES = ['09:15', '11:30', '13:45', '14:45', '15:45', '16:45'];
+
+function resolveWaterMood(filledCount: number, justSipped: boolean): WaterMoodState {
+  if (filledCount >= 6) {
+    return {
+      id: 'goal_done',
+      imageSrc: '/rehat/minum/goal-done.png',
+      alt: 'Piko merayakan target 6 gelas air tercapai',
+      headline: 'Target 6 gelas hari ini tercapai!',
+      description:
+        'Keren banget, asupan cairanmu hari ini sudah terjaga dengan baik. Tubuh dan fokus tetap segar.',
+    };
+  }
+  if (justSipped) {
+    return {
+      id: 'sipping',
+      imageSrc: '/rehat/minum/sipping.png',
+      alt: 'Piko sedang minum segelas air putih dengan segar',
+      headline: 'Segar! Satu tegukan sudah tercatat.',
+      description:
+        'Minum pelan-pelan di sela kerja bantu menjaga fokus tetap stabil tanpa terasa berat.',
+    };
+  }
+  if (filledCount === 0) {
+    return {
+      id: 'empty',
+      imageSrc: '/rehat/minum/empty.png',
+      alt: 'Piko memegang gelas kosong mengajak mulai minum air',
+      headline: 'Ambil segelas air putih dulu, yuk.',
+      description:
+        'Seteguk air membantu menyegarkan fokus di sela sesi kerja panjang tanpa harus meninggalkan meja terlalu lama.',
+    };
+  }
+  if (filledCount <= 2) {
+    return {
+      id: 'sipping',
+      imageSrc: '/rehat/minum/sipping.png',
+      alt: 'Piko menikmati tegukan air putih',
+      headline: 'Awal yang bagus, jaga ritme minummu.',
+      description:
+        'Seteguk demi seteguk di sela pekerjaan bantu jaga energi dan konsentrasi sampai sore.',
+    };
+  }
+  return {
+    id: 'hydrated',
+    imageSrc: '/rehat/minum/hydrated.png',
+    alt: 'Piko bersemangat dengan segelas air putih',
+    headline: 'Mantap! Sedikit lagi capai 6 gelas.',
+    description:
+      'Hidrasi hari ini sudah berjalan sangat baik. Tetap sisipkan jeda minum ringan tiap jam kerja.',
+  };
+}
 
 export function RehatWaterView({
   logs,
@@ -24,6 +82,33 @@ export function RehatWaterView({
   onBack,
 }: RehatWaterViewProps) {
   const filledCount = logs.length;
+  const [justSipped, setJustSipped] = useState(false);
+  const prevCountRef = useRef(filledCount);
+  const sipTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (filledCount > prevCountRef.current && filledCount < 6) {
+      setJustSipped(true);
+      if (sipTimerRef.current !== null) {
+        window.clearTimeout(sipTimerRef.current);
+      }
+      sipTimerRef.current = window.setTimeout(() => {
+        sipTimerRef.current = null;
+        setJustSipped(false);
+      }, 1800);
+    }
+    prevCountRef.current = filledCount;
+  }, [filledCount]);
+
+  useEffect(() => {
+    return () => {
+      if (sipTimerRef.current !== null) {
+        window.clearTimeout(sipTimerRef.current);
+      }
+    };
+  }, []);
+
+  const waterMood = resolveWaterMood(filledCount, justSipped);
 
   return (
     <div className="flex w-full flex-col">
@@ -37,12 +122,18 @@ export function RehatWaterView({
 
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-          <div className="flex h-[136px] w-[136px] shrink-0 items-center justify-center rounded-full bg-[#F3F8F6]">
-            <img
-              src={pikoMinum}
-              alt="Piko mengajak minum air putih"
-              className="h-[118px] w-[118px] object-contain"
-            />
+          <div className="flex h-[142px] w-[142px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F8F6]">
+            <div
+              key={waterMood.id}
+              data-water-mood={waterMood.id}
+              className="uwind-timer-swap flex h-full w-full items-center justify-center"
+            >
+              <img
+                src={waterMood.imageSrc}
+                alt={waterMood.alt}
+                className="h-[124px] w-[124px] object-contain"
+              />
+            </div>
           </div>
 
           <div className="max-w-[520px]">
@@ -50,11 +141,10 @@ export function RehatWaterView({
               HIDRASI RINGAN · TANPA TARGET BERAT
             </p>
             <h1 className="mt-2 text-[26px] font-bold leading-[34px] tracking-[-0.02em] text-[#111817]">
-              Ambil segelas air putih dulu, yuk.
+              {waterMood.headline}
             </h1>
             <p className="mt-2 text-[14px] leading-[22px] text-[#4B5B58]">
-              Seteguk air membantu menyegarkan fokus di sela sesi kerja panjang tanpa harus
-              meninggalkan meja terlalu lama.
+              {waterMood.description}
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -62,7 +152,7 @@ export function RehatWaterView({
                 type="button"
                 disabled={filledCount >= 6}
                 onClick={onAddGlass}
-                className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#2F5952] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#244741] disabled:opacity-55"
+                className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-[#2F5952] px-5 text-[13.5px] font-semibold text-white transition-all hover:bg-[#244741] active:scale-[0.98] disabled:opacity-55"
               >
                 <svg width="14" height="16" viewBox="0 0 16 18" fill="none" aria-hidden="true">
                   <path

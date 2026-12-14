@@ -58,7 +58,7 @@ export function AmbientAudioPill({
         <div
           role="dialog"
           aria-label="Pengaturan suara ambient"
-          className={`absolute bottom-[calc(100%+12px)] right-0 z-40 w-[290px] rounded-[18px] border p-4 ${
+          className={`uwind-popover-up absolute bottom-[calc(100%+12px)] right-0 z-40 w-[290px] rounded-[18px] border p-4 ${
             dark
               ? 'border-[#2B433E] bg-[#1A2D29] text-[#EDF4F2] shadow-[0_18px_40px_rgba(0,0,0,0.42)]'
               : 'border-[#DCEAE4] bg-white text-[#111817] shadow-[0_14px_34px_rgba(17,24,23,0.12)]'
@@ -188,29 +188,31 @@ export function AmbientAudioPill({
                 dark ? 'text-[#84A39B]' : 'text-[#5E7670]'
               }`}
             >
-              <span className="inline-flex items-end gap-[2px]" aria-hidden="true">
+              <span className="inline-flex h-[11px] items-end gap-[2px]" aria-hidden="true">
                 <span
-                  className={`w-[2px] rounded-full transition-all ${
+                  className={`w-[2px] rounded-full transition-colors ${
                     isActivelyPlaying
-                      ? 'h-[8px] animate-pulse bg-[#7AB399]'
+                      ? 'uwind-eq-bar h-[9px] bg-[#7AB399]'
                       : dark
                         ? 'h-[4px] bg-[#506B64]'
                         : 'h-[4px] bg-[#A7BDB7]'
                   }`}
                 />
                 <span
-                  className={`w-[2px] rounded-full transition-all ${
+                  style={isActivelyPlaying ? { animationDelay: '180ms' } : undefined}
+                  className={`w-[2px] rounded-full transition-colors ${
                     isActivelyPlaying
-                      ? 'h-[11px] animate-pulse bg-[#7AB399] [animation-delay:150ms]'
+                      ? 'uwind-eq-bar h-[11px] bg-[#7AB399]'
                       : dark
                         ? 'h-[6px] bg-[#506B64]'
                         : 'h-[6px] bg-[#A7BDB7]'
                   }`}
                 />
                 <span
-                  className={`w-[2px] rounded-full transition-all ${
+                  style={isActivelyPlaying ? { animationDelay: '340ms' } : undefined}
+                  className={`w-[2px] rounded-full transition-colors ${
                     isActivelyPlaying
-                      ? 'h-[6px] animate-pulse bg-[#7AB399] [animation-delay:300ms]'
+                      ? 'uwind-eq-bar h-[8px] bg-[#7AB399]'
                       : dark
                         ? 'h-[3px] bg-[#506B64]'
                         : 'h-[3px] bg-[#A7BDB7]'
@@ -229,7 +231,7 @@ export function AmbientAudioPill({
             type="button"
             aria-label="Suara ambient sebelumnya"
             onClick={() => onStepPreset(-1)}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-all active:scale-90 ${
               dark
                 ? 'text-[#8FAD9F] hover:bg-[#243B36] hover:text-white'
                 : 'text-[#5E7670] hover:bg-[#EEF6F2] hover:text-[#111817]'
@@ -250,7 +252,7 @@ export function AmbientAudioPill({
             type="button"
             aria-label={isActivelyPlaying ? 'Jeda suara ambient' : 'Putar suara ambient'}
             onClick={onTogglePlay}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-all active:scale-90 ${
               dark
                 ? 'bg-[#263F3A] text-[#EDF4F2] hover:bg-[#304F48]'
                 : 'bg-[#EFF6F3] text-[#1A352F] hover:bg-[#E1EFE9]'
@@ -272,7 +274,7 @@ export function AmbientAudioPill({
             type="button"
             aria-label="Suara ambient berikutnya"
             onClick={() => onStepPreset(1)}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-all active:scale-90 ${
               dark
                 ? 'text-[#8FAD9F] hover:bg-[#243B36] hover:text-white'
                 : 'text-[#5E7670] hover:bg-[#EEF6F2] hover:text-[#111817]'

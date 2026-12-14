@@ -193,10 +193,9 @@ export function KalenderMonthView({
                             }}
                             style={{
                               backgroundColor: style.bg,
-                              borderLeftColor: style.accent,
                               color: style.metaColor,
                             }}
-                            className="block w-full truncate rounded-[5px] border-l-[3px] px-2 py-1 text-left text-[11px] font-semibold transition-opacity hover:opacity-85"
+                            className="block w-full truncate rounded-[6px] px-2 py-1 text-left text-[11px] font-semibold transition-opacity hover:opacity-85"
                           >
                             {evt.title}
                           </button>

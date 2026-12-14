@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { Link } from 'react-router-dom';
 import type { DailyPlan, MentalLoadLevel, OnboardingProfile, PlanTask, UpdateTaskPayload } from '../../types/api';
 import {
   describeTaskSessions,
@@ -7,6 +8,7 @@ import {
 } from '../../utils/dashboardUtils';
 import { PikoClarificationPanel } from './PikoClarificationPanel';
 import { TaskEditModal } from './TaskEditModal';
+import { loadStudioTheme, type StudioTheme } from '../../utils/timerStorage';
 
 interface FokusPlanViewProps {
   plan: DailyPlan;
@@ -46,10 +48,20 @@ export function FokusPlanView({
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [dragOverTaskId, setDragOverTaskId] = useState<string | null>(null);
   const [reorderMenuTaskId, setReorderMenuTaskId] = useState<string | null>(null);
+  const [enteringFocus, setEnteringFocus] = useState(false);
+  const [portalTheme, setPortalTheme] = useState<StudioTheme>('dark');
   const inlineInputRef = useRef<HTMLInputElement | null>(null);
   const reorderMenuRef = useRef<HTMLDivElement | null>(null);
+  const portalTimerRef = useRef<number | null>(null);
   const cancellingInlineRef = useRef(false);
 
+  useEffect(() => {
+    return () => {
+      if (portalTimerRef.current !== null) {
+        window.clearTimeout(portalTimerRef.current);
+      }
+    };
+  }, []);
   const orderedQueue = useMemo(
     () => [...plan.main_tasks, ...plan.side_tasks],
     [plan.main_tasks, plan.side_tasks],
@@ -62,6 +74,11 @@ export function FokusPlanView({
 
   const mainMinutes = plan.main_tasks.reduce((sum, t) => sum + t.estimated_minutes, 0);
   const nextIncompleteTask = orderedQueue.find((t) => t.status !== 'done') ?? null;
+  const completedCount = orderedQueue.filter((t) => t.status === 'done').length;
+  const allTasksDone = orderedQueue.length > 0 && nextIncompleteTask === null;
+  const nextIncompleteNumber = nextIncompleteTask
+    ? orderedQueue.findIndex((t) => t.id === nextIncompleteTask.id) + 1
+    : 0;
 
   useEffect(() => {
     if (inlineEditTaskId && inlineInputRef.current) {
@@ -91,8 +108,22 @@ export function FokusPlanView({
   }, [reorderMenuTaskId]);
 
   function handleStartDayQueue() {
-    const firstTodo = nextIncompleteTask ?? orderedQueue[0] ?? null;
-    onStartBotanicalStudio(firstTodo?.id);
+    if (enteringFocus || !nextIncompleteTask) return;
+    const reduced =
+      document.documentElement.getAttribute('data-reduce-motion') === 'true' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+    if (reduced) {
+      onStartBotanicalStudio(nextIncompleteTask.id);
+      return;
+    }
+
+    setPortalTheme(loadStudioTheme());
+    setEnteringFocus(true);
+    portalTimerRef.current = window.setTimeout(() => {
+      portalTimerRef.current = null;
+      onStartBotanicalStudio(nextIncompleteTask.id);
+    }, 300);
   }
 
   function startInlineTitleEdit(task: PlanTask) {
@@ -197,43 +228,65 @@ export function FokusPlanView({
   }
 
   return (
-    <div className="flex w-full flex-col gap-5 py-2 lg:py-4">
+    <div
+      className={`flex w-full flex-col gap-5 py-2 transition-all duration-300 lg:py-4 ${
+        enteringFocus ? 'scale-[0.985] opacity-40' : ''
+      }`}
+    >
       <section
         style={{ paddingTop: 'var(--uwind-fokus-hero-py)', paddingBottom: 'var(--uwind-fokus-hero-py)' }}
-        className="relative overflow-hidden rounded-[24px] border border-[#CBE2D9] bg-[linear-gradient(118deg,#DCF0E7_0%,#EBF6F1_56%,#F6F8EC_100%)] px-6 sm:px-8"
+        className="uwind-focus-stage-in relative overflow-hidden rounded-[24px] border border-[#CBE2D9] bg-[linear-gradient(118deg,#DCF0E7_0%,#EBF6F1_56%,#F6F8EC_100%)] px-6 sm:px-8"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-20 h-[280px] w-[340px] rounded-full bg-[#C4E3D7] opacity-65 blur-[65px]"
+          className="uwind-ambient-drift pointer-events-none absolute -right-10 -top-20 h-[280px] w-[340px] rounded-full bg-[#C4E3D7] opacity-65 blur-[65px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-[28%] top-4 h-[140px] w-[260px] rounded-full bg-[#FBF1D9] opacity-70 blur-[55px]"
+          className="uwind-ambient-drift pointer-events-none absolute left-[28%] top-4 h-[140px] w-[260px] rounded-full bg-[#FBF1D9] opacity-70 blur-[55px]"
+          style={{ animationDelay: '2.4s' }}
         />
 
         <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center lg:gap-8">
           <div className="min-w-0 flex-1">
             <h1 className="flex flex-wrap items-center gap-2.5 text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[#111817] sm:text-[length:var(--uwind-hero-h1-size)]">
-              <span>Mulai hari ini,</span>
-              <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#356059] bg-white pl-1.5 pr-3.5 text-[13px] font-bold tracking-normal text-[#1E4648]">
-                <img
-                  src={pikoChecklist}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-[28px] w-[28px] object-contain"
-                />
-                <span>
-                  {plan.main_tasks.length > 0 ? plan.main_tasks.length : orderedQueue.length} Tugas
-                </span>
-              </span>
-              <span className="text-[#1E4648]">jalan berurutan.</span>
+              {allTasksDone ? (
+                <>
+                  <span>Semua target hari ini</span>
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#356059] bg-white pl-2 pr-3.5 text-[13px] font-bold tracking-normal text-[#1E4648]">
+                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#356059] text-[11px] text-white">
+                      ✓
+                    </span>
+                    <span>{completedCount} Selesai</span>
+                  </span>
+                  <span className="text-[#1E4648]">sudah beres.</span>
+                </>
+              ) : (
+                <>
+                  <span>Mulai hari ini,</span>
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#356059] bg-white pl-1.5 pr-3.5 text-[13px] font-bold tracking-normal text-[#1E4648]">
+                    <img
+                      src={pikoChecklist}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-[28px] w-[28px] object-contain"
+                    />
+                    <span>
+                      {plan.main_tasks.length > 0 ? plan.main_tasks.length : orderedQueue.length} Tugas
+                    </span>
+                  </span>
+                  <span className="text-[#1E4648]">jalan berurutan.</span>
+                </>
+              )}
             </h1>
 
             <p className="mt-2.5 max-w-[580px] text-[13.5px] leading-[21px] text-[#2B4644]">
-              Satu tombol untuk langsung memulai semua tugas berurutan sesuai waktunya masing-masing.
+              {allTasksDone
+                ? 'Kerja bagus! Semua tugas hari ini sudah selesai. Kamu bisa lanjut Ritual Tutup Hari atau susun curhat baru.'
+                : 'Satu tombol untuk langsung memulai semua tugas berurutan sesuai waktunya masing-masing.'}
             </p>
 
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={onNewCurhat}
@@ -242,6 +295,16 @@ export function FokusPlanView({
                 <span className="text-[16px] font-bold leading-none text-[#356059]">+</span>
                 <span>Curhat Baru</span>
               </button>
+
+              {allTasksDone && (
+                <Link
+                  to="/tutup-hari"
+                  className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#356059] px-4 text-[13.5px] font-semibold text-white shadow-[0_2px_0_#203D38] transition-colors hover:bg-[#2A4E48]"
+                >
+                  <span>Lanjut Tutup Hari</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              )}
             </div>
           </div>
 
@@ -251,23 +314,56 @@ export function FokusPlanView({
               alt="Piko membawa checklist rencana harian"
               width={148}
               height={148}
-              className="hidden h-[var(--uwind-fokus-mascot-size)] w-[var(--uwind-fokus-mascot-size)] shrink-0 object-contain md:block lg:-ml-6"
+              className="uwind-piko-bob-calm hidden h-[var(--uwind-fokus-mascot-size)] w-[var(--uwind-fokus-mascot-size)] shrink-0 object-contain md:block lg:-ml-6"
             />
 
-            <button
-              type="button"
-              onClick={handleStartDayQueue}
-              disabled={orderedQueue.length === 0}
-              className="inline-flex h-[48px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-[14px] bg-[#356059] px-6 text-[14.5px] font-bold text-white shadow-[0_3px_0_#203D38] transition-colors hover:bg-[#2A4E48] disabled:opacity-50 lg:min-w-[196px] lg:w-auto lg:px-7 lg:text-[15px]"
-            >
-              <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden="true">
-                <path
-                  d="M2 1.8C2 1.1 2.75 0.65 3.35 1L11.2 5.65C11.8 6 11.8 6.85 11.2 7.2L3.35 11.85C2.75 12.2 2 11.75 2 11.05V1.8Z"
-                  fill="#FFFFFF"
-                />
-              </svg>
-              <span>Mulai Hari Ini</span>
-            </button>
+            {allTasksDone ? (
+              <button
+                type="button"
+                disabled
+                aria-label="Semua tugas hari ini sudah selesai"
+                className="inline-flex h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border border-[#B5D5C7] bg-[#DCEEE6] px-6 text-[14.5px] font-bold text-[#234A42] opacity-100 disabled:cursor-default disabled:opacity-100 lg:min-w-[196px] lg:w-auto lg:px-7 lg:text-[15px]"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M5 12.5L10 17.5L19 7.5"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>Semua Selesai</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartDayQueue}
+                disabled={!nextIncompleteTask || enteringFocus}
+                className="group/cta inline-flex h-[48px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-[14px] bg-[#356059] px-6 text-[14.5px] font-bold text-white shadow-[0_3px_0_#203D38] transition-all duration-200 hover:-translate-y-[1.5px] hover:bg-[#2A4E48] hover:shadow-[0_6px_16px_rgba(32,61,56,0.28)] active:translate-y-[1px] active:scale-[0.98] disabled:opacity-50 lg:min-w-[196px] lg:w-auto lg:px-7 lg:text-[15px]"
+              >
+                <svg
+                  width="13"
+                  height="14"
+                  viewBox="0 0 13 14"
+                  fill="none"
+                  aria-hidden="true"
+                  className="transition-transform duration-200 group-hover/cta:translate-x-0.5"
+                >
+                  <path
+                    d="M2 1.8C2 1.1 2.75 0.65 3.35 1L11.2 5.65C11.8 6 11.8 6.85 11.2 7.2L3.35 11.85C2.75 12.2 2 11.75 2 11.05V1.8Z"
+                    fill="#FFFFFF"
+                  />
+                </svg>
+                <span>
+                  {enteringFocus
+                    ? 'Membuka Ruang Fokus...'
+                    : completedCount > 0 && nextIncompleteNumber > 1
+                      ? `Lanjut Tugas #${nextIncompleteNumber}`
+                      : 'Mulai Hari Ini'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -298,7 +394,10 @@ export function FokusPlanView({
         </div>
       )}
 
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+      <div
+        className="uwind-focus-stage-in mt-1 flex flex-wrap items-center justify-between gap-3"
+        style={{ animationDelay: '70ms' }}
+      >
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-[#E5F2EC]">
             <svg width="16" height="18" viewBox="0 0 16 18" fill="none" aria-hidden="true">
@@ -354,12 +453,13 @@ export function FokusPlanView({
               onDragOver={(e) => handleDragOver(e, task.id)}
               onDrop={(e) => void handleDrop(e, task.id)}
               onDragEnd={handleDragEnd}
-              className={`group relative flex flex-col justify-between gap-4 rounded-[20px] bg-white px-4 py-[var(--uwind-fokus-card-py)] transition-all sm:flex-row sm:items-center sm:px-5 ${
+              style={{ animationDelay: `${110 + idx * 55}ms` }}
+              className={`uwind-focus-stage-in group relative flex flex-col justify-between gap-4 rounded-[20px] bg-white px-4 py-[var(--uwind-fokus-card-py)] transition-all duration-200 hover:-translate-y-[1px] sm:flex-row sm:items-center sm:px-5 ${
                 isDragOver
                   ? 'border-2 border-[#356059] bg-[#F5FBF8] ring-2 ring-[#356059]/20'
                   : isPrimary
-                    ? 'border-[1.5px] border-[#356059] shadow-[0_4px_0_#B9D4CA]'
-                    : 'border border-[#DCE8E6] shadow-[0_4px_0_#DFEBE7]'
+                    ? 'border-[1.5px] border-[#356059] shadow-[0_4px_0_#B9D4CA] hover:shadow-[0_6px_16px_rgba(35,74,66,0.1)]'
+                    : 'border border-[#DCE8E6] shadow-[0_4px_0_#DFEBE7] hover:shadow-[0_6px_16px_rgba(35,74,66,0.07)]'
               } ${isDone ? 'opacity-70' : ''} ${isDragging ? 'opacity-50' : ''}`}
             >
               <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
@@ -408,7 +508,7 @@ export function FokusPlanView({
                     <div
                       role="menu"
                       aria-label={`Pindahkan urutan ${task.title}`}
-                      className="absolute left-0 top-[calc(100%+6px)] z-40 flex w-[164px] flex-col gap-1 rounded-[12px] border border-[#D4E4DF] bg-white p-1.5 shadow-[0_12px_28px_rgba(17,24,23,0.14)]"
+                      className="uwind-popover-down absolute left-0 top-[calc(100%+6px)] z-40 flex w-[164px] flex-col gap-1 rounded-[12px] border border-[#D4E4DF] bg-white p-1.5 shadow-[0_12px_28px_rgba(17,24,23,0.14)]"
                     >
                       <button
                         type="button"
@@ -439,9 +539,9 @@ export function FokusPlanView({
                   disabled={isBusy}
                   aria-label={isDone ? `Batal selesai ${task.title}` : `Tandai selesai ${task.title}`}
                   onClick={() => void onToggleTaskDone(task)}
-                  className={`mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border transition-colors sm:mt-0 ${
+                  className={`mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border transition-all active:scale-90 sm:mt-0 ${
                     isDone
-                      ? 'border-[#356059] bg-[#356059]'
+                      ? 'uwind-check-pop border-[#356059] bg-[#356059]'
                       : isPrimary
                         ? 'border-[#356059] bg-white hover:bg-[#EFF5F1]'
                         : 'border-[#A8BCB6] bg-white hover:border-[#356059]'
@@ -549,7 +649,10 @@ export function FokusPlanView({
         })}
       </div>
 
-      <section className="mt-1 rounded-[22px] border border-[#DCE8E6] bg-[#F7FBF9] p-5 sm:p-6">
+      <section
+        className="uwind-focus-stage-in mt-1 rounded-[22px] border border-[#DCE8E6] bg-[#F7FBF9] p-5 sm:p-6"
+        style={{ animationDelay: '260ms' }}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <h2 className="text-[15.5px] font-bold text-[#111817]">Tugas Sampingan</h2>
@@ -655,8 +758,9 @@ export function FokusPlanView({
         </form>
 
         <p className="mt-3 text-[12px] text-[#566562]">
-          Cukup tekan Mulai Hari Ini sekali di atas, seluruh tugas berjalan berurutan sesuai durasi
-          masing-masing.
+          {allTasksDone
+            ? 'Semua tugas hari ini sudah selesai. Kamu bisa menambah tugas sampingan baru atau lanjut ke Ritual Tutup Hari.'
+            : 'Cukup tekan tombol mulai di atas, seluruh tugas yang tersisa berjalan berurutan sesuai durasi masing-masing.'}
         </p>
       </section>
 
@@ -667,6 +771,31 @@ export function FokusPlanView({
         onSave={handleSaveTaskModal}
         onDelete={onDeleteTask}
       />
+
+      {enteringFocus && (
+        <div
+          aria-live="polite"
+          className={`uwind-portal-veil fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 ${
+            portalTheme === 'dark'
+              ? 'bg-[radial-gradient(circle_at_50%_48%,#1E3530_0%,#152421_60%,#111E1B_100%)] text-[#EDF4F2]'
+              : 'bg-[radial-gradient(circle_at_50%_48%,#F3FAF7_0%,#FFFFFF_62%)] text-[#111817]'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className={`uwind-portal-ring h-20 w-20 rounded-full border-[5px] ${
+              portalTheme === 'dark' ? 'border-[#7AB399]/70' : 'border-[#5D9B84]/70'
+            }`}
+          />
+          <p
+            className={`font-uwind-mono text-[11.5px] font-semibold uppercase tracking-[0.16em] ${
+              portalTheme === 'dark' ? 'text-[#9BBDB3]' : 'text-[#4D6D65]'
+            }`}
+          >
+            Memasuki Ruang Fokus...
+          </p>
+        </div>
+      )}
     </div>
   );
 }

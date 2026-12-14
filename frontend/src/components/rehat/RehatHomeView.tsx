@@ -130,8 +130,8 @@ export function RehatHomeView({
                 Rehat Mata 20-20-20
               </h2>
               <p className="mt-2 text-[13px] leading-[20px] text-[#6E5123]">
-                Layar diredupkan 20 detik sambil kamu memandang titik jauh 6 meter. Dilengkapi bunyi
-                lembut saat selesai.
+                Istirahatkan otot mata 20 detik sambil memandang titik jauh 6 meter. Dilengkapi
+                bunyi lembut saat selesai.
               </p>
             </div>
 
@@ -141,7 +141,7 @@ export function RehatHomeView({
                 onClick={() => onSelectMode('eye')}
                 className="inline-flex h-10 items-center justify-center rounded-[11px] bg-white px-4.5 text-[13px] font-semibold text-[#6B4812] shadow-[0_2px_8px_rgba(107,72,18,0.06)] transition-transform hover:-translate-y-0.5"
               >
-                Redupkan Layar 20 Detik
+                Mulai Rehat Mata 20 Detik
               </button>
             </div>
           </div>

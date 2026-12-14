@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AmbientAudioPill } from '../components/timer/AmbientAudioPill';
 import { BreakPromptOverlay } from '../components/timer/BreakPromptOverlay';
 import { FocusDial } from '../components/timer/FocusDial';
@@ -56,6 +56,7 @@ function formatCurrentTimeHHMM(timezone: string): string {
 
 export function FocusTimerPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, onboardingProfile } = useAuth();
 
@@ -75,17 +76,17 @@ export function FocusTimerPage() {
   const [theme, setTheme] = useState<StudioTheme>(initialTheme);
   const [notesOpen, setNotesOpen] = useState<boolean>(initialNotesOpen);
   const [taskMenuOpen, setTaskMenuOpen] = useState<boolean>(false);
+  const [exitingToPlan, setExitingToPlan] = useState<boolean>(false);
   const [plan, setPlan] = useState<DailyPlan | null>(state?.plan ?? null);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(state?.taskId ?? null);
 
   const initialTaskFromState = useMemo(() => {
     const all = state?.plan ? [...state.plan.main_tasks, ...state.plan.side_tasks] : [];
-    return (
-      all.find((t) => t.id === state?.taskId) ??
-      all.find((t) => t.status !== 'done') ??
-      all[0] ??
-      null
-    );
+    const requested = all.find((t) => t.id === state?.taskId);
+    if (requested && requested.status !== 'done') {
+      return requested;
+    }
+    return all.find((t) => t.status !== 'done') ?? null;
   }, [state]);
 
   const initialMinutes = clampSessionMinutes(initialTaskFromState?.estimated_minutes);
@@ -106,6 +107,7 @@ export function FocusTimerPage() {
 
   const audioEngineRef = useRef<BotanicalAmbientEngine | null>(null);
   const taskMenuRef = useRef<HTMLDivElement | null>(null);
+  const exitTimerRef = useRef<number | null>(null);
   const hasUserEditedDurationRef = useRef<boolean>(false);
   const hasSyncedInitialTaskDurationRef = useRef<boolean>(Boolean(initialTaskFromState));
 
@@ -114,8 +116,27 @@ export function FocusTimerPage() {
     return () => {
       audioEngineRef.current?.dispose();
       audioEngineRef.current = null;
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+      }
     };
   }, []);
+
+  function handleBackToPlan() {
+    if (exitingToPlan) return;
+    const reduced =
+      document.documentElement.getAttribute('data-reduce-motion') === 'true' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    if (reduced) {
+      navigate('/fokus');
+      return;
+    }
+    setExitingToPlan(true);
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null;
+      navigate('/fokus');
+    }, 170);
+  }
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -168,9 +189,9 @@ export function FocusTimerPage() {
 
   useEffect(() => {
     if (orderedTasks.length === 0) return;
-    const exists = orderedTasks.some((t) => t.id === activeTaskId);
-    if (!exists) {
-      const nextTodo = orderedTasks.find((t) => t.status !== 'done') ?? orderedTasks[0];
+    const current = orderedTasks.find((t) => t.id === activeTaskId);
+    if (!current) {
+      const nextTodo = orderedTasks.find((t) => t.status !== 'done') ?? null;
       if (nextTodo) {
         setActiveTaskId(nextTodo.id);
         if (!hasSyncedInitialTaskDurationRef.current && !hasUserEditedDurationRef.current) {
@@ -179,6 +200,8 @@ export function FocusTimerPage() {
           setTotalSeconds(mins * 60);
           setRemainingSeconds(mins * 60);
         }
+      } else {
+        setActiveTaskId(null);
       }
     }
   }, [orderedTasks, activeTaskId]);
@@ -401,23 +424,36 @@ export function FocusTimerPage() {
   return (
     <div
       data-timer-theme={theme}
-      className={`relative flex min-h-dvh w-full overflow-x-hidden font-manrope transition-colors duration-300 lg:h-dvh lg:overflow-hidden ${
+      className={`relative flex min-h-dvh w-full overflow-x-hidden font-manrope transition-all duration-300 lg:h-dvh lg:overflow-hidden ${
+        exitingToPlan ? 'scale-[0.985] opacity-0' : 'opacity-100'
+      } ${
         dark
           ? 'bg-[radial-gradient(circle_at_46%_46%,#1D322E_0%,#152421_56%,#111E1B_100%)] text-[#EDF4F2]'
           : 'bg-[radial-gradient(circle_at_48%_46%,#F4FAF7_0%,#FFFFFF_58%)] text-[#111817]'
       }`}
     >
       <div className="relative flex min-h-dvh min-w-0 flex-1 flex-col justify-between px-4 py-5 sm:px-7 sm:py-6 lg:min-h-0">
-        <header className="relative z-20 flex items-center justify-between gap-3">
-          <Link
-            to="/fokus"
-            className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-colors ${
+        <header
+          className="uwind-focus-fade relative z-20 flex items-center justify-between gap-3"
+          style={{ animationDelay: '40ms' }}
+        >
+          <button
+            type="button"
+            onClick={handleBackToPlan}
+            className={`group inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-all active:scale-95 ${
               dark
                 ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
                 : 'border-[#E3EEEA] bg-white text-[#2F443F] shadow-[0_2px_10px_rgba(17,24,23,0.04)] hover:bg-[#F5FAF7]'
             }`}
           >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+              className="transition-transform duration-150 group-hover:-translate-x-0.5"
+            >
               <path
                 d="M10 3.5L5.5 8L10 12.5"
                 stroke="currentColor"
@@ -427,7 +463,7 @@ export function FocusTimerPage() {
               />
             </svg>
             <span>Plan</span>
-          </Link>
+          </button>
 
           <div
             role="group"
@@ -505,54 +541,58 @@ export function FocusTimerPage() {
         )}
 
         <main className="relative z-10 my-auto flex flex-col items-center justify-center py-4">
-          <h1
-            className={`text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px] ${
-              dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
-            }`}
+          <div
+            className="uwind-focus-stage-in flex flex-col items-center"
+            style={{ animationDelay: '90ms' }}
           >
-            Fokus
-          </h1>
-
-          <div ref={taskMenuRef} className="relative mt-2.5 flex justify-center">
-            <button
-              type="button"
-              aria-expanded={taskMenuOpen}
-              aria-haspopup="listbox"
-              onClick={() => setTaskMenuOpen((prev) => !prev)}
-              className={`inline-flex max-w-[min(360px,calc(100vw-40px))] items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-colors ${
-                dark
-                  ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#B8D0C8] hover:bg-[#223934] hover:text-[#EDF4F2]'
-                  : 'border-[#E4EEEA] bg-[#F3F8F6] text-[#4C625C] hover:bg-[#EAF3EF] hover:text-[#111817]'
+            <h1
+              className={`text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px] ${
+                dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
               }`}
             >
-              <span className="truncate">
-                {activeTask
-                  ? `${activeTask.title} · Tugas ${displayTaskNumber} / ${mainCount}`
-                  : 'Sesi Fokus Bebas'}
-              </span>
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-                className={`shrink-0 transition-transform ${taskMenuOpen ? 'rotate-180' : ''}`}
-              >
-                <path
-                  d="M4 6L8 10L12 6"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+              Fokus
+            </h1>
 
-            {taskMenuOpen && (
-              <div
-                role="listbox"
-                aria-label="Pilih tugas fokus"
-                className={`absolute top-[calc(100%+10px)] z-40 w-[min(350px,calc(100vw-32px))] rounded-[18px] border p-2 ${
+            <div ref={taskMenuRef} className="relative mt-2.5 flex justify-center">
+              <button
+                type="button"
+                aria-expanded={taskMenuOpen}
+                aria-haspopup="listbox"
+                onClick={() => setTaskMenuOpen((prev) => !prev)}
+                className={`inline-flex max-w-[min(360px,calc(100vw-40px))] items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.98] ${
+                  dark
+                    ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#B8D0C8] hover:bg-[#223934] hover:text-[#EDF4F2]'
+                    : 'border-[#E4EEEA] bg-[#F3F8F6] text-[#4C625C] hover:bg-[#EAF3EF] hover:text-[#111817]'
+                }`}
+              >
+                <span className="truncate">
+                  {activeTask
+                    ? `${activeTask.title} · Tugas ${displayTaskNumber} / ${mainCount}`
+                    : 'Sesi Fokus Bebas'}
+                </span>
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                  className={`shrink-0 transition-transform duration-200 ${taskMenuOpen ? 'rotate-180' : ''}`}
+                >
+                  <path
+                    d="M4 6L8 10L12 6"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+
+              {taskMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Pilih tugas fokus"
+                  className={`uwind-popover-down absolute top-[calc(100%+10px)] z-40 w-[min(350px,calc(100vw-32px))] rounded-[18px] border p-2 ${
                   dark
                     ? 'border-[#2A423D] bg-[#1A2D29] text-[#EDF4F2] shadow-[0_18px_40px_rgba(0,0,0,0.45)]'
                     : 'border-[#DCEAE4] bg-white text-[#111817] shadow-[0_14px_32px_rgba(17,24,23,0.12)]'
@@ -626,11 +666,15 @@ export function FocusTimerPage() {
                     })}
                   </div>
                 )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="mt-5 sm:mt-6">
+          <div
+            className="uwind-dial-bloom mt-5 sm:mt-6"
+            style={{ animationDelay: '130ms' }}
+          >
             <FocusDial
               dark={dark}
               totalSeconds={totalSeconds}
@@ -640,119 +684,128 @@ export function FocusTimerPage() {
             />
           </div>
 
-          {isIdle ? (
-            <div className="mt-6 flex flex-col items-center">
-              <button
-                type="button"
-                onClick={() => setRunning(true)}
-                className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-colors ${
-                  dark
-                    ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
-                    : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
-                }`}
-              >
-                <span>Mulai</span>
-                <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
-                  <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
-                </svg>
-              </button>
-
-              <div className="mt-4 flex items-center gap-2">
-                {DURATION_PRESETS.map((mins) => {
-                  const selected = activeMinutes === mins;
-                  return (
-                    <button
-                      key={mins}
-                      type="button"
-                      onClick={() => handleSetDurationMinutes(mins)}
-                      className={`inline-flex h-8 items-center justify-center rounded-full px-3.5 text-[12px] font-medium transition-colors ${
-                        selected
-                          ? dark
-                            ? 'bg-[#223934] text-[#EDF4F2]'
-                            : 'bg-[#E5F1EC] text-[#193B33] font-semibold'
-                          : dark
-                            ? 'text-[#77968E] hover:text-[#CBE0D9]'
-                            : 'text-[#6A827B] hover:text-[#111817]'
-                      }`}
-                    >
-                      {mins} menit
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="mt-6 flex items-center justify-center gap-3.5">
-              <button
-                type="button"
-                aria-label="Reset timer"
-                onClick={handleResetTimer}
-                className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
-                  dark
-                    ? 'border-[#28403B] bg-[#1C2F2B] text-[#B5CEC6] hover:bg-[#243C37] hover:text-white'
-                    : 'border-[#E0ECE7] bg-white text-[#48615B] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#F2F8F5]'
-                }`}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M4.5 12A7.5 7.5 0 1 0 6.7 6.7L4.5 9M4.5 4.5V9H9"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRunning((prev) => !prev)}
-                className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-colors ${
-                  dark
-                    ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
-                    : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
-                }`}
-              >
-                <span>{running ? 'Jeda' : 'Lanjut'}</span>
-                {running ? (
-                  <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
-                    <rect x="1.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" />
-                    <rect x="7.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" />
-                  </svg>
-                ) : (
+          <div
+            className="uwind-focus-stage-in"
+            style={{ animationDelay: '210ms' }}
+          >
+            {isIdle ? (
+              <div key="controls-idle" className="uwind-timer-swap mt-6 flex flex-col items-center">
+                <button
+                  type="button"
+                  onClick={() => setRunning(true)}
+                  className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] ${
+                    dark
+                      ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
+                      : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
+                  }`}
+                >
+                  <span>Mulai</span>
                   <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
                     <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
                   </svg>
-                )}
-              </button>
+                </button>
 
-              <button
-                type="button"
-                disabled={completingTask}
-                aria-label="Selesaikan tugas aktif"
-                onClick={() => void handleCompleteActiveTask()}
-                className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
-                  dark
-                    ? 'border-[#28403B] bg-[#1C2F2B] text-[#7AB399] hover:bg-[#243C37] hover:text-[#A4D8BE]'
-                    : 'border-[#E0ECE7] bg-white text-[#2F6456] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#EDF6F2]'
-                }`}
+                <div className="mt-4 flex items-center gap-2">
+                  {DURATION_PRESETS.map((mins) => {
+                    const selected = activeMinutes === mins;
+                    return (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => handleSetDurationMinutes(mins)}
+                        className={`inline-flex h-8 items-center justify-center rounded-full px-3.5 text-[12px] font-medium transition-all active:scale-95 ${
+                          selected
+                            ? dark
+                              ? 'bg-[#223934] text-[#EDF4F2]'
+                              : 'bg-[#E5F1EC] text-[#193B33] font-semibold'
+                            : dark
+                              ? 'text-[#77968E] hover:text-[#CBE0D9]'
+                              : 'text-[#6A827B] hover:text-[#111817]'
+                        }`}
+                      >
+                        {mins} menit
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div
+                key="controls-active"
+                className="uwind-timer-swap mt-6 flex items-center justify-center gap-3.5"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M5.5 12.5L10 17L18.5 7.5"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  aria-label="Reset timer"
+                  onClick={handleResetTimer}
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 ${
+                    dark
+                      ? 'border-[#28403B] bg-[#1C2F2B] text-[#B5CEC6] hover:bg-[#243C37] hover:text-white'
+                      : 'border-[#E0ECE7] bg-white text-[#48615B] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#F2F8F5]'
+                  }`}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M4.5 12A7.5 7.5 0 1 0 6.7 6.7L4.5 9M4.5 4.5V9H9"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setRunning((prev) => !prev)}
+                  className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] ${
+                    dark
+                      ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
+                      : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
+                  }`}
+                >
+                  <span>{running ? 'Jeda' : 'Lanjut'}</span>
+                  {running ? (
+                    <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                      <rect x="1.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" />
+                      <rect x="7.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" />
+                    </svg>
+                  ) : (
+                    <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                      <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
+                    </svg>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={completingTask}
+                  aria-label="Selesaikan tugas aktif"
+                  onClick={() => void handleCompleteActiveTask()}
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 disabled:opacity-50 ${
+                    dark
+                      ? 'border-[#28403B] bg-[#1C2F2B] text-[#7AB399] hover:bg-[#243C37] hover:text-[#A4D8BE]'
+                      : 'border-[#E0ECE7] bg-white text-[#2F6456] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#EDF6F2]'
+                  }`}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M5.5 12.5L10 17L18.5 7.5"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            )}
+          </div>
         </main>
 
         <footer
-          className={`relative z-20 pt-3 ${
+          style={{ animationDelay: '270ms' }}
+          className={`uwind-focus-stage-in relative z-20 pt-3 ${
             notesOpen
               ? 'flex flex-wrap items-center justify-center gap-3 sm:gap-5'
               : 'flex flex-wrap items-center justify-center gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center'
