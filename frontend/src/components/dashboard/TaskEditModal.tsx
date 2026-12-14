@@ -186,7 +186,7 @@ export function TaskEditModal({
                 setLocalError(null);
               }}
               placeholder="Tulis judul tugas utamamu..."
-              className="mt-2 h-11 w-full rounded-[12px] border border-[#BFD2CC] bg-[#F7FAF9] px-3.5 text-[14px] font-medium text-[#111817] placeholder:text-[#566562] focus:border-[#356059] focus:bg-white focus:outline-none"
+              className="mt-2 h-11 w-full rounded-[12px] border border-[#BFD2CC] bg-[#F7FAF9] px-3.5 text-[14px] font-medium text-[#111817] placeholder:text-[#566562] focus:border-[#356059] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
           </div>
 

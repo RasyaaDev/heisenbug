@@ -164,7 +164,7 @@ export function InsightHistoryView({
         {pinLocked ? (
           <div className="mx-auto flex max-w-[400px] flex-col items-center py-10 text-center">
             <img
-              src="/insight/mascots/piko-hero.png"
+              src="/insight/mascots/piko-hero.webp"
               alt="Riwayat dikunci PIN"
               className="h-20 w-20 object-contain"
             />
@@ -175,7 +175,11 @@ export function InsightHistoryView({
               Masukkan PIN privasi lokalmu untuk membuka daftar curhat dan rencana harian.
             </p>
             <form onSubmit={(e) => void handlePinSubmit(e)} className="mt-5 flex w-full flex-col gap-3">
+              <label htmlFor="insight-history-pin" className="sr-only">
+                Kode PIN Privasi
+              </label>
               <input
+                id="insight-history-pin"
                 type="password"
                 inputMode="numeric"
                 maxLength={6}
@@ -184,8 +188,8 @@ export function InsightHistoryView({
                   setPinInput(e.target.value.replace(/\D/g, ''));
                   setPinError(null);
                 }}
-                placeholder="Masukkan 6 digit PIN"
-                className="h-11 w-full rounded-[12px] border border-[#D4E2DF] px-4 text-center font-uwind-mono text-[16px] tracking-[0.28em] text-[#111817] focus:border-[#356059] focus:outline-none"
+                placeholder="Masukkan PIN (4–6 digit)"
+                className="h-11 w-full rounded-[12px] border border-[#D4E2DF] px-4 text-center font-uwind-mono text-[16px] tracking-[0.28em] text-[#111817] placeholder:font-manrope placeholder:text-[13px] placeholder:tracking-normal placeholder:text-[#5C6E6A] focus:border-[#356059] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
               {pinError && (
                 <p role="alert" className="text-[12.5px] font-medium text-[#8E3522]">

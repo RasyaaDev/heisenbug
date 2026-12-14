@@ -443,7 +443,7 @@ export function BreakTimeStep({ draft, tzLabel, onUpdate }: StepProps) {
                 type="time"
                 value={draft.breakStart}
                 onChange={(e) => onUpdate({ breakStart: e.target.value, customBreakOpen: true })}
-                className="h-10 rounded-[10px] border border-[#DDE7E4] bg-[#F7FAF9] px-3 font-uwind-mono text-[13px] text-[#111817] outline-none focus:border-[#356059]"
+                className="h-10 rounded-[10px] border border-[#DDE7E4] bg-[#F7FAF9] px-3 font-uwind-mono text-[13px] text-[#111817] focus:border-[#356059] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -452,7 +452,7 @@ export function BreakTimeStep({ draft, tzLabel, onUpdate }: StepProps) {
                 type="time"
                 value={draft.breakEnd}
                 onChange={(e) => onUpdate({ breakEnd: e.target.value, customBreakOpen: true })}
-                className="h-10 rounded-[10px] border border-[#DDE7E4] bg-[#F7FAF9] px-3 font-uwind-mono text-[13px] text-[#111817] outline-none focus:border-[#356059]"
+                className="h-10 rounded-[10px] border border-[#DDE7E4] bg-[#F7FAF9] px-3 font-uwind-mono text-[13px] text-[#111817] focus:border-[#356059] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </label>
           </div>

@@ -19,6 +19,11 @@ export interface StudioAudioPrefs {
   autoPauseOnBreak: boolean;
 }
 
+export interface AudioPillPosition {
+  x: number;
+  y: number;
+}
+
 export interface PomodoroConfig {
   enabled: boolean;
   focusMinutes: number;
@@ -62,6 +67,7 @@ export interface FocusSessionLog {
 const DUMP_PREFIX = 'uwind_brain_dump_v1_';
 const THEME_KEY = 'uwind_studio_theme_v1';
 const SOUND_KEY = 'uwind_studio_sound_v1';
+const AUDIO_POS_KEY = 'uwind_audio_pill_pos_v1';
 const POMODORO_CONFIG_KEY = 'uwind_pomodoro_config_v2';
 const TIMER_SESSION_PREFIX = 'uwind_timer_session_v2_';
 const FOCUS_SESSIONS_KEY = 'uwind_focus_sessions_v1';
@@ -170,25 +176,29 @@ export function saveStudioTheme(theme: StudioTheme): void {
 }
 
 const DEFAULT_AUDIO_PREFS: StudioAudioPrefs = {
-  preset: 'lofi_rain',
+  preset: 'lofi_chill',
   ambientVolume: 65,
   bellVolume: 80,
   autoPauseOnBreak: true,
 };
 
+function normalizeAmbientPreset(raw: unknown): AmbientSoundId {
+  if (raw === 'lofi_chill' || raw === 'soft_piano' || raw === 'acoustic_guitar' || raw === 'cafe_jazz' || raw === 'silent') {
+    return raw;
+  }
+  if (raw === 'lofi_rain') return 'lofi_chill';
+  if (raw === 'forest') return 'acoustic_guitar';
+  if (raw === 'cafe') return 'cafe_jazz';
+  return DEFAULT_AUDIO_PREFS.preset;
+}
+
 export function loadStudioAudioPrefs(): StudioAudioPrefs {
   try {
     const raw = window.localStorage.getItem(SOUND_KEY);
     if (!raw) return DEFAULT_AUDIO_PREFS;
-    const parsed = JSON.parse(raw) as Partial<StudioAudioPrefs>;
+    const parsed = JSON.parse(raw) as Partial<StudioAudioPrefs> & { preset?: unknown };
     return {
-      preset:
-        parsed.preset === 'lofi_rain' ||
-        parsed.preset === 'forest' ||
-        parsed.preset === 'cafe' ||
-        parsed.preset === 'silent'
-          ? parsed.preset
-          : DEFAULT_AUDIO_PREFS.preset,
+      preset: normalizeAmbientPreset(parsed.preset),
       ambientVolume: clampInt(parsed.ambientVolume, 0, 100, DEFAULT_AUDIO_PREFS.ambientVolume),
       bellVolume: clampInt(parsed.bellVolume, 0, 100, DEFAULT_AUDIO_PREFS.bellVolume),
       autoPauseOnBreak:
@@ -204,6 +214,37 @@ export function loadStudioAudioPrefs(): StudioAudioPrefs {
 export function saveStudioAudioPrefs(prefs: StudioAudioPrefs): void {
   try {
     window.localStorage.setItem(SOUND_KEY, JSON.stringify(prefs));
+  } catch {
+    return;
+  }
+}
+
+export function loadAudioPillPosition(): AudioPillPosition | null {
+  try {
+    const raw = window.localStorage.getItem(AUDIO_POS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AudioPillPosition>;
+    if (
+      typeof parsed.x === 'number' &&
+      Number.isFinite(parsed.x) &&
+      typeof parsed.y === 'number' &&
+      Number.isFinite(parsed.y)
+    ) {
+      return { x: parsed.x, y: parsed.y };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAudioPillPosition(pos: AudioPillPosition | null): void {
+  try {
+    if (!pos) {
+      window.localStorage.removeItem(AUDIO_POS_KEY);
+    } else {
+      window.localStorage.setItem(AUDIO_POS_KEY, JSON.stringify(pos));
+    }
   } catch {
     return;
   }

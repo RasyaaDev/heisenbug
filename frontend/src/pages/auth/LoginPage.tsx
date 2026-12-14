@@ -13,8 +13,8 @@ import { useAuth } from '../../context/AuthContext';
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { ApiClientError, getGoogleAuthUrl, loginUser, resendVerificationEmail } from '../../lib/api';
 
-const mascotBeret = '/auth/mascots/mascot-beret.png';
-const mascotCap = '/auth/mascots/mascot-cap.png';
+const mascotBeret = '/auth/mascots/mascot-beret.webp';
+const mascotCap = '/auth/mascots/mascot-cap.webp';
 
 interface LoginLocationState {
   notice?: string;

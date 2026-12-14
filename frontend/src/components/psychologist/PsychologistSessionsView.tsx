@@ -35,6 +35,19 @@ export function PsychologistSessionsView({
   const [responseNoteDraft, setResponseNoteDraft] = useState('');
   const [clinicalNotesDraft, setClinicalNotesDraft] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeclineId) return;
+    const t = window.setTimeout(() => setConfirmDeclineId(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmDeclineId]);
+
+  function normalizeMeetingUrl(raw: string): string | null {
+    const cleaned = raw.trim();
+    if (!cleaned) return null;
+    return /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+  }
 
   useEffect(() => {
     if (initialSelectedId && bookings.some((b) => b.id === initialSelectedId)) {
@@ -118,10 +131,11 @@ export function PsychologistSessionsView({
         <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="text"
+            aria-label="Cari klien atau kode booking Care"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari klien atau #UW-CARE..."
-            className="h-10 w-full rounded-[12px] border border-[#CFE0D9] bg-white px-3.5 text-[13px] text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:outline-none sm:w-[230px]"
+            className="h-10 w-full rounded-[12px] border border-[#CFE0D9] bg-white px-3.5 text-[13px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25 sm:w-[230px]"
           />
         </div>
       </section>
@@ -325,7 +339,7 @@ export function PsychologistSessionsView({
                       value={meetingLinkDraft}
                       onChange={(e) => setMeetingLinkDraft(e.target.value)}
                       placeholder="https://meet.uwind.app/care/..."
-                      className="h-10 min-w-0 flex-1 rounded-[11px] border border-[#9DB3AE] bg-white px-3 font-uwind-mono text-[12.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                      className="h-10 min-w-0 flex-1 rounded-[11px] border border-[#9DB3AE] bg-white px-3 font-uwind-mono text-[12.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                     />
                     {selectedBooking.meeting_link && (
                       <button
@@ -353,7 +367,7 @@ export function PsychologistSessionsView({
                     value={responseNoteDraft}
                     onChange={(e) => setResponseNoteDraft(e.target.value)}
                     placeholder="Contoh: Kamera boleh dimatikan di awal sesi kalau belum nyaman."
-                    className="mt-1.5 h-10 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3 text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3 text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                   />
                 </div>
               </div>
@@ -379,7 +393,7 @@ export function PsychologistSessionsView({
                   value={clinicalNotesDraft}
                   onChange={(e) => setClinicalNotesDraft(e.target.value)}
                   placeholder="Tulis ringkasan observasi, teknik yang disepakati, dan rencana tindak lanjut sesi..."
-                  className="mt-2 w-full resize-none rounded-[12px] border border-[#9DB3AE] bg-white p-3.5 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#7A8A87] focus:border-[#2F5952] focus:outline-none"
+                  className="mt-2 w-full resize-none rounded-[12px] border border-[#9DB3AE] bg-white p-3.5 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                 />
               </div>
             )}
@@ -390,28 +404,39 @@ export function PsychologistSessionsView({
                   <button
                     type="button"
                     disabled={mutatingId === selectedBooking.id}
-                    onClick={() =>
-                      void onUpdateBooking(selectedBooking.id, {
-                        status: 'declined',
-                        psychologist_response_note:
-                          responseNoteDraft.trim() ||
-                          'Mohon maaf, slot ini bentrok dengan jadwal praktik lain. Silakan pilih slot alternatif.',
-                      })
-                    }
-                    className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#FBECE8] px-4 text-[13px] font-semibold text-[#8E3522] hover:bg-[#F5DDD6] disabled:opacity-50"
+                    onClick={() => {
+                      if (confirmDeclineId === selectedBooking.id) {
+                        setConfirmDeclineId(null);
+                        void onUpdateBooking(selectedBooking.id, {
+                          status: 'declined',
+                          psychologist_response_note:
+                            responseNoteDraft.trim() ||
+                            'Mohon maaf, slot ini bentrok dengan jadwal praktik lain. Silakan pilih slot alternatif.',
+                        });
+                      } else {
+                        setConfirmDeclineId(selectedBooking.id);
+                      }
+                    }}
+                    className={`inline-flex h-10 items-center justify-center rounded-[12px] px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
+                      confirmDeclineId === selectedBooking.id
+                        ? 'bg-[#8E3522] text-white hover:bg-[#752B1B]'
+                        : 'bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DDD6]'
+                    }`}
                   >
-                    Tolak Permintaan
+                    {confirmDeclineId === selectedBooking.id ? 'Yakin Tolak Sesi?' : 'Tolak Permintaan'}
                   </button>
                   <button
                     type="button"
                     disabled={mutatingId === selectedBooking.id}
-                    onClick={() =>
+                    onClick={() => {
+                      const normalized = normalizeMeetingUrl(meetingLinkDraft);
+                      if (normalized) setMeetingLinkDraft(normalized);
                       void onUpdateBooking(selectedBooking.id, {
                         status: 'confirmed',
-                        meeting_link: meetingLinkDraft.trim() || null,
+                        meeting_link: normalized,
                         psychologist_response_note: responseNoteDraft.trim(),
-                      })
-                    }
+                      });
+                    }}
                     className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13px] font-semibold text-white hover:bg-[#244741] disabled:opacity-50"
                   >
                     {mutatingId === selectedBooking.id
@@ -426,13 +451,15 @@ export function PsychologistSessionsView({
                   <button
                     type="button"
                     disabled={mutatingId === selectedBooking.id}
-                    onClick={() =>
+                    onClick={() => {
+                      const normalized = normalizeMeetingUrl(meetingLinkDraft);
+                      if (normalized) setMeetingLinkDraft(normalized);
                       void onUpdateBooking(selectedBooking.id, {
-                        meeting_link: meetingLinkDraft.trim() || null,
+                        meeting_link: normalized,
                         psychologist_response_note: responseNoteDraft.trim(),
                         clinical_notes: clinicalNotesDraft.trim(),
-                      })
-                    }
+                      });
+                    }}
                     className="inline-flex h-10 items-center justify-center rounded-[12px] border border-[#CFE0D9] bg-white px-4 text-[13px] font-semibold text-[#111817] hover:bg-[#F5F9F8] disabled:opacity-50"
                   >
                     Simpan Catatan

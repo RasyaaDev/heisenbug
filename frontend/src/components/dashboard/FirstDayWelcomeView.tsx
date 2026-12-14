@@ -5,7 +5,7 @@ interface FirstDayWelcomeViewProps {
   onStartCurhat: (initialText?: string) => void;
 }
 
-const pikoWelcome = '/dashboard/mascots/piko-welcome.png';
+const pikoWelcome = '/dashboard/mascots/piko-welcome.webp';
 
 const STARTER_CARDS = [
   {

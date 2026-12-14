@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -47,6 +47,8 @@ export function SettingsModal({
   const { user, onboardingProfile, setOnboardingProfile, setAuthenticatedUser } = useAuth();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [prefs, setPrefs] = useState<UwindSettingsPrefs>(() => loadSettingsPrefs());
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -57,14 +59,49 @@ export function SettingsModal({
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const rafId = window.requestAnimationFrame(() => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const focusables = container.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      focusables[0]?.focus();
+    });
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const container = dialogRef.current;
+      if (!container) return;
+      const focusables = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0]!;
+      const last = focusables[focusables.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus();
+    };
   }, [open, onClose]);
 
   if (!open || !user) {
@@ -98,7 +135,10 @@ export function SettingsModal({
         }
       }}
     >
-      <div className="flex h-[min(var(--uwind-settings-modal-h),90dvh)] w-full max-w-[920px] flex-col overflow-hidden rounded-[20px] border border-[#DDE7E4] bg-white shadow-[0_24px_60px_rgba(15,23,22,0.22)] md:flex-row">
+      <div
+        ref={dialogRef}
+        className="flex h-[min(var(--uwind-settings-modal-h),90dvh)] w-full max-w-[920px] flex-col overflow-hidden rounded-[20px] border border-[#DDE7E4] bg-white shadow-[0_24px_60px_rgba(15,23,22,0.22)] md:flex-row"
+      >
         <aside className="flex shrink-0 flex-col justify-between border-b border-[#EAF0EE] bg-[#F7FAF9] md:w-[236px] md:border-b-0 md:border-r">
           <div className="px-4 pb-3 pt-5 md:px-3 md:pb-4">
             <div className="px-2">
@@ -196,7 +236,7 @@ export function SettingsModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup pengaturan"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#4B5B58] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[#4B5B58] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
             >
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path

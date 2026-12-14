@@ -164,7 +164,7 @@ export function SettingsPrivacyTab({
               value={pinDraft}
               onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 6))}
               placeholder="Masukkan 6 angka PIN..."
-              className="h-9 min-w-[180px] flex-1 rounded-[9px] border border-[#9DB3AE] bg-white px-3 font-uwind-mono text-[13px] tracking-[0.2em] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+              className="h-9 min-w-[180px] flex-1 rounded-[9px] border border-[#9DB3AE] bg-white px-3 font-uwind-mono text-[13px] tracking-[0.2em] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
             <button
               type="submit"

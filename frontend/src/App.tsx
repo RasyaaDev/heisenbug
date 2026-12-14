@@ -61,6 +61,23 @@ const TutupHariPage = lazy(() =>
   import('./pages/TutupHariPage').then((m) => ({ default: m.TutupHariPage })),
 );
 
+function PageRouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-label="Memuat halaman Uwind"
+      className="flex min-h-[50dvh] w-full items-center justify-center p-6"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <span className="inline-flex h-11 w-11 animate-pulse items-center justify-center rounded-[14px] bg-[#3F615C]">
+          <img src="/brand/uwind-mark.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+        </span>
+        <span className="text-[12.5px] font-medium text-[#566562]">Memuat halaman...</span>
+      </div>
+    </div>
+  );
+}
+
 function GuestOnlyRoute({ children }: { children: ReactElement }) {
   const { user, onboardingCompleted } = useAuth();
   if (user) {
@@ -75,7 +92,20 @@ function GuestOnlyRoute({ children }: { children: ReactElement }) {
 function ProtectedRoute({ children }: { children: ReactElement }) {
   const { user, initializingSession } = useAuth();
   if (initializingSession) {
-    return null;
+    return (
+      <div
+        role="status"
+        aria-label="Memuat Uwind"
+        className="flex min-h-dvh items-center justify-center bg-[#FFFFFF]"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <span className="inline-flex h-11 w-11 animate-pulse items-center justify-center rounded-[14px] bg-[#3F615C]">
+            <img src="/brand/uwind-mark.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+          </span>
+          <span className="text-[12.5px] font-medium text-[#566562]">Menyiapkan ruangmu...</span>
+        </div>
+      </div>
+    );
   }
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -93,7 +123,7 @@ export default function App() {
   return (
     <>
       <DeveloperModeStage>
-        <Suspense fallback={null}>
+        <Suspense fallback={<PageRouteFallback />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/landing" element={<LandingPage />} />

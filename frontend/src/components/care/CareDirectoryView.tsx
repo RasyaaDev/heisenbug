@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   PSYCHOLOGIST_CATALOG,
-  buildCareDateOptions,
+  findFirstAvailableCareSlot,
   formatSlotShortDate,
   type CareCategoryId,
   type CareSessionFormat,
@@ -18,11 +18,10 @@ interface CareDirectoryViewProps {
   activeSessionCount: number;
   psychologists?: readonly PsychologistProfile[];
   onOpenSessions: () => void;
-  onSelectProfile: (psychologist: PsychologistProfile) => void;
-  onSelectSchedule: (psychologist: PsychologistProfile) => void;
+  onSelectPsychologist: (psychologist: PsychologistProfile) => void;
 }
 
-const pikoCareHero = '/care/mascots/piko-care-hero.png';
+const pikoCareHero = '/care/mascots/piko-care-hero.webp';
 
 const CATEGORY_TABS: Array<{ id: CareCategoryId; label: string; dotColor: string }> = [
   { id: 'all', label: 'Semua (4)', dotColor: '#2F5952' },
@@ -39,8 +38,7 @@ export function CareDirectoryView({
   activeSessionCount,
   psychologists = PSYCHOLOGIST_CATALOG,
   onOpenSessions,
-  onSelectProfile,
-  onSelectSchedule,
+  onSelectPsychologist,
 }: CareDirectoryViewProps) {
   const [query, setQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<'all' | CareSessionFormat>('all');
@@ -51,7 +49,7 @@ export function CareDirectoryView({
 
   const visiblePsychologists = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return psychologists.filter((item) => {
+    const filtered = psychologists.filter((item) => {
       if (activeCategory !== 'all' && item.category !== activeCategory) return false;
       if (formatFilter !== 'all' && !item.formats.includes(formatFilter)) return false;
       if (q) {
@@ -60,7 +58,17 @@ export function CareDirectoryView({
       }
       return true;
     });
-  }, [activeCategory, formatFilter, psychologists, query]);
+
+    if (timeframeFilter === 'nearest') {
+      return [...filtered].sort((a, b) => {
+        if (a.defaultSlotOffsetDays !== b.defaultSlotOffsetDays) {
+          return a.defaultSlotOffsetDays - b.defaultSlotOffsetDays;
+        }
+        return (a.defaultSlotTime || '23:59').localeCompare(b.defaultSlotTime || '23:59');
+      });
+    }
+    return filtered;
+  }, [activeCategory, formatFilter, psychologists, query, timeframeFilter]);
 
   return (
     <div className="flex w-full flex-col">
@@ -81,7 +89,7 @@ export function CareDirectoryView({
               Hai {firstName}, yuk cari <span className="text-[#2F5952]">teman ngobrol.</span>
             </h1>
             <p className="mt-1.5 text-[13.5px] text-[#4E605C]">
-              Pilih spesialisasi yang pas sama ceritamu. Jurnal curhat tetap aman.
+              Pilih spesialisasi yang pas sama ceritamu.
             </p>
           </div>
 
@@ -117,11 +125,22 @@ export function CareDirectoryView({
           </svg>
           <input
             type="text"
+            aria-label="Cari topik keluhan atau nama psikolog"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari topik keluhan atau nama psikolog..."
-            className="h-9 w-full bg-transparent text-[13.5px] text-[#111817] placeholder:text-[#7A8A87] focus:outline-none"
+            className="h-9 w-full rounded-[8px] bg-transparent px-1.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
           />
+          {query.trim().length > 0 && (
+            <button
+              type="button"
+              aria-label="Bersihkan kata kunci"
+              onClick={() => setQuery('')}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[16px] text-[#5E6E6B] hover:bg-[#EEF4F2] hover:text-[#111817] sm:h-8 sm:w-8"
+            >
+              &times;
+            </button>
+          )}
         </div>
 
         <div className="hidden h-6 w-px bg-[#E5EEEC] sm:block" />
@@ -130,7 +149,7 @@ export function CareDirectoryView({
           aria-label="Filter format sesi"
           value={formatFilter}
           onChange={(e) => setFormatFilter(e.target.value as 'all' | CareSessionFormat)}
-          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none"
+          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
         >
           <option value="all">Semua Format</option>
           <option value="video">Video Call</option>
@@ -141,19 +160,25 @@ export function CareDirectoryView({
           aria-label="Filter waktu tersedia"
           value={timeframeFilter}
           onChange={(e) => setTimeframeFilter(e.target.value as 'week' | 'nearest')}
-          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none"
+          className="h-9 rounded-[10px] bg-transparent px-2.5 text-[12.5px] font-semibold text-[#111817] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
         >
           <option value="week">Pekan Ini</option>
           <option value="nearest">Slot Terdekat</option>
         </select>
 
-        <button
-          type="button"
-          onClick={() => setActiveCategory('all')}
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#2F5952] px-6 text-[13px] font-semibold text-white transition-colors hover:bg-[#244741]"
-        >
-          Cari
-        </button>
+        {(query || activeCategory !== 'all' || formatFilter !== 'all') && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setActiveCategory('all');
+              setFormatFilter('all');
+            }}
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[#DCE8E4] bg-[#F7FAF9] px-5 text-[13px] font-semibold text-[#234A42] transition-colors hover:bg-[#E8F3EE]"
+          >
+            Reset Filter
+          </button>
+        )}
       </div>
 
       <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
@@ -202,14 +227,14 @@ export function CareDirectoryView({
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {visiblePsychologists.map((psy) => {
-            const psyDates = psy.availability
-              ? buildCareDateOptions(todayIso, psy.availability, psy.bookedSlots)
-              : null;
-            const firstOpen = psyDates?.find((d) => d.status === 'open');
-            const firstOpenSlot = firstOpen?.slots.find((s) => !s.full);
+            const firstSlot = findFirstAvailableCareSlot(
+              todayIso,
+              psy.availability,
+              psy.bookedSlots,
+            );
             const nextDateIso =
-              firstOpen?.isoDate ?? shiftIsoDate(todayIso, psy.defaultSlotOffsetDays);
-            const nextSlotTime = firstOpenSlot?.start ?? psy.defaultSlotTime;
+              firstSlot?.isoDate ?? shiftIsoDate(todayIso, psy.defaultSlotOffsetDays);
+            const nextSlotTime = firstSlot?.start ?? psy.defaultSlotTime;
             return (
               <article
                 key={psy.id}
@@ -242,28 +267,19 @@ export function CareDirectoryView({
 
                 <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EDF3F1] pt-3">
                   <div>
-                    <p className="text-[11px] text-[#6A7B77]">Slot terdekat</p>
+                    <p className="text-[11px] text-[#5E6E6B]">Slot terdekat</p>
                     <p className="font-uwind-mono text-[12.5px] font-bold text-[#111817]">
                       {formatSlotShortDate(nextDateIso)} · {nextSlotTime} {tzLabel}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectProfile(psy)}
-                      className="inline-flex h-9 items-center justify-center rounded-[10px] px-3 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F2F7F5]"
-                    >
-                      Lihat Profil
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectSchedule(psy)}
-                      className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#244741]"
-                    >
-                      Pilih Jadwal
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onSelectPsychologist(psy)}
+                    className="inline-flex h-10 items-center justify-center rounded-[11px] bg-[#2F5952] px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#234A42]"
+                  >
+                    Pilih &amp; Jadwalkan
+                  </button>
                 </div>
               </article>
             );

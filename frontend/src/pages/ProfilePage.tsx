@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAppShell } from '../layouts/AppLayout';
 import { ApiClientError, updateMyProfile } from '../lib/api';
 import type { AvatarId } from '../types/api';
-import { formatFullIndonesianDate, getFirstName, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, getFirstName, useTodayIsoDate } from '../utils/dashboardUtils';
 import {
   getTimezoneShortLabel,
   normalizeHhmm,
@@ -14,7 +14,7 @@ import {
 } from '../utils/onboardingUtils';
 import { loadSettingsPrefs } from '../utils/settingsStorage';
 
-const pikoSunglasses = '/profile/mascots/piko-sunglasses.png';
+const pikoSunglasses = '/profile/mascots/piko-sunglasses.webp';
 const pikoGreeting = '/dashboard/mascots/piko-greeting.png';
 
 const AVATAR_IDS: AvatarId[] = [
@@ -76,7 +76,8 @@ export function ProfilePage() {
   const { setShellConfig, openSettings, showNotice } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayLabel = useMemo(() => formatFullIndonesianDate(getTodayIsoDate(timezone)), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
+  const todayLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const [nama, setNama] = useState(user?.nama ?? '');
   const [pikoNickname, setPikoNickname] = useState(
@@ -279,7 +280,7 @@ export function ProfilePage() {
                     setNama(e.target.value);
                     setSavedMessage(null);
                   }}
-                  className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[14px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                  className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[14px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                 />
               </div>
 
@@ -300,7 +301,7 @@ export function ProfilePage() {
                     setSavedMessage(null);
                   }}
                   placeholder="Contoh: Raka"
-                  className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#7A8B87] focus:border-[#2F5952] focus:outline-none"
+                  className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                 />
               </div>
             </div>
@@ -322,7 +323,7 @@ export function ProfilePage() {
                   setSavedMessage(null);
                 }}
                 placeholder="Jaga batas kerja sampai jam 5 sore biar malam bisa istirahat."
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#7A8B87] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
           </div>

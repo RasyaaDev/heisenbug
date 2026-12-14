@@ -4,7 +4,6 @@ import { CareConfirmView } from '../components/care/CareConfirmView';
 import { CareDirectoryView } from '../components/care/CareDirectoryView';
 import { CareProfileView } from '../components/care/CareProfileView';
 import { CareReceiptView } from '../components/care/CareReceiptView';
-import { CareScheduleView } from '../components/care/CareScheduleView';
 import { CareSessionsView } from '../components/care/CareSessionsView';
 import { CARE_CATEGORY_META } from '../components/psychologist/psychologistHelpers';
 import { useAuth } from '../context/AuthContext';
@@ -19,9 +18,10 @@ import {
 import type { CareBookingClientDto, PsychologistProfileDto } from '../types/api';
 import {
   PSYCHOLOGIST_CATALOG,
-  buildCareDateOptions,
   createCareBooking,
+  findFirstAvailableCareSlot,
   getPsychologistById,
+  getSlotsForCareDate,
   loadCareBookings,
   rescheduleCareBooking,
   saveCareReflection,
@@ -30,10 +30,10 @@ import {
   type CareSessionFormat,
   type PsychologistProfile,
 } from '../utils/careStorage';
-import { formatFullIndonesianDate, getFirstName, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, getFirstName, useTodayIsoDate } from '../utils/dashboardUtils';
 import { loadSettingsPrefs } from '../utils/settingsStorage';
 
-type CareViewStage = 'directory' | 'profile' | 'schedule' | 'confirm' | 'receipt' | 'sessions';
+type CareViewStage = 'directory' | 'profile' | 'confirm' | 'receipt' | 'sessions';
 
 function mapApiPsychologistToView(item: PsychologistProfileDto): PsychologistProfile {
   const meta = CARE_CATEGORY_META[item.category];
@@ -100,13 +100,16 @@ export function CarePage() {
   const { setShellConfig, showNotice } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
 
   const [stage, setStage] = useState<CareViewStage>(() =>
     searchParams.get('view') === 'sessions' ? 'sessions' : 'directory',
   );
   const [loadingCare, setLoadingCare] = useState<boolean>(() => !isDemo);
+  const [careError, setCareError] = useState<string | null>(null);
+  const [submittingBooking, setSubmittingBooking] = useState<boolean>(false);
+  const [mutatingBookingId, setMutatingBookingId] = useState<string | null>(null);
   const [apiPsychologists, setApiPsychologists] = useState<PsychologistProfile[]>([]);
   const [apiBookings, setApiBookings] = useState<CareBooking[]>([]);
   const [localBookings, setLocalBookings] = useState<CareBooking[]>(() => loadCareBookings());
@@ -128,10 +131,12 @@ export function CarePage() {
     async (silent = false) => {
       if (isDemo || !user) {
         setLoadingCare(false);
+        setCareError(null);
         return;
       }
       if (!silent) {
         setLoadingCare(true);
+        setCareError(null);
       }
       try {
         const [psyRes, bookingRes] = await Promise.all([
@@ -141,6 +146,7 @@ export function CarePage() {
         const mappedPsys = psyRes.data.psychologists.map(mapApiPsychologistToView);
         setApiPsychologists(mappedPsys);
         setApiBookings(bookingRes.data.bookings.map(mapApiBookingToView));
+        setCareError(null);
         setSelectedPsy((prev) => {
           if (prev) {
             return mappedPsys.find((p) => p.id === prev.id) ?? prev;
@@ -148,7 +154,11 @@ export function CarePage() {
           return mappedPsys[0] ?? null;
         });
       } catch {
-        showNotice('Gagal memuat data psikolog mitra dari server.');
+        const errMessage = 'Gagal memuat data psikolog mitra dari server.';
+        if (!silent) {
+          setCareError(errMessage);
+        }
+        showNotice(errMessage);
       } finally {
         setLoadingCare(false);
       }
@@ -185,26 +195,21 @@ export function CarePage() {
 
   const activePsychologist = selectedPsy ?? allPsychologists[0] ?? null;
 
-  const dateOptions = useMemo(
-    () =>
-      buildCareDateOptions(
+  const pickFirstAvailableSlotForDate = useCallback(
+    (isoDate: string) => {
+      const evaluated = getSlotsForCareDate(
+        isoDate,
         todayIso,
         activePsychologist?.availability,
         activePsychologist?.bookedSlots,
-      ),
-    [todayIso, activePsychologist],
-  );
-
-  const pickFirstAvailableSlotForDate = useCallback(
-    (isoDate: string, opts = dateOptions) => {
-      const target = opts.find((d) => d.isoDate === isoDate);
-      const firstOpenSlot = target?.slots.find((s) => !s.full);
+      );
+      const firstOpenSlot = evaluated.slots.find((s) => !s.full);
       if (firstOpenSlot) {
         setSelectedTimeStart(firstOpenSlot.start);
         setSelectedTimeEnd(firstOpenSlot.end);
       }
     },
-    [dateOptions],
+    [todayIso, activePsychologist],
   );
 
   const resolvePsychologist = useCallback(
@@ -244,109 +249,115 @@ export function CarePage() {
     } else {
       setSearchParams({}, { replace: true });
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function preparePsychologist(psy: PsychologistProfile) {
-    const psyDates = buildCareDateOptions(todayIso, psy.availability, psy.bookedSlots);
-    const openDay = psyDates.find((d) => d.status === 'open') ?? psyDates[0];
-    const openSlot = openDay?.slots.find((s) => !s.full);
+    const firstOpen = findFirstAvailableCareSlot(todayIso, psy.availability, psy.bookedSlots);
     setSelectedPsy(psy);
     setSelectedFormat(psy.formats.includes('video') ? 'video' : 'chat');
-    setSelectedDateIso(openDay?.isoDate ?? todayIso);
-    setSelectedTimeStart(openSlot?.start ?? psy.defaultSlotTime ?? '16:00');
-    setSelectedTimeEnd(openSlot?.end ?? '16:50');
+    setSelectedDateIso(firstOpen?.isoDate ?? todayIso);
+    setSelectedTimeStart(firstOpen?.start ?? psy.defaultSlotTime ?? '16:00');
+    setSelectedTimeEnd(firstOpen?.end ?? '16:50');
     setReschedulingId(null);
   }
 
   async function handleSubmitBooking() {
-    if (!activePsychologist) return;
+    if (!activePsychologist || submittingBooking) return;
+    setSubmittingBooking(true);
 
-    if (reschedulingId) {
+    try {
+      if (reschedulingId) {
+        if (!isDemo) {
+          try {
+            const res = await updateClientCareBooking(reschedulingId, {
+              action: 'reschedule',
+              format: selectedFormat,
+              session_date: selectedDateIso,
+              time_start: selectedTimeStart,
+              time_end: selectedTimeEnd,
+            });
+            const mapped = mapApiBookingToView(res.data.booking);
+            setApiBookings((prev) => prev.map((b) => (b.id === mapped.id ? mapped : b)));
+            void refreshCareApi(true);
+            setReschedulingId(null);
+            setActiveReceipt(mapped);
+            showNotice('Jadwal sesi berhasil diperbarui dan dikirim ke psikolog mitra.');
+            goStage('receipt');
+            return;
+          } catch (err) {
+            showNotice(
+              err instanceof ApiClientError
+                ? err.message
+                : 'Gagal memperbarui jadwal sesi. Coba lagi sebentar ya.',
+            );
+            return;
+          }
+        }
+
+        const updated = rescheduleCareBooking(reschedulingId, {
+          dateIso: selectedDateIso,
+          timeStart: selectedTimeStart,
+          timeEnd: selectedTimeEnd,
+          format: selectedFormat,
+        });
+        setLocalBookings(loadCareBookings());
+        setReschedulingId(null);
+        if (updated) {
+          setActiveReceipt(updated);
+          showNotice('Jadwal sesi berhasil diperbarui dan disinkronkan ke Kalender.');
+          goStage('receipt');
+        }
+        return;
+      }
+
       if (!isDemo) {
         try {
-          const res = await updateClientCareBooking(reschedulingId, {
-            action: 'reschedule',
+          const res = await createClientCareBooking({
+            psychologist_id: activePsychologist.id,
             format: selectedFormat,
             session_date: selectedDateIso,
             time_start: selectedTimeStart,
             time_end: selectedTimeEnd,
+            client_note: bookingNote.trim(),
+            share_weekly_load: shareWeeklyLoad,
           });
           const mapped = mapApiBookingToView(res.data.booking);
-          await refreshCareApi(true);
-          setReschedulingId(null);
+          setApiBookings((prev) => [mapped, ...prev.filter((b) => b.id !== mapped.id)]);
+          void refreshCareApi(true);
           setActiveReceipt(mapped);
-          showNotice('Jadwal sesi berhasil diperbarui dan dikirim ke psikolog mitra.');
+          setBookingNote('');
+          showNotice('Permintaan booking terkirim langsung ke Portal Psikolog Mitra.');
           goStage('receipt');
           return;
         } catch (err) {
           showNotice(
             err instanceof ApiClientError
               ? err.message
-              : 'Gagal memperbarui jadwal sesi. Coba lagi sebentar ya.',
+              : 'Gagal mengirim permintaan booking ke server. Coba lagi ya.',
           );
+          void refreshCareApi(true);
           return;
         }
       }
 
-      const updated = rescheduleCareBooking(reschedulingId, {
+      const created = createCareBooking({
+        psychologistId: activePsychologist.id,
+        format: selectedFormat,
         dateIso: selectedDateIso,
         timeStart: selectedTimeStart,
         timeEnd: selectedTimeEnd,
-        format: selectedFormat,
+        note: bookingNote,
+        shareWeeklyLoad,
       });
       setLocalBookings(loadCareBookings());
-      setReschedulingId(null);
-      if (updated) {
-        setActiveReceipt(updated);
-        showNotice('Jadwal sesi berhasil diperbarui dan disinkronkan ke Kalender.');
-        goStage('receipt');
-      }
-      return;
+      setActiveReceipt(created);
+      setBookingNote('');
+      showNotice('Permintaan booking terkirim dan otomatis ditambahkan ke Kalender.');
+      goStage('receipt');
+    } finally {
+      setSubmittingBooking(false);
     }
-
-    if (!isDemo) {
-      try {
-        const res = await createClientCareBooking({
-          psychologist_id: activePsychologist.id,
-          format: selectedFormat,
-          session_date: selectedDateIso,
-          time_start: selectedTimeStart,
-          time_end: selectedTimeEnd,
-          client_note: bookingNote.trim(),
-          share_weekly_load: shareWeeklyLoad,
-        });
-        const mapped = mapApiBookingToView(res.data.booking);
-        await refreshCareApi(true);
-        setActiveReceipt(mapped);
-        setBookingNote('');
-        showNotice('Permintaan booking terkirim langsung ke Portal Psikolog Mitra.');
-        goStage('receipt');
-        return;
-      } catch (err) {
-        showNotice(
-          err instanceof ApiClientError
-            ? err.message
-            : 'Gagal mengirim permintaan booking ke server. Coba lagi ya.',
-        );
-        await refreshCareApi(true);
-        return;
-      }
-    }
-
-    const created = createCareBooking({
-      psychologistId: activePsychologist.id,
-      format: selectedFormat,
-      dateIso: selectedDateIso,
-      timeStart: selectedTimeStart,
-      timeEnd: selectedTimeEnd,
-      note: bookingNote,
-      shareWeeklyLoad,
-    });
-    setLocalBookings(loadCareBookings());
-    setActiveReceipt(created);
-    setBookingNote('');
-    showNotice('Permintaan booking terkirim dan otomatis ditambahkan ke Kalender.');
-    goStage('receipt');
   }
 
   if (loadingCare && !isDemo) {
@@ -358,40 +369,35 @@ export function CarePage() {
     );
   }
 
+  if (careError && !isDemo && apiPsychologists.length === 0) {
+    return (
+      <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col items-center justify-center gap-3 py-20 text-center">
+        <p className="text-[16px] font-bold text-[#111817]">{careError}</p>
+        <p className="text-[13.5px] text-[#566562]">
+          Periksa koneksi internetmu lalu muat ulang daftar psikolog.
+        </p>
+        <button
+          type="button"
+          onClick={() => void refreshCareApi(false)}
+          className="mt-2 inline-flex h-11 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#234A42]"
+        >
+          Coba Muat Ulang
+        </button>
+      </div>
+    );
+  }
+
   if (stage === 'profile' && activePsychologist) {
     return (
       <CareProfileView
         psychologist={activePsychologist}
-        dateOptions={dateOptions}
-        selectedFormat={selectedFormat}
-        selectedDateIso={selectedDateIso}
-        selectedTimeStart={selectedTimeStart}
-        timezone={timezone}
-        onSelectFormat={setSelectedFormat}
-        onSelectDate={(iso) => {
-          setSelectedDateIso(iso);
-          pickFirstAvailableSlotForDate(iso);
-        }}
-        onSelectTime={(start, end) => {
-          setSelectedTimeStart(start);
-          setSelectedTimeEnd(end);
-        }}
-        onBack={() => goStage('directory')}
-        onContinueToSchedule={() => goStage('schedule')}
-      />
-    );
-  }
-
-  if (stage === 'schedule' && activePsychologist) {
-    return (
-      <CareScheduleView
-        psychologist={activePsychologist}
-        dateOptions={dateOptions}
+        todayIso={todayIso}
         selectedFormat={selectedFormat}
         selectedDateIso={selectedDateIso}
         selectedTimeStart={selectedTimeStart}
         selectedTimeEnd={selectedTimeEnd}
         timezone={timezone}
+        isRescheduling={Boolean(reschedulingId)}
         onSelectFormat={setSelectedFormat}
         onSelectDate={(iso) => {
           setSelectedDateIso(iso);
@@ -401,8 +407,15 @@ export function CarePage() {
           setSelectedTimeStart(start);
           setSelectedTimeEnd(end);
         }}
-        onBack={() => goStage(reschedulingId ? 'sessions' : 'profile')}
-        onContinue={() => goStage('confirm')}
+        onBack={() => {
+          if (reschedulingId) {
+            setReschedulingId(null);
+            goStage('sessions');
+          } else {
+            goStage('directory');
+          }
+        }}
+        onContinueToConfirm={() => goStage('confirm')}
       />
     );
   }
@@ -419,9 +432,11 @@ export function CarePage() {
         note={bookingNote}
         shareWeeklyLoad={shareWeeklyLoad}
         timezone={timezone}
+        isRescheduling={Boolean(reschedulingId)}
+        submitting={submittingBooking}
         onNoteChange={setBookingNote}
         onShareWeeklyLoadChange={setShareWeeklyLoad}
-        onBackToSchedule={() => goStage('schedule')}
+        onBackToBooking={() => goStage('profile')}
         onSubmitBooking={() => void handleSubmitBooking()}
       />
     );
@@ -446,6 +461,7 @@ export function CarePage() {
         bookings={bookings}
         timezone={timezone}
         allowDemoConfirm={isDemo}
+        mutatingBookingId={mutatingBookingId}
         resolvePsychologist={resolvePsychologist}
         onBackToDirectory={() => goStage('directory')}
         onViewTicket={(booking) => {
@@ -460,14 +476,27 @@ export function CarePage() {
           setSelectedTimeStart(booking.timeStart);
           setSelectedTimeEnd(booking.timeEnd);
           setReschedulingId(booking.id);
-          goStage('schedule');
+          goStage('profile');
         }}
         onCancel={(bookingId) => {
           if (!isDemo) {
-            void updateClientCareBooking(bookingId, { action: 'cancel' }).then(() => {
-              void refreshCareApi(true);
-              showNotice('Sesi konseling dibatalkan.');
-            });
+            setMutatingBookingId(bookingId);
+            void updateClientCareBooking(bookingId, { action: 'cancel' })
+              .then(() => {
+                setApiBookings((prev) =>
+                  prev.map((b) => (b.id === bookingId ? { ...b, status: 'cancelled' } : b)),
+                );
+                void refreshCareApi(true);
+                showNotice('Sesi konseling dibatalkan.');
+              })
+              .catch((err) => {
+                showNotice(
+                  err instanceof ApiClientError
+                    ? err.message
+                    : 'Gagal membatalkan sesi. Coba lagi sebentar.',
+                );
+              })
+              .finally(() => setMutatingBookingId(null));
             return;
           }
           setLocalBookings(updateCareBookingStatus(bookingId, 'cancelled'));
@@ -480,13 +509,26 @@ export function CarePage() {
         }}
         onSaveReflection={(bookingId, note) => {
           if (!isDemo) {
+            setMutatingBookingId(bookingId);
             void updateClientCareBooking(bookingId, {
               action: 'reflection',
               client_reflection: note,
-            }).then(() => {
-              void refreshCareApi(true);
-              showNotice('Catatan pribadi tersimpan.');
-            });
+            })
+              .then(() => {
+                setApiBookings((prev) =>
+                  prev.map((b) => (b.id === bookingId ? { ...b, reflectionNote: note } : b)),
+                );
+                void refreshCareApi(true);
+                showNotice('Catatan pribadi tersimpan.');
+              })
+              .catch((err) => {
+                showNotice(
+                  err instanceof ApiClientError
+                    ? err.message
+                    : 'Gagal menyimpan catatan pribadi.',
+                );
+              })
+              .finally(() => setMutatingBookingId(null));
             return;
           }
           setLocalBookings(saveCareReflection(bookingId, note));
@@ -496,7 +538,7 @@ export function CarePage() {
           const psy = resolvePsychologist(psychologistId);
           if (psy) {
             preparePsychologist(psy);
-            goStage('schedule');
+            goStage('profile');
           } else {
             goStage('directory');
           }
@@ -513,13 +555,9 @@ export function CarePage() {
       activeSessionCount={activeSessionCount}
       psychologists={allPsychologists}
       onOpenSessions={() => goStage('sessions')}
-      onSelectProfile={(psy) => {
+      onSelectPsychologist={(psy) => {
         preparePsychologist(psy);
         goStage('profile');
-      }}
-      onSelectSchedule={(psy) => {
-        preparePsychologist(psy);
-        goStage('schedule');
       }}
     />
   );

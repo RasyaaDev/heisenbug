@@ -6,7 +6,8 @@ export function UwindBrandLockup() {
       <span className="relative inline-block h-9 w-9 shrink-0 rounded-full bg-uwind-badge">
         <img
           src={uwindMark}
-          alt="Uwind"
+          alt=""
+          aria-hidden="true"
           width={20}
           height={20}
           decoding="async"
@@ -105,16 +106,16 @@ export function DuotoneArrowRightIcon() {
 
 export function DuotoneMenuIcon({ open }: { open: boolean }) {
   return (
-    <span className="inline-flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-[4px] rounded-[13px] bg-[#EFF5F1]">
+    <span className="inline-flex h-full w-full shrink-0 flex-col items-center justify-center gap-[4px] bg-[#EFF5F1]">
       {open ? (
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M5 5L15 15M15 5L5 15" stroke="#356059" strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       ) : (
         <>
-          <span className="h-[3px] w-[22px] rounded-full bg-[#356059]" />
-          <span className="h-[3px] w-[16px] self-start ml-[11px] rounded-full bg-[#E5B35C]" />
-          <span className="h-[3px] w-[22px] rounded-full bg-[#356059]" />
+          <span className="h-[3px] w-[20px] rounded-full bg-[#356059]" />
+          <span className="ml-[12px] h-[3px] w-[14px] self-start rounded-full bg-[#E5B35C]" />
+          <span className="h-[3px] w-[20px] rounded-full bg-[#356059]" />
         </>
       )}
     </span>

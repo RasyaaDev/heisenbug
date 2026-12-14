@@ -50,7 +50,7 @@ export function FocusAndRestSection() {
         <div className="relative mx-auto mt-14 max-w-[1040px]">
           <div
             aria-hidden="true"
-            className="uwind-breath-halo pointer-events-none absolute left-1/2 top-1/2 hidden h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(229,242,236,0.72)_0%,rgba(229,242,236,0.42)_48%,rgba(255,255,255,0)_74%)] blur-[36px] lg:block"
+            className="uwind-breath-halo pointer-events-none absolute left-1/2 top-1/2 hidden h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(229,242,236,0.72)_0%,rgba(229,242,236,0.42)_48%,rgba(255,255,255,0)_74%)] lg:block"
           />
 
           <div className="relative z-10 grid grid-cols-1 items-center gap-5 sm:grid-cols-2 lg:grid-cols-[1fr_270px_1fr] lg:gap-y-10">

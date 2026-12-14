@@ -27,6 +27,13 @@ export interface PsychologistProfile {
   bookedSlots?: Array<{ date: string; time_start: string }>;
 }
 
+export interface CareSlotOption {
+  start: string;
+  end: string;
+  group: 'pagi' | 'siang' | 'sore_malam';
+  full?: boolean;
+}
+
 export interface CareDateOption {
   isoDate: string;
   shortDay: string;
@@ -34,7 +41,24 @@ export interface CareDateOption {
   fullLabel: string;
   slotsAvailable: number;
   status: 'open' | 'full' | 'off';
-  slots: Array<{ start: string; end: string; group: 'pagi' | 'siang' | 'sore_malam'; full?: boolean }>;
+  slots: CareSlotOption[];
+}
+
+export interface CareCalendarCell {
+  isoDate: string;
+  dayNumber: number;
+  status: 'past' | 'off' | 'full' | 'open';
+  slots: CareSlotOption[];
+  slotsAvailable: number;
+  isToday: boolean;
+}
+
+export interface CareMonthCalendar {
+  year: number;
+  monthIndex: number;
+  label: string;
+  leadingEmptyDays: number;
+  cells: CareCalendarCell[];
 }
 
 export interface CareBooking {
@@ -170,7 +194,30 @@ export const PSYCHOLOGIST_CATALOG: readonly PsychologistProfile[] = [
 
 const SHORT_DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const FULL_DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const ISO_DAY_SHORT_LABELS: Record<number, string> = {
+  1: 'Sen',
+  2: 'Sel',
+  3: 'Rab',
+  4: 'Kam',
+  5: 'Jum',
+  6: 'Sab',
+  7: 'Min',
+};
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const FULL_MONTHS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
 
 function parseUtc(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);
@@ -203,13 +250,44 @@ function classifySlotGroup(hhmm: string): 'pagi' | 'siang' | 'sore_malam' {
   return 'sore_malam';
 }
 
-export function buildCareDateOptions(
+export function formatPracticeDaysSummary(days?: number[]): string {
+  const normalized = Array.from(
+    new Set((days?.length ? days : [1, 2, 3, 4, 5, 6]).filter((d) => d >= 1 && d <= 7)),
+  ).sort((a, b) => a - b);
+
+  if (normalized.length === 0) return 'Sen - Sab';
+  if (normalized.length === 7) return 'Setiap Hari';
+
+  const isContiguous = normalized.every((day, idx) => idx === 0 || day === normalized[idx - 1]! + 1);
+  if (isContiguous && normalized.length >= 3) {
+    return `${ISO_DAY_SHORT_LABELS[normalized[0]!] ?? 'Sen'} - ${
+      ISO_DAY_SHORT_LABELS[normalized[normalized.length - 1]!] ?? 'Sab'
+    }`;
+  }
+
+  return normalized.map((d) => ISO_DAY_SHORT_LABELS[d] ?? '').filter(Boolean).join(', ');
+}
+
+export function formatCareFormatsSummary(formats: CareSessionFormat[]): string {
+  if (formats.includes('video') && formats.includes('chat')) {
+    return 'Online · Video Call & Chat';
+  }
+  if (formats.includes('chat')) {
+    return 'Online · Chat Terstruktur';
+  }
+  return 'Online · Video Call';
+}
+
+export function getSlotsForCareDate(
+  isoDate: string,
   todayIso: string,
   availability?: { days: number[]; slots: string[] },
   bookedSlots?: Array<{ date: string; time_start: string }>,
-): CareDateOption[] {
-  const base = parseUtc(todayIso);
-  const options: CareDateOption[] = [];
+): { status: 'past' | 'off' | 'full' | 'open'; slots: CareSlotOption[]; slotsAvailable: number } {
+  if (isoDate < todayIso) {
+    return { status: 'past', slots: [], slotsAvailable: 0 };
+  }
+
   const allowedDays = availability?.days?.length ? availability.days : [1, 2, 3, 4, 5, 6];
   const configuredSlots = availability?.slots?.length
     ? [...availability.slots].sort()
@@ -218,47 +296,114 @@ export function buildCareDateOptions(
     (bookedSlots ?? []).map((item) => `${item.date}|${item.time_start.trim()}`),
   );
 
+  const dt = parseUtc(isoDate);
+  const dow = dt.getUTCDay();
+  const isoDay = dow === 0 ? 7 : dow;
+  if (!allowedDays.includes(isoDay)) {
+    return { status: 'off', slots: [], slotsAvailable: 0 };
+  }
+
+  const slots: CareSlotOption[] = configuredSlots.map((start) => ({
+    start,
+    end: addFiftyMin(start),
+    group: classifySlotGroup(start),
+    full: bookedSet.has(`${isoDate}|${start}`),
+  }));
+  const slotsAvailable = slots.filter((s) => !s.full).length;
+
+  return {
+    status: slotsAvailable > 0 ? 'open' : 'full',
+    slots,
+    slotsAvailable,
+  };
+}
+
+export function buildCareMonthCalendar(
+  year: number,
+  monthIndex: number,
+  todayIso: string,
+  availability?: { days: number[]; slots: string[] },
+  bookedSlots?: Array<{ date: string; time_start: string }>,
+): CareMonthCalendar {
+  const firstOfMonth = new Date(Date.UTC(year, monthIndex, 1));
+  const dow = firstOfMonth.getUTCDay();
+  const leadingEmptyDays = dow === 0 ? 6 : dow - 1;
+  const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+
+  const cells: CareCalendarCell[] = [];
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const dt = new Date(Date.UTC(year, monthIndex, day));
+    const isoDate = toUtcIso(dt);
+    const evaluated = getSlotsForCareDate(isoDate, todayIso, availability, bookedSlots);
+    cells.push({
+      isoDate,
+      dayNumber: day,
+      status: evaluated.status,
+      slots: evaluated.slots,
+      slotsAvailable: evaluated.slotsAvailable,
+      isToday: isoDate === todayIso,
+    });
+  }
+
+  return {
+    year,
+    monthIndex,
+    label: `${FULL_MONTHS[monthIndex] ?? 'Januari'} ${year}`,
+    leadingEmptyDays,
+    cells,
+  };
+}
+
+export function findFirstAvailableCareSlot(
+  todayIso: string,
+  availability?: { days: number[]; slots: string[] },
+  bookedSlots?: Array<{ date: string; time_start: string }>,
+  lookaheadDays = 60,
+): { isoDate: string; start: string; end: string } | null {
+  const base = parseUtc(todayIso);
+  for (let offset = 0; offset < lookaheadDays; offset += 1) {
+    const dt = new Date(base.getTime());
+    dt.setUTCDate(base.getUTCDate() + offset);
+    const isoDate = toUtcIso(dt);
+    const evaluated = getSlotsForCareDate(isoDate, todayIso, availability, bookedSlots);
+    if (evaluated.status === 'open') {
+      const openSlot = evaluated.slots.find((s) => !s.full);
+      if (openSlot) {
+        return { isoDate, start: openSlot.start, end: openSlot.end };
+      }
+    }
+  }
+  return null;
+}
+
+export function buildCareDateOptions(
+  todayIso: string,
+  availability?: { days: number[]; slots: string[] },
+  bookedSlots?: Array<{ date: string; time_start: string }>,
+): CareDateOption[] {
+  const base = parseUtc(todayIso);
+  const options: CareDateOption[] = [];
+
   for (let offset = 0; offset < 7; offset += 1) {
     const dt = new Date(base.getTime());
     dt.setUTCDate(base.getUTCDate() + offset);
     const isoDate = toUtcIso(dt);
     const dow = dt.getUTCDay();
-    const isoDay = dow === 0 ? 7 : dow;
     const shortDay = SHORT_DAYS[dow] ?? 'Sen';
     const fullDay = FULL_DAYS[dow] ?? 'Senin';
     const dayNum = String(dt.getUTCDate()).padStart(2, '0');
     const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
     const fullLabel = `${fullDay}, ${dayNum}/${mm}/${dt.getUTCFullYear()}`;
-
-    if (!allowedDays.includes(isoDay)) {
-      options.push({
-        isoDate,
-        shortDay,
-        dayNum,
-        fullLabel,
-        slotsAvailable: 0,
-        status: 'off',
-        slots: [],
-      });
-      continue;
-    }
-
-    const slots: CareDateOption['slots'] = configuredSlots.map((start) => ({
-      start,
-      end: addFiftyMin(start),
-      group: classifySlotGroup(start),
-      full: bookedSet.has(`${isoDate}|${start}`),
-    }));
-    const openCount = slots.filter((s) => !s.full).length;
+    const evaluated = getSlotsForCareDate(isoDate, todayIso, availability, bookedSlots);
 
     options.push({
       isoDate,
       shortDay,
       dayNum,
       fullLabel,
-      slotsAvailable: openCount,
-      status: openCount > 0 ? 'open' : 'full',
-      slots,
+      slotsAvailable: evaluated.slotsAvailable,
+      status: evaluated.status === 'past' ? 'off' : evaluated.status,
+      slots: evaluated.slots,
     });
   }
 

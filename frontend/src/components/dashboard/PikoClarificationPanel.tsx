@@ -198,7 +198,7 @@ export function PikoClarificationPanel({
                   value={currentValue}
                   onChange={(e) => updateAnswer(idx, e.target.value)}
                   placeholder={prompt.placeholder || 'Ketik jawaban singkatmu di sini...'}
-                  className="mt-2 h-10 w-full rounded-[10px] border border-[#DCE8E6] bg-[#F9FCFB] px-3 text-[13px] text-[#111817] placeholder:text-[#6D7E7A] focus:border-[#356059] focus:bg-white focus:outline-none"
+                  className="mt-2 h-10 w-full rounded-[10px] border border-[#DCE8E6] bg-[#F9FCFB] px-3 text-[13px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#356059] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                 />
                 {prompt.options.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -313,7 +313,7 @@ export function PikoClarificationPanel({
                     value={currentValue}
                     onChange={(e) => updateAnswer(idx, e.target.value)}
                     placeholder={prompt.placeholder || 'Ketik jawaban singkatmu di sini...'}
-                    className="mt-2.5 h-11 w-full rounded-[11px] border border-[#CBE0D8] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#6D7E7A] focus:border-[#356059] focus:outline-none"
+                    className="mt-2.5 h-11 w-full rounded-[11px] border border-[#CBE0D8] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#356059] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
                   />
 
                   {prompt.options.length > 0 && (
@@ -358,7 +358,7 @@ export function PikoClarificationPanel({
                 value={answers[0] ?? ''}
                 onChange={(e) => updateAnswer(0, e.target.value)}
                 placeholder="Ceritain 1-2 hal yang kepikiran buat hari ini..."
-                className="mt-2.5 h-11 w-full rounded-[11px] border border-[#CBE0D8] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#6D7E7A] focus:border-[#356059] focus:outline-none"
+                className="mt-2.5 h-11 w-full rounded-[11px] border border-[#CBE0D8] bg-white px-3.5 text-[14px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#356059] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
           )}

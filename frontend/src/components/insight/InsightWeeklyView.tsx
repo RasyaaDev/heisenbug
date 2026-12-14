@@ -255,12 +255,12 @@ export function InsightWeeklyView({
             </h1>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex h-9 items-center gap-1 rounded-[10px] border border-[#D8E7E1] bg-white px-1.5">
+              <div className="inline-flex h-10 items-center gap-1 rounded-[10px] border border-[#D8E7E1] bg-white px-1 sm:h-9">
                 <button
                   type="button"
                   aria-label="Minggu sebelumnya"
                   onClick={onPrevWeek}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] sm:h-7 sm:w-7"
                 >
                   &lt;
                 </button>
@@ -272,7 +272,7 @@ export function InsightWeeklyView({
                   aria-label="Minggu berikutnya"
                   disabled={!canGoNextWeek}
                   onClick={onNextWeek}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[7px] text-[13px] font-bold text-[#356059] transition-colors hover:bg-[#EFF5F1] disabled:cursor-not-allowed disabled:opacity-35 sm:h-7 sm:w-7"
                 >
                   &gt;
                 </button>
@@ -306,7 +306,7 @@ export function InsightWeeklyView({
 
           <div className="flex items-center justify-between gap-4 lg:justify-end">
             <img
-              src="/insight/mascots/piko-hero.png"
+              src="/insight/mascots/piko-hero.webp"
               alt="Piko membawa papan catatan mingguan"
               width={70}
               height={70}
@@ -319,14 +319,14 @@ export function InsightWeeklyView({
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
-                  d="M6 9V4h12v5M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M6 14h12v6H6v-6Z"
+                  d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.9"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Ekspor Ringkasan</span>
+              <span>Unduh Ringkasan</span>
             </button>
           </div>
         </div>
@@ -798,7 +798,9 @@ export function InsightWeeklyView({
                           key={pt.day.isoDate}
                           aria-hidden="true"
                           style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                          className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-150 ${
+                          className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                            draggingChart ? '' : 'transition-[transform,border-color] duration-150'
+                          } ${
                             isFocusedPt
                               ? 'z-20 flex h-4 w-4 items-center justify-center border-[2.5px] border-[#C65537] bg-white shadow-xs'
                               : 'z-10 h-2.5 w-2.5 border-2 border-[#356059] bg-white'

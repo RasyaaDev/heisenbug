@@ -94,7 +94,7 @@ export function SettingsAccountTab({
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Masukkan kata sandi saat ini..."
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] placeholder:text-[#7A8B87] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
 
@@ -112,7 +112,7 @@ export function SettingsAccountTab({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Masukkan kata sandi baru..."
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] placeholder:text-[#7A8B87] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
           </div>

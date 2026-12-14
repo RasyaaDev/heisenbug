@@ -13,7 +13,7 @@ import { AuthLayout } from '../../layouts/AuthLayout';
 import { ApiClientError, requestPasswordReset, validateResetCode } from '../../lib/api';
 import { formatCountdown } from '../../utils/authHelpers';
 
-const mascotScarf = '/auth/mascots/mascot-scarf.png';
+const mascotScarf = '/auth/mascots/mascot-scarf.webp';
 
 interface CheckEmailLocationState {
   email?: string;
@@ -166,13 +166,19 @@ export function CheckEmailPage() {
           type="button"
           aria-disabled={countdown > 0 || resending}
           onClick={() => void handleResend()}
-          className={countdown > 0 || resending ? 'cursor-not-allowed' : ''}
+          className={
+            countdown > 0 || resending
+              ? 'cursor-not-allowed bg-[#F6F9F8] text-[#697B77] opacity-65 hover:bg-[#F6F9F8]'
+              : ''
+          }
         >
-          {resending
-            ? 'Mengirim ulang...'
-            : countdown > 0
-              ? `Kirim Ulang Kode (${formatCountdown(countdown)})`
-              : 'Kirim Ulang Kode'}
+          <span className="tabular-nums">
+            {resending
+              ? 'Mengirim ulang...'
+              : countdown > 0
+                ? `Kirim Ulang Kode (${formatCountdown(countdown)})`
+                : 'Kirim Ulang Kode'}
+          </span>
         </OutlineButton>
 
         <p className="text-center text-[13px] leading-[18px] text-uwind-ink-muted">

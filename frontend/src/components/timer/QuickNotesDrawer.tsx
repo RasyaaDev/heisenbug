@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { BrainDumpNote, BrainDumpTag } from '../../utils/timerStorage';
 
 interface QuickNotesDrawerProps {
@@ -29,6 +29,16 @@ export function QuickNotesDrawer({
   const [draft, setDraft] = useState('');
   const [selectedTag, setSelectedTag] = useState<BrainDumpTag>('Ide');
 
+  useEffect(() => {
+    if (!open) return;
+    function handleKey(e: globalThis.KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
   function submitDraft() {
     const cleaned = draft.trim();
     if (!cleaned) return;
@@ -151,7 +161,7 @@ export function QuickNotesDrawer({
                       tabIndex={open ? 0 : -1}
                       aria-label="Hapus catatan"
                       onClick={() => onDeleteNote(note.id)}
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[13px] opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 ${
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-[14px] opacity-75 transition-opacity focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
                         dark
                           ? 'text-[#83A199] hover:bg-[#182A26] hover:text-white'
                           : 'text-[#6A817B] hover:bg-[#EEF5F2] hover:text-[#111817]'
@@ -208,10 +218,10 @@ export function QuickNotesDrawer({
               onKeyDown={handleTextareaKeyDown}
               rows={2}
               placeholder="Tulis pikiran yang melintas tanpa lupa..."
-              className={`w-full resize-none bg-transparent text-[13px] leading-[19px] focus:outline-none ${
+              className={`w-full resize-none rounded-[8px] bg-transparent text-[13px] leading-[19px] focus:outline-none focus-visible:ring-2 ${
                 dark
-                  ? 'text-[#EDF4F2] placeholder:text-[#6D8B83]'
-                  : 'text-[#111817] placeholder:text-[#7A908A]'
+                  ? 'text-[#EDF4F2] placeholder:text-[#89A89F] focus-visible:ring-[#7AB399]/60'
+                  : 'text-[#111817] placeholder:text-[#5C6E6A] focus-visible:ring-[#356059]/40'
               }`}
             />
 

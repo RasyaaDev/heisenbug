@@ -7,7 +7,7 @@ import type { DailyPlan, PlanTask } from '../types/api';
 import {
   formatFullIndonesianDate,
   getFirstName,
-  getTodayIsoDate,
+  useTodayIsoDate,
 } from '../utils/dashboardUtils';
 import {
   formatDdMmYyyy,
@@ -29,7 +29,7 @@ import {
   type TutupHariRecord,
 } from '../utils/tutupHariStorage';
 
-const pikoGoodnight = '/tutup-hari/mascots/piko-goodnight.png';
+const pikoGoodnight = '/tutup-hari/mascots/piko-goodnight.webp';
 
 const MOOD_AFFIRMATIONS: Record<TutupHariMoodId, string> = {
   senang: 'Senang harimu berjalan hangat. Bawa rasa cukup ini ke waktu istirahatmu malam ini.',
@@ -58,7 +58,7 @@ export function TutupHariPage() {
   const { setShellConfig, showNotice } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const tomorrowIso = useMemo(() => shiftIsoDate(todayIso, 1), [todayIso]);
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
   const tzLabel = getTimezoneShortLabel(timezone);
@@ -151,20 +151,32 @@ export function TutupHariPage() {
   const movedTomorrowCount = carriedTomorrowTitles.length + pendingCarryTasks.length;
 
   function handleSaveShutdown() {
+    if (loadingPlan) return;
     const baseStartM = hhmmToMinutes(workStart) + 30;
-    pendingCarryTasks.forEach((task, idx) => {
-      const startM = baseStartM + idx * 60;
+    const breakWindows = (onboardingProfile?.breaks ?? []).map((b) => ({
+      start: hhmmToMinutes(normalizeHhmm(b.start, '12:00')),
+      end: hhmmToMinutes(normalizeHhmm(b.end, '13:00')),
+    }));
+
+    let cursorM = baseStartM;
+    pendingCarryTasks.forEach((task) => {
       const duration = Math.max(25, Math.min(90, task.estimated_minutes));
+      for (const bw of breakWindows) {
+        if (cursorM < bw.end && cursorM + duration > bw.start) {
+          cursorM = bw.end + 10;
+        }
+      }
       upsertCustomCalendarEvent({
         title: task.title,
         date: tomorrowIso,
-        startTime: minutesToHhmm(startM),
-        endTime: minutesToHhmm(startM + duration),
+        startTime: minutesToHhmm(cursorM),
+        endTime: minutesToHhmm(cursorM + duration),
         category: 'fokus',
         mentalLoad: task.mental_load,
         note: `Dipindahkan tenang dari Ritual Tutup Hari ${formatDdMmYyyy(todayIso)}.`,
         subtitleTag: 'Pindahan Kemarin',
       });
+      cursorM += duration + 15;
     });
 
     if (pendingCarryTasks.length > 0) {
@@ -209,10 +221,12 @@ export function TutupHariPage() {
 
       <div className="inline-flex items-center gap-2">
         <div className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#FBF2DE] px-3 py-1 text-[12.5px] font-semibold text-[#7A5216]">
-          <span className="font-uwind-mono font-bold">
+          <span className="font-uwind-mono font-bold tabular-nums">
             {loadingPlan ? '–' : movedTomorrowCount}
           </span>
-          <span>Dipindahkan ke Besok</span>
+          <span>
+            {!editing && savedRecord ? 'Dipindahkan ke Besok' : 'Akan Dipindah ke Besok'}
+          </span>
         </div>
 
         <Link
@@ -372,10 +386,11 @@ export function TutupHariPage() {
         <div className="mt-6 flex justify-center">
           <button
             type="button"
+            disabled={loadingPlan}
             onClick={handleSaveShutdown}
-            className="inline-flex h-12 min-w-[240px] items-center justify-center rounded-full bg-[#2F5952] px-8 text-[14px] font-semibold text-white transition-colors hover:bg-[#244741]"
+            className="inline-flex h-12 min-w-[240px] items-center justify-center rounded-full bg-[#2F5952] px-8 text-[14px] font-semibold text-white transition-colors hover:bg-[#244741] disabled:cursor-not-allowed disabled:opacity-55"
           >
-            Simpan &amp; Istirahatlah
+            {loadingPlan ? 'Memuat Rencana...' : 'Simpan & Istirahatlah'}
           </button>
         </div>
       </section>

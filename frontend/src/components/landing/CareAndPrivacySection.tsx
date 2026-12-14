@@ -74,7 +74,7 @@ export function CareAndPrivacySection() {
 
           <div
             style={CARE_MESH_STYLE}
-            className="overflow-hidden rounded-[27px] border border-[#C8E1DF] pl-5 pt-6 shadow-[0_18px_48px_rgba(24,58,52,0.06)] transition-transform duration-500 hover:-translate-y-1 sm:pl-9 sm:pt-8"
+            className="overflow-hidden rounded-[27px] border border-[#C8E1DF] pl-5 pt-6 shadow-[0_18px_48px_rgba(24,58,52,0.06)] sm:pl-9 sm:pt-8"
           >
             <div className="overflow-hidden rounded-tl-[24px] bg-white pb-4 pl-3.5 pr-3 pt-3.5 shadow-[0_4px_18px_rgba(0,0,0,0.10)] sm:pl-4 sm:pr-4 sm:pt-4">
               <div className="flex gap-3">
@@ -124,7 +124,7 @@ export function CareAndPrivacySection() {
                     </div>
                   </div>
 
-                  <div className="relative z-10 mx-2 -mt-3.5 flex items-center justify-between rounded-[10px] border border-[#CBE2D9] bg-white px-3 py-1.5 text-[9.5px] text-[#7A8A87] shadow-[0_6px_15px_-4px_rgba(24,54,51,0.08)]">
+                  <div className="relative z-10 mx-2 -mt-3.5 flex items-center justify-between rounded-[10px] border border-[#CBE2D9] bg-white px-3 py-1.5 text-[9.5px] text-[#5C6E6A] shadow-[0_6px_15px_-4px_rgba(24,54,51,0.08)]">
                     <span className="truncate">Cari topik keluhan atau nama psikolog...</span>
                     <span className="rounded-full bg-[#2B5B5E] px-2.5 py-0.5 font-semibold text-white">
                       Cari
@@ -135,7 +135,7 @@ export function CareAndPrivacySection() {
                     {MINI_PSIKOLOGS.map((psy) => (
                       <div
                         key={psy.name}
-                        className="rounded-[12px] border border-[#DCE8E6] bg-white p-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#BFD9CF] hover:shadow-sm"
+                        className="rounded-[12px] border border-[#DCE8E6] bg-white p-2.5"
                       >
                         <div className="flex items-center gap-2">
                           <img

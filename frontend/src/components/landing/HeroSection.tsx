@@ -16,7 +16,7 @@ const NAV_LINKS = [
   { label: 'Cerita Mereka', href: '#cerita-mereka' },
 ];
 
-export function HeroSection() {
+export function HeroHeader() {
   const navigate = useNavigate();
   const { user, onboardingCompleted, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -24,18 +24,9 @@ export function HeroSection() {
   const primaryCtaTo = user ? (onboardingCompleted ? '/dashboard' : '/onboarding') : '/signup';
 
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(180deg,#FFFFFF_0%,#E5EEEC_100%)]">
-      <div
-        aria-hidden="true"
-        className="uwind-ambient-drift pointer-events-none absolute left-[52%] top-[185px] h-[150px] w-[390px] -translate-x-1/4 rounded-full bg-[#E5B35C] opacity-20 blur-[95px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[108px] bg-[linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.88)_68%,#FFFFFF_100%)]"
-      />
-
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pt-4 sm:px-8 lg:px-[60px] lg:pt-5">
-        <header className="relative flex h-14 items-center justify-between">
+    <header className="relative z-20 bg-white">
+      <div className="mx-auto max-w-[1440px] px-5 pt-4 sm:px-8 lg:px-[60px] lg:pt-5">
+        <div className="relative flex h-14 items-center justify-between">
           <nav aria-label="Navigasi utama" className="hidden items-center gap-7 lg:flex">
             {NAV_LINKS.map((item) => (
               <a
@@ -68,7 +59,7 @@ export function HeroSection() {
                 </button>
                 <Link
                   to={primaryCtaTo}
-                  className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
                 >
                   {onboardingCompleted ? 'Buka Dashboard' : 'Atur Ritme'}
                 </Link>
@@ -83,7 +74,7 @@ export function HeroSection() {
                 </Link>
                 <Link
                   to="/signup"
-                  className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
                 >
                   Mulai Sekarang
                 </Link>
@@ -96,31 +87,34 @@ export function HeroSection() {
             aria-label="Buka menu navigasi"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D8E7E1] bg-white text-[#111817] lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-[13px] border border-[#D8E7E1] bg-white text-[#111817] lg:hidden"
           >
             <DuotoneMenuIcon open={menuOpen} />
           </button>
-        </header>
+        </div>
 
         {menuOpen && (
-          <div className="mt-3 rounded-[18px] border border-[#D8E7E1] bg-white p-4 shadow-md lg:hidden">
-            <div className="flex flex-col gap-3">
+          <nav
+            aria-label="Navigasi seluler"
+            className="mt-3 rounded-[18px] border border-[#D8E7E1] bg-white p-4 shadow-md lg:hidden"
+          >
+            <div className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
-                  className="text-[14px] font-semibold text-[#111817]"
+                  className="flex min-h-[44px] items-center rounded-[10px] px-2 text-[14px] font-semibold text-[#111817] hover:bg-[#F7FAF9]"
                 >
                   {item.label}
                 </a>
               ))}
-              <div className="mt-1 flex items-center gap-2.5 border-t border-[#EDF3F1] pt-3">
+              <div className="mt-2 flex items-center gap-2.5 border-t border-[#EDF3F1] pt-3">
                 {user ? (
                   <Link
                     to={primaryCtaTo}
                     onClick={() => setMenuOpen(false)}
-                    className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#356059] text-[13.5px] font-semibold text-[#FAF7F2]"
+                    className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-[#356059] text-[13.5px] font-semibold text-[#FAF7F2]"
                   >
                     Buka Dashboard
                   </Link>
@@ -129,14 +123,14 @@ export function HeroSection() {
                     <Link
                       to="/login"
                       onClick={() => setMenuOpen(false)}
-                      className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-[#D4E4DE] text-[13.5px] font-semibold text-[#111817]"
+                      className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[#D4E4DE] text-[13.5px] font-semibold text-[#111817]"
                     >
                       Masuk
                     </Link>
                     <Link
                       to="/signup"
                       onClick={() => setMenuOpen(false)}
-                      className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#356059] text-[13.5px] font-semibold text-[#FAF7F2]"
+                      className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-[#356059] text-[13.5px] font-semibold text-[#FAF7F2]"
                     >
                       Mulai Sekarang
                     </Link>
@@ -144,11 +138,35 @@ export function HeroSection() {
                 )}
               </div>
             </div>
-          </div>
+          </nav>
         )}
+      </div>
+    </header>
+  );
+}
 
-        <div className="relative mx-auto mt-10 flex max-w-[1160px] flex-col items-center text-center sm:mt-14">
+export function HeroSection() {
+  const { user, onboardingCompleted } = useAuth();
+  const primaryCtaTo = user ? (onboardingCompleted ? '/dashboard' : '/onboarding') : '/signup';
+
+  return (
+    <section
+      aria-labelledby="hero-heading"
+      className="relative overflow-hidden bg-[linear-gradient(180deg,#FFFFFF_0%,#E5EEEC_100%)]"
+    >
+      <div
+        aria-hidden="true"
+        className="uwind-ambient-drift pointer-events-none absolute left-[46%] top-[90px] h-[340px] w-[520px] -translate-x-1/4 rounded-full bg-[radial-gradient(circle,rgba(229,179,92,0.22)_0%,rgba(229,179,92,0)_70%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[108px] bg-[linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.88)_68%,#FFFFFF_100%)]"
+      />
+
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-[60px]">
+        <div className="relative mx-auto flex max-w-[1160px] flex-col items-center pt-10 text-center sm:pt-14">
           <h1
+            id="hero-heading"
             className="uwind-enter max-w-[780px] text-[36px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#09090B] sm:text-[52px] lg:text-[length:var(--uwind-landing-h1-size)]"
             style={{ animationDelay: '40ms' }}
           >

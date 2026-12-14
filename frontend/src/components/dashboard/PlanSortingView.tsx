@@ -7,7 +7,7 @@ interface PlanSortingViewProps {
   sidePanel?: ReactNode;
 }
 
-const pikoSorting = '/dashboard/mascots/piko-sorting.png';
+const pikoSorting = '/dashboard/mascots/piko-sorting.webp';
 
 const SORTING_STEPS = [
   {
@@ -104,15 +104,14 @@ export function PlanSortingView({
     <div className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col items-center justify-center px-1 py-4">
       <div className="my-auto flex w-full flex-col items-center justify-center lg:flex-row lg:items-stretch">
         <div
-          className={`w-full rounded-[20px] border border-[#DCE8E4] bg-white p-5 shadow-[0_14px_38px_rgba(23,54,48,0.06)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-6 ${
+          className={`w-full rounded-[20px] border border-[#DCE8E4] bg-white p-5 shadow-[0_14px_38px_rgba(23,54,48,0.06)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-6 ${
             showSidePanel ? 'lg:max-w-[740px] lg:flex-1' : 'max-w-[820px]'
           }`}
         >
         <div className="relative overflow-hidden rounded-[18px] bg-[linear-gradient(125deg,#EAF4EE_0%,#F2F8F5_55%,#E1F0E9_100%)] px-6 py-7 sm:px-8 sm:py-8">
           <div
             aria-hidden="true"
-            className="uwind-ambient-drift pointer-events-none absolute -right-14 -top-16 h-[220px] w-[280px] rounded-full bg-[#BBDCD3] opacity-45 blur-[58px]"
-            style={isPaused ? { animationPlayState: 'paused' } : undefined}
+            className="pointer-events-none absolute -right-14 -top-16 h-[220px] w-[280px] rounded-full bg-[#BBDCD3] opacity-40 blur-[58px]"
           />
           <div
             aria-hidden="true"
@@ -123,14 +122,12 @@ export function PlanSortingView({
             <div className="relative flex h-[176px] w-[176px] shrink-0 items-center justify-center sm:h-[196px] sm:w-[196px]">
               <div
                 aria-hidden="true"
-                className="uwind-breath-halo pointer-events-none absolute left-1/2 top-1/2 h-[146px] w-[146px] rounded-full bg-[#C6E4D8]/75 blur-[14px]"
-                style={isPaused ? { animationPlayState: 'paused' } : undefined}
+                className="pointer-events-none absolute left-1/2 top-1/2 h-[146px] w-[146px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#C6E4D8]/70 blur-[14px]"
               />
               <svg
                 aria-hidden="true"
                 viewBox="0 0 180 180"
-                className="uwind-orbit-slow pointer-events-none absolute inset-0 h-full w-full"
-                style={isPaused ? { animationPlayState: 'paused' } : undefined}
+                className="pointer-events-none absolute inset-0 h-full w-full"
               >
                 <circle
                   cx="90"
@@ -148,18 +145,13 @@ export function PlanSortingView({
 
               <span
                 aria-hidden="true"
-                className="uwind-sort-chip absolute -left-1 top-3 rounded-[10px] border border-[#CFE2DB] bg-white/95 px-2 py-1 font-uwind-mono text-[10.5px] font-bold text-[#234A42] shadow-xs"
-                style={isPaused ? { animationPlayState: 'paused' } : undefined}
+                className="absolute -left-1 top-3 rounded-[10px] border border-[#CFE2DB] bg-white/95 px-2 py-1 font-uwind-mono text-[10.5px] font-bold text-[#234A42] shadow-xs"
               >
                 #1 Prioritas
               </span>
               <span
                 aria-hidden="true"
-                style={{
-                  animationDelay: '0.9s',
-                  ...(isPaused ? { animationPlayState: 'paused' } : {}),
-                }}
-                className="uwind-sort-chip absolute -right-2 bottom-5 rounded-[10px] border border-[#EBD6A8] bg-[#FFFBF2]/95 px-2 py-1 font-uwind-mono text-[10.5px] font-bold text-[#7A5216] shadow-xs"
+                className="absolute -right-2 bottom-5 rounded-[10px] border border-[#EBD6A8] bg-[#FFFBF2]/95 px-2 py-1 font-uwind-mono text-[10.5px] font-bold text-[#7A5216] shadow-xs"
               >
                 Beban 1-5
               </span>
@@ -311,15 +303,11 @@ export function PlanSortingView({
         </div>
         </div>
 
-        <div
-          className={`transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            showSidePanel
-              ? 'mt-4 w-full translate-x-0 opacity-100 lg:ml-5 lg:mt-0 lg:w-[400px] lg:shrink-0'
-              : 'pointer-events-none h-0 w-full translate-x-6 overflow-hidden opacity-0 lg:ml-0 lg:h-auto lg:w-0'
-          }`}
-        >
-          {showSidePanel ? sidePanel : null}
-        </div>
+        {showSidePanel && sidePanel ? (
+          <aside className="mt-4 w-full transition-opacity duration-200 lg:ml-5 lg:mt-0 lg:w-[400px] lg:shrink-0">
+            {sidePanel}
+          </aside>
+        ) : null}
       </div>
     </div>
   );

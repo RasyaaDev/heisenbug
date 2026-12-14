@@ -14,7 +14,7 @@ export function useRevealOnScroll<T extends HTMLElement = HTMLDivElement>(thresh
     const prefersReduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || document.documentElement.dataset.reduceMotion === 'true') {
+    if (prefersReduced) {
       setVisible(true);
       return;
     }

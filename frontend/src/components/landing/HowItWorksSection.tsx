@@ -62,7 +62,7 @@ export function HowItWorksSection() {
             aria-hidden="true"
             className="pointer-events-none absolute -bottom-7 -right-8 -top-9 left-16 overflow-hidden rounded-[26px] bg-[linear-gradient(222deg,#FFFFFF_0%,#E6F2F1_100%)]"
           >
-            <div className="uwind-ambient-drift absolute -right-6 -top-10 h-[210px] w-[210px] rounded-full bg-[#E5B35C] opacity-50 blur-[80px]" />
+            <div className="uwind-ambient-drift absolute -right-6 -top-10 h-[240px] w-[240px] rounded-full bg-[radial-gradient(circle,rgba(229,179,92,0.45)_0%,rgba(229,179,92,0)_70%)]" />
           </div>
 
           <img

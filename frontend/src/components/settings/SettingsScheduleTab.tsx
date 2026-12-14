@@ -242,7 +242,7 @@ export function SettingsScheduleTab({
                   setSavedMessage(null);
                   setErrorMessage(null);
                 }}
-                className="h-11 w-full appearance-none rounded-[11px] border border-[#9DB3AE] bg-white pl-3.5 pr-9 font-uwind-mono text-[13.5px] font-semibold text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="h-11 w-full appearance-none rounded-[11px] border border-[#9DB3AE] bg-white pl-3.5 pr-9 font-uwind-mono text-[13.5px] font-semibold text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               >
                 {startOptions.map((item) => (
                   <option key={item} value={item}>
@@ -288,7 +288,7 @@ export function SettingsScheduleTab({
                   setSavedMessage(null);
                   setErrorMessage(null);
                 }}
-                className="h-11 w-full appearance-none rounded-[11px] border border-[#9DB3AE] bg-white pl-3.5 pr-9 font-uwind-mono text-[13.5px] font-semibold text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="h-11 w-full appearance-none rounded-[11px] border border-[#9DB3AE] bg-white pl-3.5 pr-9 font-uwind-mono text-[13.5px] font-semibold text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               >
                 {endOptions.map((item) => (
                   <option key={item} value={item}>
@@ -337,7 +337,7 @@ export function SettingsScheduleTab({
                 setSavedMessage(null);
                 setErrorMessage(null);
               }}
-              className="h-11 w-full appearance-none rounded-[11px] border border-[#9DB3AE] bg-white pl-3.5 pr-9 font-uwind-mono text-[13px] font-semibold text-[#111817] focus:border-[#2F5952] focus:outline-none"
+              className="h-11 w-full appearance-none rounded-[11px] border border-[#9DB3AE] bg-white pl-3.5 pr-9 font-uwind-mono text-[13px] font-semibold text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             >
               {breakOptions.map((item) => (
                 <option key={item.key} value={item.key}>

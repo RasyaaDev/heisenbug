@@ -31,12 +31,16 @@ export function AppTopBar({
   return (
     <>
       <div className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between border-b border-[#E6EFEC] bg-white px-4 py-3 lg:hidden">
-        <Link to="/" className="inline-flex items-center gap-2">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#3F615C]">
-            <img src={uwindMark} alt="Uwind" className="h-[22px] w-[22px] object-contain" />
-          </span>
+        <div className="inline-flex items-center gap-2">
+          <Link
+            to="/dashboard?view=curhat"
+            aria-label="Beranda Uwind"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#3F615C]"
+          >
+            <img src={uwindMark} alt="" aria-hidden="true" className="h-[22px] w-[22px] object-contain" />
+          </Link>
           <span className="text-[13px] font-medium text-[#566562]">{dateLabel}</span>
-        </Link>
+        </div>
 
         <div className="flex items-center gap-2">
           {isDemo && (
@@ -46,8 +50,9 @@ export function AppTopBar({
           )}
           <button
             type="button"
+            aria-label={`Ritme kerja ${rhythmLabel}, buka pengaturan`}
             onClick={() => onOpenSettings('schedule')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E3ECE9] bg-white px-3 text-[11.5px] font-semibold text-[#356059]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E3ECE9] bg-white px-3 text-[11.5px] font-semibold text-[#356059]"
           >
             {rhythmLabel}
           </button>
@@ -91,6 +96,7 @@ export function AppTopBar({
             )}
             <button
               type="button"
+              aria-label={`Ritme kerja ${rhythmLabel}, buka pengaturan`}
               onClick={() => onOpenSettings('schedule')}
               style={{ height: 'var(--uwind-topbar-btn-h)' }}
               className="inline-flex items-center gap-2 rounded-full border border-[#E3ECE9] bg-white px-4 text-[12px] font-semibold text-[#356059] transition-colors hover:bg-[#F7FAF9]"

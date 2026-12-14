@@ -107,16 +107,19 @@ export function KalenderMonthView({
       <div className="overflow-x-auto rounded-[14px] border border-[#E5EEEC] bg-white p-4">
         <div className="min-w-[740px]">
           <div className="grid grid-cols-7 gap-2 pb-2.5 text-center">
-            {WEEKDAY_HEADERS.map((day, idx) => (
-              <span
-                key={day}
-                className={`text-[12px] font-semibold ${
-                  idx === 1 ? 'text-[#111817]' : 'text-[#5E6E6B]'
-                }`}
-              >
-                {day}
-              </span>
-            ))}
+            {WEEKDAY_HEADERS.map((day, idx) => {
+              const todayWeekdayIdx = getIsoWeekday(todayIso) - 1;
+              return (
+                <span
+                  key={day}
+                  className={`text-[12px] font-semibold ${
+                    idx === todayWeekdayIdx ? 'text-[#111817]' : 'text-[#5E6E6B]'
+                  }`}
+                >
+                  {day}
+                </span>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-7 gap-2">
@@ -153,13 +156,13 @@ export function KalenderMonthView({
                   <button
                     type="button"
                     data-calendar-trigger="true"
-                    aria-label={`Buka jadwal tanggal ${dayNum} ${formatMonthYearId(year, monthIndex)}`}
+                    aria-label={`Buka jadwal tanggal ${dayNum} ${formatMonthYearId(dt.getUTCFullYear(), dt.getUTCMonth())}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       const cell = e.currentTarget.closest('[data-day-cell]') as HTMLElement | null;
                       onOpenDayDetail(iso, cell ?? e.currentTarget);
                     }}
-                    className="text-left"
+                    className="text-left tabular-nums"
                   >
                     {isToday ? (
                       <span className="inline-flex items-center rounded-[6px] bg-[#2F5952] px-2 py-0.5 text-[11px] font-bold text-white">

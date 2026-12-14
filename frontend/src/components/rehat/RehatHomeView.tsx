@@ -7,10 +7,10 @@ interface RehatHomeViewProps {
   onQuickAddWater: () => void;
 }
 
-const pikoStretch = '/rehat/mascots/piko-stretch.png';
-const pikoNapas = '/rehat/mascots/piko-napas.png';
-const pikoMata = '/rehat/mascots/piko-mata.png';
-const pikoMinum = '/rehat/mascots/piko-minum.png';
+const pikoStretch = '/rehat/mascots/piko-stretch.webp';
+const pikoNapas = '/rehat/mascots/piko-napas.webp';
+const pikoMata = '/rehat/mascots/piko-mata.webp';
+const pikoMinum = '/rehat/mascots/piko-minum.webp';
 
 export function RehatHomeView({
   hydrationCount,

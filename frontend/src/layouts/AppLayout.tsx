@@ -16,12 +16,8 @@ import {
 import { SettingsModal } from '../components/settings';
 import { useAuth } from '../context/AuthContext';
 import { resetDemoSessionData } from '../lib/demoStore';
-import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dashboardUtils';
-import {
-  applyAppearancePreferences,
-  loadSettingsPrefs,
-  type SettingsTabId,
-} from '../utils/settingsStorage';
+import { formatFullIndonesianDate, useTodayIsoDate } from '../utils/dashboardUtils';
+import { type SettingsTabId } from '../utils/settingsStorage';
 
 export interface AppShellConfig {
   activeNav: AppNavId | null;
@@ -53,9 +49,10 @@ export function AppLayout() {
   const { user, isDemo, initializingSession, onboardingProfile, enterDemoMode, logout } = useAuth();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
+  const todayIso = useTodayIsoDate(timezone);
   const defaultDateLabel = useMemo(
-    () => formatFullIndonesianDate(getTodayIsoDate(timezone)),
-    [timezone],
+    () => formatFullIndonesianDate(todayIso),
+    [todayIso],
   );
 
   const [config, setConfig] = useState<AppShellConfig>(() => {
@@ -89,10 +86,6 @@ export function AppLayout() {
   );
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>('schedule');
   const [historyRevision, setHistoryRevision] = useState(0);
-
-  useEffect(() => {
-    applyAppearancePreferences(loadSettingsPrefs().appearance);
-  }, []);
 
   useEffect(() => {
     if (location.pathname.startsWith('/settings')) {
@@ -151,7 +144,26 @@ export function AppLayout() {
   );
 
   if (initializingSession) {
-    return null;
+    return (
+      <div
+        role="status"
+        aria-label="Memuat ruang kerja Uwind"
+        className="flex min-h-dvh bg-[#F9FBF9]"
+      >
+        <div className="hidden w-[72px] shrink-0 border-r border-[#E6EFEC] bg-[#F3F8F6] lg:block" />
+        <div className="flex flex-1 flex-col">
+          <div className="h-14 border-b border-[#E6EFEC] bg-white px-6" />
+          <div className="mx-auto flex w-full max-w-[var(--uwind-shell-max-w)] flex-1 items-center justify-center p-6">
+            <div className="flex flex-col items-center gap-3">
+              <span className="inline-flex h-11 w-11 animate-pulse items-center justify-center rounded-[14px] bg-[#3F615C]">
+                <img src="/brand/uwind-mark.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
+              </span>
+              <span className="text-[12.5px] font-medium text-[#566562]">Menyiapkan ruangmu...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!user) {
@@ -230,6 +242,12 @@ export function AppLayout() {
   return (
     <AppShellContext.Provider value={contextValue}>
       <div className="min-h-dvh w-full bg-white font-manrope text-[#111817]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#356059] focus:px-4 focus:py-2 text-[13px] font-semibold text-white shadow-lg"
+        >
+          Lewati ke konten utama
+        </a>
         <div className="flex min-h-dvh w-full">
           <AppLeftRail
             user={user}
@@ -256,20 +274,21 @@ export function AppLayout() {
             {noticeBanner && (
               <div
                 role="status"
-                className="mx-auto mb-4 flex w-full max-w-[var(--uwind-shell-max-w)] items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 py-2.5 text-[13px] font-medium text-[#234A42]"
+                aria-live="polite"
+                className="fixed right-4 top-16 z-50 flex w-[min(380px,calc(100vw-32px))] items-center justify-between gap-3 rounded-[14px] border border-[#CBE0D8] bg-[#EFF5F1]/95 px-4 py-2.5 text-[13px] font-medium text-[#234A42] shadow-[var(--uwind-shadow-md)] backdrop-blur lg:right-8 lg:top-5"
               >
                 <span>{noticeBanner}</span>
                 <button
                   type="button"
                   onClick={() => setNoticeBanner(null)}
-                  className="text-[12px] font-semibold text-[#356059] hover:underline"
+                  className="shrink-0 text-[12px] font-semibold text-[#356059] hover:underline"
                 >
                   Tutup
                 </button>
               </div>
             )}
 
-            <main className="mx-auto flex w-full max-w-[var(--uwind-shell-max-w)] flex-1 flex-col">
+            <main id="main-content" className="mx-auto flex w-full max-w-[var(--uwind-shell-max-w)] flex-1 flex-col">
               <Outlet />
             </main>
           </div>

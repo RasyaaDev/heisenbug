@@ -2,7 +2,7 @@
 
 @theme {
   --font-manrope: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-uwind-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-uwind-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-uwind-mint: #EFF5F1;
   --color-uwind-subtle: #F7FAF9;
   --color-uwind-glow-primary: #C7E2DD;
@@ -11,11 +11,15 @@
   --color-uwind-badge: #3F615C;
   --color-uwind-primary: #356059;
   --color-uwind-primary-hover: #284C46;
+  --color-uwind-primary-dark: #234A42;
+  --color-uwind-accent-gold: #E5B35C;
   --color-uwind-ink: #111817;
   --color-uwind-ink-body: #4B5B58;
   --color-uwind-ink-muted: #566562;
+  --color-uwind-placeholder: #5C6E6A;
   --color-uwind-border-input: #5A6965;
   --color-uwind-border-subtle: #DDE7E4;
+  --color-uwind-border-card: #DCE8E4;
   --color-uwind-strength-active: #84B597;
   --color-uwind-strength-idle: #E5EEEC;
 }
@@ -24,7 +28,6 @@
   :root {
     --uwind-viewport-h: 100dvh;
     --uwind-root-base: 15px;
-    --uwind-text-scale-factor: 1;
     --uwind-shell-max-w: 1344px;
     --uwind-rail-w-collapsed: 72px;
     --uwind-rail-w-expanded: 224px;
@@ -70,10 +73,15 @@
     --uwind-auth-showcase-max-h: 810px;
     --uwind-settings-modal-h: 620px;
     --uwind-modal-max-w: 520px;
+    --uwind-shadow-sm: 0 1px 2px rgba(15, 23, 22, 0.05), 0 2px 6px rgba(15, 23, 22, 0.04);
+    --uwind-shadow-md: 0 2px 6px rgba(15, 23, 22, 0.06), 0 10px 24px rgba(15, 23, 22, 0.09);
+    --uwind-shadow-lg: 0 2px 6px rgba(15, 23, 22, 0.06), 0 14px 32px rgba(15, 23, 22, 0.12), 0 28px 60px rgba(15, 23, 22, 0.14);
+    --uwind-border-alpha-subtle: rgba(17, 44, 39, 0.09);
+    --uwind-border-alpha-strong: rgba(53, 96, 89, 0.28);
   }
 
   html {
-    font-size: calc(var(--uwind-root-base) * var(--uwind-text-scale-factor));
+    font-size: var(--uwind-root-base);
   }
 
   html[data-display-preset='1440x900'] {
@@ -123,6 +131,11 @@
     --uwind-auth-showcase-max-h: 810px;
     --uwind-settings-modal-h: 620px;
     --uwind-modal-max-w: 520px;
+    --uwind-shadow-sm: 0 1px 2px rgba(15, 23, 22, 0.05), 0 2px 6px rgba(15, 23, 22, 0.04);
+    --uwind-shadow-md: 0 2px 6px rgba(15, 23, 22, 0.06), 0 10px 24px rgba(15, 23, 22, 0.09);
+    --uwind-shadow-lg: 0 2px 6px rgba(15, 23, 22, 0.06), 0 14px 32px rgba(15, 23, 22, 0.12), 0 28px 60px rgba(15, 23, 22, 0.14);
+    --uwind-border-alpha-subtle: rgba(17, 44, 39, 0.09);
+    --uwind-border-alpha-strong: rgba(53, 96, 89, 0.28);
   }
 
   html[data-display-preset='1440x1024'] {
@@ -187,7 +200,30 @@
     background: #ffffff;
     color: #111817;
     scroll-behavior: smooth;
+    font-synthesis: none;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: rgba(53, 96, 89, 0.2);
+    color: #111817;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #5C6E6A;
+    opacity: 1;
   }
 
   button,
@@ -197,6 +233,12 @@
   input[type='checkbox'],
   label[for] {
     cursor: pointer;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: auto;
+  }
+
+  button:not(:disabled):not([role='switch']):not([data-no-press-scale='true']):active {
+    transform: scale(0.98);
   }
 
   button:disabled,
@@ -229,12 +271,12 @@
 .uwind-timer-dial {
   width: clamp(
     184px,
-    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 356px)),
+    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 316px)),
     var(--uwind-timer-dial-size)
   );
   height: clamp(
     184px,
-    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 356px)),
+    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 316px)),
     var(--uwind-timer-dial-size)
   );
   container-type: size;
@@ -248,29 +290,28 @@
   font-variant-numeric: tabular-nums;
 }
 
+.font-uwind-mono {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  html,
+  body {
+    scroll-behavior: auto;
   }
-}
 
-html[data-reduce-motion='true'] *,
-html[data-reduce-motion='true'] *::before,
-html[data-reduce-motion='true'] *::after {
-  transition-duration: 0.01ms !important;
-  animation-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
+  .uwind-enter,
+  .uwind-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: opacity 150ms ease-out;
+  }
 
-html[data-text-scale='small'] {
-  --uwind-text-scale-factor: 0.91;
-}
-
-html[data-text-scale='large'] {
-  --uwind-text-scale-factor: 1.09;
+  .uwind-curve-draw {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }
 
 @keyframes uwindMarqueeLeft {
@@ -433,7 +474,7 @@ html[data-text-scale='large'] {
 }
 
 .uwind-enter {
-  animation: uwindFadeUp 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: uwindFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .uwind-float-left {
@@ -461,6 +502,7 @@ html[data-text-scale='large'] {
 }
 
 .uwind-progress-sweep {
+  width: 100%;
   transform-origin: left center;
   animation: uwindProgressSweep 5.5s ease-in-out infinite;
 }
@@ -483,11 +525,10 @@ html[data-text-scale='large'] {
 
 .uwind-reveal {
   opacity: 0;
-  transform: translate3d(0, 26px, 0) scale(0.985);
+  transform: translate3d(0, 14px, 0) scale(0.99);
   transition:
-    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .uwind-reveal[data-visible='true'] {
@@ -1008,6 +1049,15 @@ html[data-text-scale='large'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .uwind-marquee-left,
+  .uwind-marquee-right,
+  .uwind-float-left,
+  .uwind-float-right,
+  .uwind-breath-mascot,
+  .uwind-celebrate-float,
+  .uwind-progress-sweep,
+  .uwind-ambient-drift,
+  .uwind-beacon-ring,
   .uwind-orbit-slow,
   .uwind-shimmer-sweep,
   .uwind-dot-wave,
@@ -1043,6 +1093,6 @@ html[data-text-scale='large'] {
   .uwind-breath-hold-pulse,
   .uwind-second-pop,
   .uwind-gaze-travel {
-    animation: none;
+    animation: none !important;
   }
 }

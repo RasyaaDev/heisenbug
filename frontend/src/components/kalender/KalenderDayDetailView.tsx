@@ -80,15 +80,16 @@ export function KalenderDayDetailView({
           {formatDdMmYyyy(selectedDate)}
         </h1>
 
-        <div className="inline-flex h-10 items-center rounded-[9px] bg-[#EEF4F2] p-1">
+        <div className="inline-flex h-10 max-w-full items-center overflow-x-auto rounded-[9px] bg-[#EEF4F2] p-1">
           {quickDateTabs.map((tab) => {
             const active = selectedDate === tab.iso;
             return (
               <button
                 key={tab.iso}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onSelectDate(tab.iso)}
-                className={`inline-flex h-8 items-center rounded-[7px] px-3 text-[12px] font-semibold transition-colors ${
+                className={`inline-flex h-8 shrink-0 items-center rounded-[7px] px-3 text-[12px] font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-white text-[#111817] shadow-xs'
                     : 'text-[#566562] hover:text-[#111817]'

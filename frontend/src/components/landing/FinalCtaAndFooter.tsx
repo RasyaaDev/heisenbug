@@ -145,16 +145,26 @@ export function FinalCtaAndFooter() {
         <div className="uwind-marquee-group uwind-marquee-mask mt-10 flex flex-col gap-5 py-2">
           <div className="overflow-hidden">
             <div className="uwind-marquee-left gap-5 pr-5">
-              {[...ROW_ONE, ...ROW_ONE].map((item, idx) => (
-                <TestimonialCard key={`r1-${idx}-${item.name}`} item={item} />
+              {ROW_ONE.map((item) => (
+                <TestimonialCard key={`r1-a-${item.name}`} item={item} />
+              ))}
+              {ROW_ONE.map((item) => (
+                <div key={`r1-b-${item.name}`} aria-hidden="true" className="contents">
+                  <TestimonialCard item={item} />
+                </div>
               ))}
             </div>
           </div>
 
           <div className="overflow-hidden">
             <div className="uwind-marquee-right gap-5 pr-5">
-              {[...ROW_TWO, ...ROW_TWO].map((item, idx) => (
-                <TestimonialCard key={`r2-${idx}-${item.name}`} item={item} />
+              {ROW_TWO.map((item) => (
+                <TestimonialCard key={`r2-a-${item.name}`} item={item} />
+              ))}
+              {ROW_TWO.map((item) => (
+                <div key={`r2-b-${item.name}`} aria-hidden="true" className="contents">
+                  <TestimonialCard item={item} />
+                </div>
               ))}
             </div>
           </div>

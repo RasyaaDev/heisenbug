@@ -7,7 +7,7 @@ import { RehatStretchView } from '../components/rehat/RehatStretchView';
 import { RehatWaterView } from '../components/rehat/RehatWaterView';
 import { useAuth } from '../context/AuthContext';
 import { useAppShell } from '../layouts/AppLayout';
-import { formatFullIndonesianDate, getTodayIsoDate } from '../utils/dashboardUtils';
+import { formatFullIndonesianDate, useTodayIsoDate } from '../utils/dashboardUtils';
 import { getTimezoneShortLabel, normalizeStretchFrequency } from '../utils/onboardingUtils';
 import {
   formatCurrentClock,
@@ -30,7 +30,7 @@ export function RehatPage() {
   const { setShellConfig, showNotice } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
   const fullDateLabel = useMemo(() => formatFullIndonesianDate(todayIso), [todayIso]);
   const tzLabel = getTimezoneShortLabel(timezone);
   const stretchInterval = normalizeStretchFrequency(onboardingProfile?.stretch_interval_minutes);

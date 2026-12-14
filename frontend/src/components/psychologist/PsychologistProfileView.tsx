@@ -133,7 +133,7 @@ export function PsychologistProfileView({
                 maxLength={120}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
 
@@ -147,7 +147,7 @@ export function PsychologistProfileView({
                 maxLength={64}
                 value={sippNumber}
                 onChange={(e) => setSippNumber(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 font-uwind-mono text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 font-uwind-mono text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
           </div>
@@ -163,7 +163,7 @@ export function PsychologistProfileView({
                 maxLength={180}
                 value={fullTitle}
                 onChange={(e) => setFullTitle(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
 
@@ -175,7 +175,7 @@ export function PsychologistProfileView({
                 id="psy-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CareCategoryId)}
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               >
                 <option value="stres_kerja">Stres Kerja</option>
                 <option value="burnout">Burnout</option>
@@ -196,7 +196,7 @@ export function PsychologistProfileView({
                 maxLength={200}
                 value={education}
                 onChange={(e) => setEducation(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
 
@@ -210,7 +210,7 @@ export function PsychologistProfileView({
                 maxLength={120}
                 value={languages}
                 onChange={(e) => setLanguages(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3.5 text-[13.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
               />
             </div>
           </div>
@@ -225,7 +225,7 @@ export function PsychologistProfileView({
               maxLength={400}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              className="mt-1.5 w-full resize-none rounded-[11px] border border-[#9DB3AE] bg-white p-3 text-[13.5px] leading-[21px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+              className="mt-1.5 w-full resize-none rounded-[11px] border border-[#9DB3AE] bg-white p-3 text-[13.5px] leading-[21px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
           </div>
 
@@ -239,7 +239,7 @@ export function PsychologistProfileView({
               maxLength={1200}
               value={approach}
               onChange={(e) => setApproach(e.target.value)}
-              className="mt-1.5 w-full resize-none rounded-[11px] border border-[#9DB3AE] bg-white p-3 text-[13.5px] leading-[21px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+              className="mt-1.5 w-full resize-none rounded-[11px] border border-[#9DB3AE] bg-white p-3 text-[13.5px] leading-[21px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
           </div>
 
@@ -252,7 +252,7 @@ export function PsychologistProfileView({
               rows={3}
               value={suitableText}
               onChange={(e) => setSuitableText(e.target.value)}
-              className="mt-1.5 w-full resize-none rounded-[11px] border border-[#9DB3AE] bg-white p-3 text-[13.5px] leading-[21px] text-[#111817] focus:border-[#2F5952] focus:outline-none"
+              className="mt-1.5 w-full resize-none rounded-[11px] border border-[#9DB3AE] bg-white p-3 text-[13.5px] leading-[21px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
             />
           </div>
 

@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DailyPlan, MentalLoadLevel, TaskType } from '../../types/api';
 import {
   computeDraftMentalSummary,
   estimateFinishTimeLabel,
   getMentalLoadBadgeStyle,
-  getTodayIsoDate,
+  useTodayIsoDate,
   normalizeClarifyingPrompts,
   type ClarificationAnswerEntry,
   type DraftManualTask,
@@ -113,7 +113,11 @@ export function HomeCurhatView({
     }
   }
 
-  const yesterdayShutdown = loadTutupHariByDate(shiftIsoDate(getTodayIsoDate(timezone), -1));
+  const todayIso = useTodayIsoDate(timezone);
+  const yesterdayShutdown = useMemo(
+    () => loadTutupHariByDate(shiftIsoDate(todayIso, -1)),
+    [todayIso],
+  );
   const yesterdayMoodText = yesterdayShutdown
     ? getTutupHariMoodLabel(yesterdayShutdown.mood)
     : 'Belum dicatat';
@@ -183,9 +187,16 @@ export function HomeCurhatView({
             <span className="inline-flex h-8 items-center rounded-[12px] bg-[#F4F8F6] px-3 text-[12px] font-medium text-[#4B5B58]">
               Draft: {manualDrafts.length} tugas · {draftSummary.totalMinutes} mnt
             </span>
+          ) : totalActiveTasks > 0 ? (
+            <Link
+              to="/fokus"
+              className="inline-flex h-8 items-center rounded-[12px] bg-[#E8F3EE] px-3 text-[12px] font-semibold text-[#234A42] transition-colors hover:bg-[#D6EAE1]"
+            >
+              Plan hari ini: {totalActiveTasks} tugas →
+            </Link>
           ) : (
             <span className="inline-flex h-8 items-center rounded-[12px] bg-[#F4F8F6] px-3 text-[12px] font-medium text-[#4B5B58]">
-              Plan hari ini: {totalActiveTasks > 0 ? `${totalActiveTasks} tugas` : 'Belum ada'}
+              Plan hari ini: Belum ada
             </span>
           )}
         </div>
@@ -201,6 +212,8 @@ export function HomeCurhatView({
             ? 'Cerita apa adanya ke Piko. Piko pilahkan jadi 3 Tugas Utama.'
             : 'Tulis hingga 3 Tugas Utama dan durasinya, siap mulai berurutan di Ruang Fokus.'}
         </p>
+
+        <div className="mt-5 flex justify-center">{modeSwitcher}</div>
 
         {mode === 'curhat' ? (
           showingClarification && clarificationPlan ? (
@@ -234,10 +247,6 @@ export function HomeCurhatView({
                   {errorMessage}
                 </div>
               )}
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3ECE9] pt-3.5">
-                {modeSwitcher}
-              </div>
             </section>
           ) : (
             <section className="mt-7 w-full rounded-[16px] border border-[#D4E4DE] bg-[#F6FAF8] p-4 shadow-[0_12px_36px_rgba(23,54,48,0.06)] transition-all focus-within:border-[#356059] focus-within:bg-white focus-within:shadow-[0_16px_42px_rgba(23,54,48,0.09)] sm:p-5">
@@ -253,7 +262,7 @@ export function HomeCurhatView({
                 maxLength={4000}
                 rows={4}
                 placeholder="Ceritain apa saja yang lagi memenuhi kepalamu hari ini, bebas pakai bahasa santai..."
-                className="min-h-[var(--uwind-curhat-textarea-min-h)] w-full resize-none bg-transparent text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#6B7D79] focus:outline-none sm:text-[16px] sm:leading-[27px]"
+                className="min-h-[var(--uwind-curhat-textarea-min-h)] w-full resize-none rounded-[10px] bg-transparent text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/30 sm:text-[16px] sm:leading-[27px]"
               />
 
               {errorMessage && (
@@ -265,9 +274,7 @@ export function HomeCurhatView({
                 </div>
               )}
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3ECE9] pt-3.5">
-                {modeSwitcher}
-
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-[#E3ECE9] pt-3.5">
                 <button
                   type="button"
                   onClick={onSubmitCurhat}
@@ -320,14 +327,14 @@ export function HomeCurhatView({
                     ? '+ Tambah tugas sampingan (opsional)...'
                     : '+ Tambah tugas baru (cth: Review materi presentasi tim)...'
                 }
-                className="min-w-0 flex-1 bg-transparent px-1.5 py-1.5 text-[13.5px] text-[#111817] placeholder:text-[#6D7E7A] focus:outline-none"
+                className="min-w-0 flex-1 rounded-[8px] bg-transparent px-1.5 py-1.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
               />
 
               <select
                 aria-label="Durasi tugas"
                 value={newTaskMinutes}
                 onChange={(e) => setNewTaskMinutes(Number(e.target.value))}
-                className="h-9 rounded-[10px] bg-[#F2F7F5] px-2.5 text-[12px] font-semibold text-[#234A42] focus:outline-none"
+                className="h-9 rounded-[10px] bg-[#F2F7F5] px-2.5 text-[12px] font-semibold text-[#234A42] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
               >
                 <option value={15}>15 mnt</option>
                 <option value={25}>25 mnt</option>
@@ -341,7 +348,7 @@ export function HomeCurhatView({
                 aria-label="Beban mental tugas"
                 value={newTaskLoad}
                 onChange={(e) => setNewTaskLoad(Number(e.target.value) as MentalLoadLevel)}
-                className="h-9 rounded-[10px] bg-[#FBF2E0] px-2.5 text-[12px] font-semibold text-[#6B4812] focus:outline-none"
+                className="h-9 rounded-[10px] bg-[#FBF2E0] px-2.5 text-[12px] font-semibold text-[#6B4812] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
               >
                 <option value={2}>Ringan</option>
                 <option value={3}>Sedang</option>
@@ -399,7 +406,7 @@ export function HomeCurhatView({
                         type="button"
                         aria-label={`Hapus ${task.title}`}
                         onClick={() => handleRemoveManualTask(task.id)}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5] hover:text-[#111817]"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5] hover:text-[#111817] sm:h-8 sm:w-8"
                       >
                         ×
                       </button>
@@ -429,7 +436,7 @@ export function HomeCurhatView({
                       type="button"
                       aria-label={`Hapus ${task.title}`}
                       onClick={() => handleRemoveManualTask(task.id)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5]"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[#566562] hover:bg-[#F2F7F5] sm:h-8 sm:w-8"
                     >
                       ×
                     </button>
@@ -488,9 +495,7 @@ export function HomeCurhatView({
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3ECE9] pt-3.5">
-              {modeSwitcher}
-
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-[#E3ECE9] pt-3.5">
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"

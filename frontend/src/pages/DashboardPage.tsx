@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FirstDayWelcomeView } from '../components/dashboard/FirstDayWelcomeView';
 import { FokusPlanView } from '../components/dashboard/FokusPlanView';
@@ -26,7 +26,7 @@ import {
   formatShortDate,
   getFirstName,
   getTimeGreeting,
-  getTodayIsoDate,
+  useTodayIsoDate,
   hasSeenFirstDayWelcome,
   loadCurhatDraft,
   markFirstDayWelcomeSeen,
@@ -46,9 +46,9 @@ interface DashboardPageProps {
 }
 
 const DEFAULT_MANUAL_DRAFTS: DraftManualTask[] = [];
-const MIN_SORTING_DWELL_MS = 1700;
-const MIN_SORTING_CLARIFY_DWELL_MS = 1000;
-const SORTING_FINISH_BEAT_MS = 520;
+const MIN_SORTING_DWELL_MS = 400;
+const MIN_SORTING_CLARIFY_DWELL_MS = 350;
+const SORTING_FINISH_BEAT_MS = 180;
 
 function planHasClarificationQuestions(targetPlan: DailyPlan): boolean {
   return (
@@ -70,7 +70,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   const { setShellConfig, showNotice, historyRevision } = useAppShell();
 
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
-  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const todayIso = useTodayIsoDate(timezone);
 
   const [loadingPlan, setLoadingPlan] = useState(true);
   const [plan, setPlan] = useState<DailyPlan | null>(null);
@@ -90,6 +90,11 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
   const [sortingPhase, setSortingPhase] = useState<'running' | 'paused' | 'finishing'>('running');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const mountedRef = useRef(true);
+  const loadedOnceRef = useRef(false);
+  const planRef = useRef<DailyPlan | null>(plan);
+  planRef.current = plan;
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -115,7 +120,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     async function loadTodayPlan() {
       setLoadingPlan(true);
       setErrorMessage(null);
-      const forcedView = searchParams.get('view');
+      const forcedView = searchParamsRef.current.get('view');
 
       try {
         const res = await getPlanByDate(todayIso);
@@ -192,6 +197,7 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         }
       } finally {
         if (active) {
+          loadedOnceRef.current = true;
           setLoadingPlan(false);
         }
       }
@@ -201,7 +207,28 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     return () => {
       active = false;
     };
-  }, [todayIso, searchParams, historyRevision]);
+  }, [todayIso, historyRevision]);
+
+  useEffect(() => {
+    if (!loadedOnceRef.current) return;
+    const forcedView = searchParams.get('view');
+    const currentPlan = planRef.current;
+    if (forcedView === 'welcome') {
+      setScreen('welcome');
+    } else if (forcedView === 'curhat') {
+      setComposerMode('curhat');
+      setScreen('home');
+    } else if (forcedView === 'manual') {
+      setComposerMode('manual');
+      setScreen('home');
+    } else if (forcedView === 'sorting') {
+      setScreen('sorting');
+    } else if (forcedView === 'fokus' && planHasTasks(currentPlan)) {
+      setScreen('fokus');
+    } else if (!forcedView && initialSection === 'fokus' && planHasTasks(currentPlan)) {
+      setScreen('fokus');
+    }
+  }, [searchParams, initialSection]);
 
   function handleCurhatChange(text: string) {
     setCurhatText(text);
@@ -391,16 +418,13 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
     }
   }
 
-  async function handleAcceptTentativePlanFromSorting() {
+  function handleAcceptTentativePlanFromSorting() {
     if (!clarificationPlan || !planHasTasks(clarificationPlan)) return;
     setPlan(clarificationPlan);
     setClarificationPlan(null);
     setClarificationTurns([]);
     setCurhatText('');
     saveCurhatDraft(todayIso, '');
-    setSortingPhase('finishing');
-    await sleepMs(SORTING_FINISH_BEAT_MS);
-    if (!mountedRef.current) return;
     setSortingPhase('running');
     setScreen('fokus');
   }
@@ -451,22 +475,37 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
 
   async function handleToggleTaskDone(task: PlanTask) {
     if (!plan) return;
+    const prevPlan = plan;
     setMutatingTaskId(task.id);
     setErrorMessage(null);
     const nextStatus = task.status === 'done' ? 'todo' : 'done';
+    setPlan((curr) =>
+      curr
+        ? {
+            ...curr,
+            main_tasks: curr.main_tasks.map((t) =>
+              t.id === task.id ? { ...t, status: nextStatus } : t,
+            ),
+            side_tasks: curr.side_tasks.map((t) =>
+              t.id === task.id ? { ...t, status: nextStatus } : t,
+            ),
+          }
+        : curr,
+    );
 
     try {
       const res = await updateTask(task.id, { status: nextStatus });
-      setPlan((prev) => {
-        if (!prev) return prev;
+      setPlan((curr) => {
+        if (!curr) return curr;
         return {
-          ...prev,
+          ...curr,
           capacity: res.data.capacity,
-          main_tasks: prev.main_tasks.map((t) => (t.id === task.id ? res.data.task : t)),
-          side_tasks: prev.side_tasks.map((t) => (t.id === task.id ? res.data.task : t)),
+          main_tasks: curr.main_tasks.map((t) => (t.id === task.id ? res.data.task : t)),
+          side_tasks: curr.side_tasks.map((t) => (t.id === task.id ? res.data.task : t)),
         };
       });
     } catch (err) {
+      setPlan(prevPlan);
       setErrorMessage(
         err instanceof ApiClientError ? err.message : 'Gagal memperbarui status tugas.',
       );
@@ -477,21 +516,32 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
 
   async function handleUpdateTaskDetails(taskId: string, patch: UpdateTaskPayload) {
     if (!plan) return;
+    const prevPlan = plan;
     setMutatingTaskId(taskId);
     setErrorMessage(null);
+    setPlan((curr) =>
+      curr
+        ? {
+            ...curr,
+            main_tasks: curr.main_tasks.map((t) => (t.id === taskId ? { ...t, ...patch } : t)),
+            side_tasks: curr.side_tasks.map((t) => (t.id === taskId ? { ...t, ...patch } : t)),
+          }
+        : curr,
+    );
 
     try {
       const res = await updateTask(taskId, patch);
-      setPlan((prev) => {
-        if (!prev) return prev;
+      setPlan((curr) => {
+        if (!curr) return curr;
         return {
-          ...prev,
+          ...curr,
           capacity: res.data.capacity,
-          main_tasks: prev.main_tasks.map((t) => (t.id === taskId ? res.data.task : t)),
-          side_tasks: prev.side_tasks.map((t) => (t.id === taskId ? res.data.task : t)),
+          main_tasks: curr.main_tasks.map((t) => (t.id === taskId ? res.data.task : t)),
+          side_tasks: curr.side_tasks.map((t) => (t.id === taskId ? res.data.task : t)),
         };
       });
     } catch (err) {
+      setPlan(prevPlan);
       setErrorMessage(
         err instanceof ApiClientError ? err.message : 'Gagal memperbarui detail tugas.',
       );
@@ -530,8 +580,35 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
 
   async function handleAddSideTask(title: string) {
     if (!plan) return;
+    const prevPlan = plan;
+    const tempId = `temp-side-${Date.now()}`;
+    const optimisticTask: PlanTask = {
+      id: tempId,
+      plan_id: plan.id,
+      source: 'manual',
+      title,
+      task_type: 'side',
+      priority_score: 0,
+      priority_rank: plan.side_tasks.length + 1,
+      mental_load: 2,
+      mental_load_label: 'Ringan',
+      estimated_minutes: 15,
+      factors: null,
+      time_hint: { fixed_start: null, deadline: null },
+      outside_work_hours: false,
+      scheduled_start: null,
+      scheduled_end: null,
+      source_quote: null,
+      ai_confidence: null,
+      overrides: { mental_load: false, estimated_minutes: false, task_type: false },
+      status: 'todo',
+      completed_at: null,
+    };
     setAddingSideTask(true);
     setErrorMessage(null);
+    setPlan((curr) =>
+      curr ? { ...curr, side_tasks: [...curr.side_tasks, optimisticTask] } : curr,
+    );
 
     try {
       const res = await createManualTask(plan.id, {
@@ -540,15 +617,16 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
         mental_load: 2,
         estimated_minutes: 15,
       });
-      setPlan((prev) => {
-        if (!prev) return prev;
+      setPlan((curr) => {
+        if (!curr) return curr;
         return {
-          ...prev,
+          ...curr,
           capacity: res.data.capacity,
-          side_tasks: [...prev.side_tasks, res.data.task],
+          side_tasks: curr.side_tasks.map((t) => (t.id === tempId ? res.data.task : t)),
         };
       });
     } catch (err) {
+      setPlan(prevPlan);
       setErrorMessage(
         err instanceof ApiClientError ? err.message : 'Gagal menambah tugas sampingan.',
       );
@@ -559,21 +637,24 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
 
   async function handleDeleteTask(taskId: string) {
     if (!plan) return;
+    const prevPlan = plan;
     setMutatingTaskId(taskId);
     setErrorMessage(null);
+    setPlan((curr) =>
+      curr
+        ? {
+            ...curr,
+            main_tasks: curr.main_tasks.filter((t) => t.id !== taskId),
+            side_tasks: curr.side_tasks.filter((t) => t.id !== taskId),
+          }
+        : curr,
+    );
 
     try {
       const res = await deleteTask(taskId);
-      setPlan((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          capacity: res.data.capacity,
-          main_tasks: prev.main_tasks.filter((t) => t.id !== taskId),
-          side_tasks: prev.side_tasks.filter((t) => t.id !== taskId),
-        };
-      });
+      setPlan((curr) => (curr ? { ...curr, capacity: res.data.capacity } : curr));
     } catch (err) {
+      setPlan(prevPlan);
       setErrorMessage(err instanceof ApiClientError ? err.message : 'Gagal menghapus tugas.');
     } finally {
       setMutatingTaskId(null);

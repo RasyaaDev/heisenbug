@@ -1,7 +1,3 @@
-import { loadStudioTheme, saveStudioTheme } from './timerStorage';
-
-export type AppThemeMode = 'light' | 'dark' | 'system';
-export type TextScaleMode = 'small' | 'standard' | 'large';
 export type SettingsTabId = 'schedule' | 'notifications' | 'privacy' | 'account';
 
 export interface NotificationPrefs {
@@ -13,13 +9,6 @@ export interface NotificationPrefs {
   weeklyInsightEmail: boolean;
 }
 
-export interface AppearancePrefs {
-  theme: AppThemeMode;
-  focusSanctuaryDark: boolean;
-  reduceMotion: boolean;
-  textScale: TextScaleMode;
-}
-
 export interface PrivacyPrefs {
   pinEnabled: boolean;
   pinHash: string | null;
@@ -28,7 +17,6 @@ export interface PrivacyPrefs {
 
 export interface UwindSettingsPrefs {
   notifications: NotificationPrefs;
-  appearance: AppearancePrefs;
   privacy: PrivacyPrefs;
 }
 
@@ -43,12 +31,6 @@ export function getDefaultSettingsPrefs(): UwindSettingsPrefs {
       closeDayAlarm: true,
       quietOnDaysOff: true,
       weeklyInsightEmail: false,
-    },
-    appearance: {
-      theme: 'light',
-      focusSanctuaryDark: loadStudioTheme() === 'dark',
-      reduceMotion: false,
-      textScale: 'standard',
     },
     privacy: {
       pinEnabled: false,
@@ -91,25 +73,6 @@ export function loadSettingsPrefs(): UwindSettingsPrefs {
             ? parsed.notifications.weeklyInsightEmail
             : defaults.notifications.weeklyInsightEmail,
       },
-      appearance: {
-        theme:
-          parsed.appearance?.theme === 'light' ||
-          parsed.appearance?.theme === 'dark' ||
-          parsed.appearance?.theme === 'system'
-            ? parsed.appearance.theme
-            : defaults.appearance.theme,
-        focusSanctuaryDark: loadStudioTheme() === 'dark',
-        reduceMotion:
-          typeof parsed.appearance?.reduceMotion === 'boolean'
-            ? parsed.appearance.reduceMotion
-            : defaults.appearance.reduceMotion,
-        textScale:
-          parsed.appearance?.textScale === 'small' ||
-          parsed.appearance?.textScale === 'standard' ||
-          parsed.appearance?.textScale === 'large'
-            ? parsed.appearance.textScale
-            : defaults.appearance.textScale,
-      },
       privacy: {
         pinEnabled:
           typeof parsed.privacy?.pinEnabled === 'boolean'
@@ -128,27 +91,11 @@ export function loadSettingsPrefs(): UwindSettingsPrefs {
 }
 
 export function saveSettingsPrefs(next: UwindSettingsPrefs): void {
-  saveStudioTheme(next.appearance.focusSanctuaryDark ? 'dark' : 'light');
   try {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
   } catch {
     return;
   }
-}
-
-export function applyAppearancePreferences(appearance: AppearancePrefs): void {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const resolvedTheme =
-    appearance.theme === 'system' ? (prefersDark ? 'dark' : 'light') : appearance.theme;
-
-  root.dataset.uwindTheme = resolvedTheme;
-  root.dataset.reduceMotion = appearance.reduceMotion ? 'true' : 'false';
-  root.dataset.textScale = appearance.textScale;
 }
 
 export async function hashLocalPin(pin: string): Promise<string> {
