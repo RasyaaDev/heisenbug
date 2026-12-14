@@ -22,6 +22,7 @@
 
 @layer base {
   :root {
+    --uwind-viewport-h: 100dvh;
     --uwind-root-base: 15px;
     --uwind-text-scale-factor: 1;
     --uwind-shell-max-w: 1344px;
@@ -214,6 +215,7 @@
 
 [data-dev-preview-frame='true'] {
   transform: translateZ(0);
+  --uwind-viewport-h: var(--uwind-preview-frame-h, 900px);
 }
 
 [data-dev-preview-frame='true'] .h-dvh {
@@ -222,6 +224,20 @@
 
 [data-dev-preview-frame='true'] .min-h-dvh {
   min-height: var(--uwind-preview-frame-h, 900px);
+}
+
+.uwind-timer-dial {
+  width: clamp(
+    184px,
+    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 356px)),
+    var(--uwind-timer-dial-size)
+  );
+  height: clamp(
+    184px,
+    min(var(--uwind-timer-dial-size), 78vw, calc(var(--uwind-viewport-h) - 356px)),
+    var(--uwind-timer-dial-size)
+  );
+  container-type: size;
 }
 
 .auth-showcase {

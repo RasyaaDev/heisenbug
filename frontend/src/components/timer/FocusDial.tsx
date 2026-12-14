@@ -6,12 +6,16 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import type { TimerPhase } from '../../utils/timerStorage';
 
 interface FocusDialProps {
   dark: boolean;
+  phase: TimerPhase;
   totalSeconds: number;
   remainingSeconds: number;
   running: boolean;
+  minMinutes?: number;
+  maxMinutes?: number;
   onChangeDurationMinutes: (minutes: number) => void;
 }
 
@@ -21,8 +25,6 @@ const RING_RADIUS = 138;
 const RING_STROKE = 32;
 const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const MAX_DIAL_SECONDS = 60 * 60;
-const MIN_MINUTES = 5;
-const MAX_MINUTES = 60;
 
 const TICK_INDICES = Array.from({ length: 120 }, (_, i) => i);
 
@@ -41,11 +43,39 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+function getPhaseDialPalette(phase: TimerPhase, dark: boolean) {
+  if (phase === 'short_break') {
+    return {
+      fillColor: dark ? '#6AC3DC' : '#2E8EAD',
+      ringFocus: 'focus-visible:ring-[#6AC3DC]/70',
+      unitLabel: 'MENIT',
+      ariaLabel: 'Durasi break dalam menit',
+    };
+  }
+  if (phase === 'long_break') {
+    return {
+      fillColor: dark ? '#A497F3' : '#6854CE',
+      ringFocus: 'focus-visible:ring-[#A497F3]/70',
+      unitLabel: 'MENIT',
+      ariaLabel: 'Durasi long break dalam menit',
+    };
+  }
+  return {
+    fillColor: dark ? '#7AB399' : '#5D9B84',
+    ringFocus: 'focus-visible:ring-[#7AB399]/70',
+    unitLabel: 'MENIT',
+    ariaLabel: 'Durasi timer fokus dalam menit',
+  };
+}
+
 export function FocusDial({
   dark,
+  phase,
   totalSeconds,
   remainingSeconds,
   running,
+  minMinutes = 5,
+  maxMinutes = 60,
   onChangeDurationMinutes,
 }: FocusDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -123,6 +153,7 @@ export function FocusDial({
   const tipY = CENTER + RING_RADIUS * Math.sin(tipAngleRad);
 
   const canDrag = !running;
+  const palette = getPhaseDialPalette(phase, dark);
 
   const updateFromClientPoint = useCallback(
     (clientX: number, clientY: number, requireRingHit: boolean): boolean => {
@@ -144,13 +175,13 @@ export function FocusDial({
       const deg = ((Math.atan2(y, x) * 180) / Math.PI + 90 + 360) % 360;
       let rawMinutes = Math.round(deg / 6);
       if (rawMinutes === 0) {
-        rawMinutes = deg > 180 ? MAX_MINUTES : MIN_MINUTES;
+        rawMinutes = deg > 180 ? maxMinutes : minMinutes;
       }
-      const nextMinutes = Math.max(MIN_MINUTES, Math.min(MAX_MINUTES, rawMinutes));
+      const nextMinutes = Math.max(minMinutes, Math.min(maxMinutes, rawMinutes));
       onChangeDurationMinutes(nextMinutes);
       return true;
     },
-    [onChangeDurationMinutes],
+    [maxMinutes, minMinutes, onChangeDurationMinutes],
   );
 
   function handlePointerDown(e: PointerEvent<SVGSVGElement>) {
@@ -176,18 +207,17 @@ export function FocusDial({
 
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (!canDrag) return;
-    const currentMin = Math.max(MIN_MINUTES, Math.min(MAX_MINUTES, Math.round(remainingSeconds / 60)));
+    const currentMin = Math.max(minMinutes, Math.min(maxMinutes, Math.round(remainingSeconds / 60)));
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
       e.preventDefault();
-      onChangeDurationMinutes(Math.min(MAX_MINUTES, currentMin + (e.shiftKey ? 5 : 1)));
+      onChangeDurationMinutes(Math.min(maxMinutes, currentMin + (e.shiftKey ? 5 : 1)));
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
       e.preventDefault();
-      onChangeDurationMinutes(Math.max(MIN_MINUTES, currentMin - (e.shiftKey ? 5 : 1)));
+      onChangeDurationMinutes(Math.max(minMinutes, currentMin - (e.shiftKey ? 5 : 1)));
     }
   }
 
   const trackColor = dark ? '#203531' : '#E7F2ED';
-  const fillColor = dark ? '#7AB399' : '#5D9B84';
   const tickColor = dark ? 'rgba(17, 33, 29, 0.34)' : 'rgba(18, 48, 40, 0.22)';
   const tickMajorColor = dark ? 'rgba(17, 33, 29, 0.48)' : 'rgba(18, 48, 40, 0.32)';
   const handleDotColor = dark ? '#162A26' : '#1E463A';
@@ -199,13 +229,13 @@ export function FocusDial({
     <div
       role="slider"
       tabIndex={canDrag ? 0 : -1}
-      aria-label="Durasi timer fokus dalam menit"
-      aria-valuemin={MIN_MINUTES}
-      aria-valuemax={MAX_MINUTES}
+      aria-label={palette.ariaLabel}
+      aria-valuemin={minMinutes}
+      aria-valuemax={maxMinutes}
       aria-valuenow={Math.round(remainingSeconds / 60)}
       aria-valuetext={`${Math.round(remainingSeconds / 60)} menit`}
       onKeyDown={handleKeyDown}
-      className="relative flex h-[min(var(--uwind-timer-dial-size),78vw)] w-[min(var(--uwind-timer-dial-size),78vw)] select-none items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70"
+      className={`uwind-timer-dial relative flex select-none items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 ${palette.ringFocus}`}
     >
       <div
         aria-hidden="true"
@@ -256,7 +286,7 @@ export function FocusDial({
               cy={CENTER}
               r={RING_RADIUS}
               fill="none"
-              stroke={fillColor}
+              stroke={palette.fillColor}
               strokeWidth={RING_STROKE}
             />
           ) : (
@@ -265,7 +295,7 @@ export function FocusDial({
               cy={CENTER}
               r={RING_RADIUS}
               fill="none"
-              stroke={fillColor}
+              stroke={palette.fillColor}
               strokeWidth={RING_STROKE}
               strokeLinecap="round"
               strokeDasharray={CIRCUMFERENCE}
@@ -322,23 +352,23 @@ export function FocusDial({
         {isIdle ? (
           <>
             <span
-              className={`text-[54px] font-light leading-none tracking-[-0.04em] tabular-nums sm:text-[length:var(--uwind-timer-digit-idle)] ${
+              className={`text-[clamp(34px,20.2cqw,var(--uwind-timer-digit-idle))] font-light leading-none tracking-[-0.04em] tabular-nums ${
                 dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
               }`}
             >
               {displayMinutes}
             </span>
             <span
-              className={`mt-2.5 text-[11px] font-semibold uppercase tracking-[0.22em] ${
+              className={`mt-[clamp(4px,2.2cqw,10px)] text-[clamp(8.5px,3.2cqw,11px)] font-semibold uppercase tracking-[0.22em] ${
                 dark ? 'text-[#7F9E96]' : 'text-[#597B72]'
               }`}
             >
-              MENIT
+              {palette.unitLabel}
             </span>
           </>
         ) : (
           <span
-            className={`text-[46px] font-normal leading-none tracking-[-0.025em] tabular-nums sm:text-[length:var(--uwind-timer-digit-run)] ${
+            className={`text-[clamp(28px,16.5cqw,var(--uwind-timer-digit-run))] font-normal leading-none tracking-[-0.025em] tabular-nums ${
               dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
             }`}
           >

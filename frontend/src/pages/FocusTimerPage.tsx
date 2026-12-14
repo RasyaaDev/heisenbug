@@ -14,17 +14,28 @@ import {
 import type { DailyPlan } from '../types/api';
 import { AMBIENT_PRESETS, BotanicalAmbientEngine } from '../utils/ambientAudio';
 import { formatCompactDuration, getTodayIsoDate } from '../utils/dashboardUtils';
+import { normalizeStretchFrequency } from '../utils/onboardingUtils';
+import { recordRehatSession } from '../utils/rehatStorage';
 import {
+  buildPomodoroSchedule,
   loadBrainDumpNotes,
+  loadPomodoroConfig,
   loadStudioAudioPrefs,
   loadStudioTheme,
+  loadTimerSession,
+  recordFocusSession,
   saveBrainDumpNotes,
+  savePomodoroConfig,
   saveStudioAudioPrefs,
   saveStudioTheme,
+  saveTimerSession,
   type BrainDumpNote,
   type BrainDumpTag,
+  type PomodoroConfig,
+  type PomodoroSegment,
   type StudioAudioPrefs,
   type StudioTheme,
+  type TimerPhase,
 } from '../utils/timerStorage';
 
 interface TimerLocationState {
@@ -54,6 +65,19 @@ function formatCurrentTimeHHMM(timezone: string): string {
   }
 }
 
+function formatTabCountdown(sec: number): string {
+  const safe = Math.max(0, Math.floor(sec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getPhaseHeading(phase: TimerPhase): string {
+  if (phase === 'short_break') return 'Break';
+  if (phase === 'long_break') return 'Long Break';
+  return 'Fokus';
+}
+
 export function FocusTimerPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -63,6 +87,9 @@ export function FocusTimerPage() {
   const state = location.state as TimerLocationState | null;
   const timezone = onboardingProfile?.timezone || user?.timezone || 'Asia/Jakarta';
   const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const stretchIntervalMinutes = normalizeStretchFrequency(
+    onboardingProfile?.stretch_interval_minutes,
+  );
 
   const initialTheme: StudioTheme =
     searchParams.get('theme') === 'light'
@@ -73,12 +100,8 @@ export function FocusTimerPage() {
   const initialNotesOpen =
     searchParams.get('panel') === 'brain_dump' || searchParams.get('panel') === 'notes';
 
-  const [theme, setTheme] = useState<StudioTheme>(initialTheme);
-  const [notesOpen, setNotesOpen] = useState<boolean>(initialNotesOpen);
-  const [taskMenuOpen, setTaskMenuOpen] = useState<boolean>(false);
-  const [exitingToPlan, setExitingToPlan] = useState<boolean>(false);
-  const [plan, setPlan] = useState<DailyPlan | null>(state?.plan ?? null);
-  const [activeTaskId, setActiveTaskId] = useState<string | null>(state?.taskId ?? null);
+  const [pomodoroConfig, setPomodoroConfig] = useState<PomodoroConfig>(() => loadPomodoroConfig());
+  const savedSessionRef = useRef(loadTimerSession(todayIso));
 
   const initialTaskFromState = useMemo(() => {
     const all = state?.plan ? [...state.plan.main_tasks, ...state.plan.side_tasks] : [];
@@ -89,14 +112,96 @@ export function FocusTimerPage() {
     return all.find((t) => t.status !== 'done') ?? null;
   }, [state]);
 
-  const initialMinutes = clampSessionMinutes(initialTaskFromState?.estimated_minutes);
-  const [totalSeconds, setTotalSeconds] = useState<number>(initialMinutes * 60);
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(initialMinutes * 60);
-  const [running, setRunning] = useState<boolean>(false);
-  const [sessionNumber, setSessionNumber] = useState<number>(1);
-  const [showBreakPrompt, setShowBreakPrompt] = useState<boolean>(
-    searchParams.get('state') === 'break',
+  const initialTaskId = state?.taskId ?? savedSessionRef.current?.activeTaskId ?? null;
+  const isSwitchingToExplicitTask =
+    Boolean(state?.taskId) && state?.taskId !== savedSessionRef.current?.activeTaskId;
+
+  const initialTargetMinutes = isSwitchingToExplicitTask
+    ? clampSessionMinutes(initialTaskFromState?.estimated_minutes)
+    : savedSessionRef.current
+      ? savedSessionRef.current.targetDurationMinutes
+      : clampSessionMinutes(initialTaskFromState?.estimated_minutes);
+
+  const restoredState = (() => {
+    const saved = savedSessionRef.current;
+    if (isSwitchingToExplicitTask || !saved) {
+      return {
+        phase: 'focus' as TimerPhase,
+        schedule: [] as PomodoroSegment[],
+        segmentIndex: 0,
+        totalSeconds: initialTargetMinutes * 60,
+        remainingSeconds: initialTargetMinutes * 60,
+        running: false,
+        targetEndAt: null as number | null,
+        expiredWhileAway: false,
+        pendingOverlay: false,
+      };
+    }
+
+    if (saved.running && saved.targetEndAt) {
+      const left = Math.ceil((saved.targetEndAt - Date.now()) / 1000);
+      if (left > 0) {
+        return {
+          phase: saved.phase,
+          schedule: saved.schedule,
+          segmentIndex: saved.segmentIndex,
+          totalSeconds: saved.totalSeconds,
+          remainingSeconds: left,
+          running: true,
+          targetEndAt: saved.targetEndAt,
+          expiredWhileAway: false,
+          pendingOverlay: false,
+        };
+      }
+      return {
+        phase: saved.phase,
+        schedule: saved.schedule,
+        segmentIndex: saved.segmentIndex,
+        totalSeconds: saved.totalSeconds,
+        remainingSeconds: 0,
+        running: false,
+        targetEndAt: null as number | null,
+        expiredWhileAway: true,
+        pendingOverlay: false,
+      };
+    }
+
+    return {
+      phase: saved.phase,
+      schedule: saved.schedule,
+      segmentIndex: saved.segmentIndex,
+      totalSeconds: saved.totalSeconds,
+      remainingSeconds: saved.remainingSeconds,
+      running: false,
+      targetEndAt: null as number | null,
+      expiredWhileAway: false,
+      pendingOverlay: saved.pendingOverlay,
+    };
+  })();
+
+  const [theme, setTheme] = useState<StudioTheme>(initialTheme);
+  const [notesOpen, setNotesOpen] = useState<boolean>(initialNotesOpen);
+  const [taskMenuOpen, setTaskMenuOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [exitingToPlan, setExitingToPlan] = useState<boolean>(false);
+  const [plan, setPlan] = useState<DailyPlan | null>(state?.plan ?? null);
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(initialTaskId);
+
+  const [targetDurationMinutes, setTargetDurationMinutes] = useState<number>(initialTargetMinutes);
+  const [phase, setPhase] = useState<TimerPhase>(restoredState.phase);
+  const [schedule, setSchedule] = useState<PomodoroSegment[]>(restoredState.schedule);
+  const [segmentIndex, setSegmentIndex] = useState<number>(restoredState.segmentIndex);
+  const [totalSeconds, setTotalSeconds] = useState<number>(restoredState.totalSeconds);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(restoredState.remainingSeconds);
+  const [running, setRunning] = useState<boolean>(restoredState.running);
+  const [targetEndAt, setTargetEndAt] = useState<number | null>(restoredState.targetEndAt);
+  const [focusMinutesSinceStretch, setFocusMinutesSinceStretch] = useState<number>(
+    () => savedSessionRef.current?.focusMinutesSinceStretch ?? 0,
   );
+  const [showBreakPrompt, setShowBreakPrompt] = useState<boolean>(
+    () => searchParams.get('state') === 'break' || restoredState.pendingOverlay,
+  );
+
   const [completingTask, setCompletingTask] = useState<boolean>(false);
   const [promotingNoteId, setPromotingNoteId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -108,8 +213,18 @@ export function FocusTimerPage() {
   const audioEngineRef = useRef<BotanicalAmbientEngine | null>(null);
   const taskMenuRef = useRef<HTMLDivElement | null>(null);
   const exitTimerRef = useRef<number | null>(null);
+  const settingsMenuRef = useRef<HTMLDivElement | null>(null);
   const hasUserEditedDurationRef = useRef<boolean>(false);
-  const hasSyncedInitialTaskDurationRef = useRef<boolean>(Boolean(initialTaskFromState));
+  const hasSyncedInitialTaskDurationRef = useRef<boolean>(
+    Boolean(initialTaskFromState) || Boolean(savedSessionRef.current),
+  );
+  const handledExpiredOnMountRef = useRef<boolean>(false);
+
+  const orderedTasks = useMemo(
+    () => (plan ? [...plan.main_tasks, ...plan.side_tasks] : []),
+    [plan],
+  );
+  const activeTask = orderedTasks.find((t) => t.id === activeTaskId) ?? null;
 
   useEffect(() => {
     audioEngineRef.current = new BotanicalAmbientEngine();
@@ -145,15 +260,20 @@ export function FocusTimerPage() {
   }, [toastMsg]);
 
   useEffect(() => {
-    if (!taskMenuOpen) return;
+    if (!taskMenuOpen && !settingsOpen) return;
     function handleOutside(e: MouseEvent) {
-      if (taskMenuRef.current && !taskMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (taskMenuOpen && taskMenuRef.current && !taskMenuRef.current.contains(target)) {
         setTaskMenuOpen(false);
+      }
+      if (settingsOpen && settingsMenuRef.current && !settingsMenuRef.current.contains(target)) {
+        setSettingsOpen(false);
       }
     }
     function handleEsc(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setTaskMenuOpen(false);
+        setSettingsOpen(false);
       }
     }
     document.addEventListener('mousedown', handleOutside);
@@ -162,7 +282,7 @@ export function FocusTimerPage() {
       document.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [taskMenuOpen]);
+  }, [taskMenuOpen, settingsOpen]);
 
   useEffect(() => {
     if (plan) return;
@@ -182,11 +302,6 @@ export function FocusTimerPage() {
     };
   }, [plan, todayIso]);
 
-  const orderedTasks = useMemo(
-    () => (plan ? [...plan.main_tasks, ...plan.side_tasks] : []),
-    [plan],
-  );
-
   useEffect(() => {
     if (orderedTasks.length === 0) return;
     const current = orderedTasks.find((t) => t.id === activeTaskId);
@@ -194,9 +309,16 @@ export function FocusTimerPage() {
       const nextTodo = orderedTasks.find((t) => t.status !== 'done') ?? null;
       if (nextTodo) {
         setActiveTaskId(nextTodo.id);
-        if (!hasSyncedInitialTaskDurationRef.current && !hasUserEditedDurationRef.current) {
+        if (
+          phase === 'focus' &&
+          schedule.length === 0 &&
+          !running &&
+          !hasSyncedInitialTaskDurationRef.current &&
+          !hasUserEditedDurationRef.current
+        ) {
           hasSyncedInitialTaskDurationRef.current = true;
           const mins = clampSessionMinutes(nextTodo.estimated_minutes);
+          setTargetDurationMinutes(mins);
           setTotalSeconds(mins * 60);
           setRemainingSeconds(mins * 60);
         }
@@ -204,27 +326,274 @@ export function FocusTimerPage() {
         setActiveTaskId(null);
       }
     }
-  }, [orderedTasks, activeTaskId]);
+  }, [orderedTasks, activeTaskId, phase, schedule.length, running]);
 
   useEffect(() => {
-    if (!running || showBreakPrompt) return;
-    const timer = window.setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          audioEngineRef.current?.playChime(audioPrefs.bellVolume);
-          if (audioPrefs.autoPauseOnBreak) {
-            audioEngineRef.current?.stop();
-            setAudioPlaying(false);
-          }
-          setRunning(false);
-          setShowBreakPrompt(true);
-          return 0;
-        }
-        return prev - 1;
+    saveTimerSession(todayIso, {
+      phase,
+      targetDurationMinutes,
+      pomodoroEnabled: pomodoroConfig.enabled,
+      schedule,
+      segmentIndex,
+      totalSeconds,
+      remainingSeconds,
+      running,
+      targetEndAt,
+      focusMinutesSinceStretch,
+      activeTaskId,
+      pendingOverlay: showBreakPrompt,
+    });
+  }, [
+    todayIso,
+    phase,
+    targetDurationMinutes,
+    pomodoroConfig.enabled,
+    schedule,
+    segmentIndex,
+    totalSeconds,
+    remainingSeconds,
+    running,
+    targetEndAt,
+    focusMinutesSinceStretch,
+    activeTaskId,
+    showBreakPrompt,
+  ]);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    if (running || (remainingSeconds > 0 && remainingSeconds < totalSeconds)) {
+      document.title = `${formatTabCountdown(remainingSeconds)} - ${getPhaseHeading(phase)} - Uwind`;
+    } else {
+      document.title = 'Fokus - Uwind';
+    }
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [running, remainingSeconds, totalSeconds, phase]);
+
+  const handlePhaseCompleted = useCallback(
+    (
+      completedPhase: TimerPhase,
+      completedTotalSeconds: number,
+      currentSchedule: PomodoroSegment[],
+      currentSegmentIdx: number,
+    ) => {
+      const completedMins = Math.max(1, Math.round(completedTotalSeconds / 60));
+      audioEngineRef.current?.playChime(audioPrefs.bellVolume);
+
+      recordFocusSession(todayIso, {
+        phase: completedPhase,
+        durationMinutes: completedMins,
+        taskId: completedPhase === 'focus' ? (activeTask?.id ?? null) : null,
+        taskTitle: completedPhase === 'focus' ? (activeTask?.title ?? null) : null,
       });
-    }, 1000);
+
+      // Mode Pomodoro Nonaktif: berjalan utuh sesuai durasi yang ditentukan
+      if (!pomodoroConfig.enabled || currentSchedule.length === 0) {
+        if (completedPhase === 'focus') {
+          setFocusMinutesSinceStretch((m) => m + completedMins);
+        }
+        if (audioPrefs.autoPauseOnBreak) {
+          audioEngineRef.current?.stop();
+          setAudioPlaying(false);
+        }
+        setRunning(false);
+        setTargetEndAt(null);
+        setRemainingSeconds(0);
+        setShowBreakPrompt(true);
+        return;
+      }
+
+      // Mode Pomodoro Aktif: lanjut ke segmen berikutnya dalam antrean
+      const nextIdx = currentSegmentIdx + 1;
+      const nextSegment = currentSchedule[nextIdx];
+
+      if (completedPhase === 'focus') {
+        setFocusMinutesSinceStretch((m) => m + completedMins);
+        if (audioPrefs.autoPauseOnBreak) {
+          audioEngineRef.current?.stop();
+          setAudioPlaying(false);
+        }
+
+        if (nextSegment) {
+          const nextSec = nextSegment.minutes * 60;
+          setSegmentIndex(nextIdx);
+          setPhase(nextSegment.phase);
+          setTotalSeconds(nextSec);
+          setRemainingSeconds(nextSec);
+
+          if (pomodoroConfig.autoStartBreak) {
+            setShowBreakPrompt(false);
+            setRunning(true);
+            setTargetEndAt(Date.now() + nextSec * 1000);
+            setToastMsg(
+              `${getPhaseHeading(nextSegment.phase)} ${nextSegment.minutes} menit dimulai.`,
+            );
+          } else {
+            setRunning(false);
+            setTargetEndAt(null);
+            setShowBreakPrompt(true);
+          }
+          return;
+        }
+      }
+
+      // Selesai Break / Long Break
+      if (nextSegment) {
+        const nextSec = nextSegment.minutes * 60;
+        setSegmentIndex(nextIdx);
+        setPhase(nextSegment.phase);
+        setTotalSeconds(nextSec);
+        setRemainingSeconds(nextSec);
+        setShowBreakPrompt(false);
+
+        if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
+          audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
+          setAudioPlaying(true);
+        }
+
+        if (pomodoroConfig.autoStartNextFocus) {
+          setRunning(true);
+          setTargetEndAt(Date.now() + nextSec * 1000);
+          setToastMsg(`${getPhaseHeading(completedPhase)} selesai. Fokus berikutnya dimulai.`);
+        } else {
+          setRunning(false);
+          setTargetEndAt(null);
+          setToastMsg(
+            `${getPhaseHeading(completedPhase)} selesai. Siap lanjut sesi fokus berikutnya.`,
+          );
+        }
+        return;
+      }
+
+      // Seluruh rangkaian Pomodoro selesai -> kembali ke kondisi awal
+      const resetSec = targetDurationMinutes * 60;
+      setSchedule([]);
+      setSegmentIndex(0);
+      setPhase('focus');
+      setTotalSeconds(resetSec);
+      setRemainingSeconds(resetSec);
+      setRunning(false);
+      setTargetEndAt(null);
+      setShowBreakPrompt(false);
+
+      if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
+        audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
+        setAudioPlaying(true);
+      }
+      setToastMsg('Rangkaian Pomodoro selesai.');
+    },
+    [
+      activeTask?.id,
+      activeTask?.title,
+      audioPrefs.ambientVolume,
+      audioPrefs.autoPauseOnBreak,
+      audioPrefs.bellVolume,
+      audioPrefs.preset,
+      pomodoroConfig.autoStartBreak,
+      pomodoroConfig.autoStartNextFocus,
+      pomodoroConfig.enabled,
+      targetDurationMinutes,
+      todayIso,
+    ],
+  );
+
+  useEffect(() => {
+    if (!restoredState.expiredWhileAway || handledExpiredOnMountRef.current) return;
+    handledExpiredOnMountRef.current = true;
+    handlePhaseCompleted(
+      restoredState.phase,
+      restoredState.totalSeconds,
+      restoredState.schedule,
+      restoredState.segmentIndex,
+    );
+  }, [
+    restoredState.expiredWhileAway,
+    restoredState.phase,
+    restoredState.totalSeconds,
+    restoredState.schedule,
+    restoredState.segmentIndex,
+    handlePhaseCompleted,
+  ]);
+
+  useEffect(() => {
+    if (!running || !targetEndAt || showBreakPrompt) return;
+
+    const tick = () => {
+      const nextLeft = Math.max(0, Math.ceil((targetEndAt - Date.now()) / 1000));
+      setRemainingSeconds(nextLeft);
+      if (nextLeft <= 0) {
+        handlePhaseCompleted(phase, totalSeconds, schedule, segmentIndex);
+      }
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 250);
     return () => window.clearInterval(timer);
-  }, [running, showBreakPrompt, audioPrefs.bellVolume, audioPrefs.autoPauseOnBreak]);
+  }, [
+    running,
+    targetEndAt,
+    showBreakPrompt,
+    phase,
+    totalSeconds,
+    schedule,
+    segmentIndex,
+    handlePhaseCompleted,
+  ]);
+
+  const isCleanIdle =
+    !running &&
+    remainingSeconds === totalSeconds &&
+    phase === 'focus' &&
+    schedule.length === 0;
+
+  const startOrToggleTimer = useCallback(() => {
+    if (running) {
+      const nextLeft = targetEndAt
+        ? Math.max(0, Math.ceil((targetEndAt - Date.now()) / 1000))
+        : remainingSeconds;
+      setRemainingSeconds(nextLeft);
+      setTargetEndAt(null);
+      setRunning(false);
+      return;
+    }
+
+    // Memulai dari kondisi idle dengan Pomodoro aktif -> bangun antrean segmen otomatis
+    if (isCleanIdle && pomodoroConfig.enabled) {
+      const nextSchedule = buildPomodoroSchedule(targetDurationMinutes, pomodoroConfig);
+      const firstSegment = nextSchedule[0] ?? { phase: 'focus', minutes: targetDurationMinutes };
+      const firstSec = firstSegment.minutes * 60;
+      const focusSegmentCount = nextSchedule.filter((s) => s.phase === 'focus').length;
+
+      setSchedule(nextSchedule);
+      setSegmentIndex(0);
+      setPhase(firstSegment.phase);
+      setTotalSeconds(firstSec);
+      setRemainingSeconds(firstSec);
+      setTargetEndAt(Date.now() + firstSec * 1000);
+      setRunning(true);
+
+      if (focusSegmentCount > 1) {
+        setToastMsg(
+          `Pomodoro aktif: ${targetDurationMinutes}m dibagi jadi ${focusSegmentCount} blok fokus + break.`,
+        );
+      }
+      return;
+    }
+
+    const baseSeconds = remainingSeconds > 0 ? remainingSeconds : totalSeconds;
+    setRemainingSeconds(baseSeconds);
+    setTargetEndAt(Date.now() + baseSeconds * 1000);
+    setRunning(true);
+  }, [
+    isCleanIdle,
+    pomodoroConfig,
+    remainingSeconds,
+    running,
+    targetDurationMinutes,
+    targetEndAt,
+    totalSeconds,
+  ]);
 
   useEffect(() => {
     function handleGlobalKeyDown(e: KeyboardEvent) {
@@ -236,29 +605,80 @@ export function FocusTimerPage() {
       }
       if (e.code === 'Space') {
         e.preventDefault();
-        setRunning((prev) => !prev);
+        startOrToggleTimer();
       }
     }
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [showBreakPrompt]);
+  }, [showBreakPrompt, startOrToggleTimer]);
 
   function handleThemeChange(next: StudioTheme) {
     setTheme(next);
     saveStudioTheme(next);
   }
 
-  const handleSetDurationMinutes = useCallback((minutes: number) => {
-    const safeMin = Math.max(5, Math.min(60, Math.round(minutes)));
-    hasUserEditedDurationRef.current = true;
-    setTotalSeconds(safeMin * 60);
-    setRemainingSeconds(safeMin * 60);
-    setRunning(false);
-  }, []);
+  const dialBounds = useMemo(() => {
+    if (phase === 'short_break') return { min: 1, max: 15 };
+    if (phase === 'long_break') return { min: 5, max: 30 };
+    return { min: 5, max: 60 };
+  }, [phase]);
+
+  const handleSetDurationMinutes = useCallback(
+    (minutes: number) => {
+      const safeMin = Math.max(dialBounds.min, Math.min(dialBounds.max, Math.round(minutes)));
+      hasUserEditedDurationRef.current = true;
+      if (phase === 'focus' && schedule.length === 0) {
+        setTargetDurationMinutes(safeMin);
+      }
+      setTotalSeconds(safeMin * 60);
+      setRemainingSeconds(safeMin * 60);
+      setTargetEndAt(null);
+      setRunning(false);
+    },
+    [dialBounds.min, dialBounds.max, phase, schedule.length],
+  );
 
   function handleResetTimer() {
-    setRemainingSeconds(totalSeconds);
+    const resetSec = targetDurationMinutes * 60;
+    setSchedule([]);
+    setSegmentIndex(0);
+    setPhase('focus');
+    setTotalSeconds(resetSec);
+    setRemainingSeconds(resetSec);
+    setTargetEndAt(null);
     setRunning(false);
+    setShowBreakPrompt(false);
+  }
+
+  function handleTogglePomodoro() {
+    setPomodoroConfig((prev) => {
+      const next = { ...prev, enabled: !prev.enabled };
+      savePomodoroConfig(next);
+      if (!next.enabled) {
+        // Jika dimatikan saat belum berjalan di tengah break, kembalikan tampilan ke durasi penuh
+        if (isCleanIdle || (!running && phase === 'focus')) {
+          const resetSec = targetDurationMinutes * 60;
+          setSchedule([]);
+          setSegmentIndex(0);
+          setTotalSeconds(resetSec);
+          setRemainingSeconds(resetSec);
+        }
+        setToastMsg('Mode Pomodoro nonaktif. Timer berjalan sesuai durasi penuh.');
+      } else {
+        setToastMsg(
+          `Mode Pomodoro aktif (${next.focusMinutes}m fokus / ${next.shortBreakMinutes}m break).`,
+        );
+      }
+      return next;
+    });
+  }
+
+  function handleUpdatePomodoroConfig(patch: Partial<PomodoroConfig>) {
+    setPomodoroConfig((prev) => {
+      const next: PomodoroConfig = { ...prev, ...patch };
+      savePomodoroConfig(next);
+      return next;
+    });
   }
 
   function handleUpdateAudioPrefs(patch: Partial<StudioAudioPrefs>) {
@@ -304,8 +724,9 @@ export function FocusTimerPage() {
     const chosen = orderedTasks.find((t) => t.id === taskId);
     setActiveTaskId(taskId);
     setTaskMenuOpen(false);
-    if (!running && remainingSeconds === totalSeconds && chosen) {
+    if (isCleanIdle && chosen) {
       const mins = clampSessionMinutes(chosen.estimated_minutes);
+      setTargetDurationMinutes(mins);
       setTotalSeconds(mins * 60);
       setRemainingSeconds(mins * 60);
     }
@@ -313,10 +734,13 @@ export function FocusTimerPage() {
   }
 
   async function handleCompleteActiveTask() {
-    const activeTask = orderedTasks.find((t) => t.id === activeTaskId);
+    if (phase !== 'focus') {
+      handlePhaseCompleted(phase, totalSeconds, schedule, segmentIndex);
+      return;
+    }
+
     if (!activeTask) {
-      setRunning(false);
-      setShowBreakPrompt(true);
+      handlePhaseCompleted('focus', totalSeconds, schedule, segmentIndex);
       return;
     }
 
@@ -339,14 +763,17 @@ export function FocusTimerPage() {
       if (nextTodo) {
         const nextMins = clampSessionMinutes(nextTodo.estimated_minutes);
         setActiveTaskId(nextTodo.id);
-        setSessionNumber((s) => s + 1);
+        setSchedule([]);
+        setSegmentIndex(0);
+        setPhase('focus');
+        setTargetDurationMinutes(nextMins);
         setTotalSeconds(nextMins * 60);
         setRemainingSeconds(nextMins * 60);
+        setTargetEndAt(null);
         setRunning(false);
         setToastMsg(`"${activeTask.title}" selesai! Siap lanjut ke tugas berikutnya.`);
       } else {
-        setRunning(false);
-        setShowBreakPrompt(true);
+        handlePhaseCompleted('focus', totalSeconds, schedule, segmentIndex);
       }
     } catch (err) {
       setToastMsg(
@@ -412,14 +839,76 @@ export function FocusTimerPage() {
     }
   }
 
-  const dark = theme === 'dark';
-  const isIdle = !running && remainingSeconds === totalSeconds;
-  const activeMinutes = Math.round(totalSeconds / 60);
+  function handleStartBreakFromOverlay() {
+    setShowBreakPrompt(false);
+    const baseSec = remainingSeconds > 0 ? remainingSeconds : totalSeconds;
+    setRemainingSeconds(baseSec);
+    setRunning(true);
+    setTargetEndAt(Date.now() + baseSec * 1000);
+  }
 
-  const activeTask = orderedTasks.find((t) => t.id === activeTaskId) ?? null;
+  function handleContinueNextFocusFromOverlay() {
+    setShowBreakPrompt(false);
+
+    if (pomodoroConfig.enabled && schedule.length > 0) {
+      const nextIdx = segmentIndex + 1;
+      const nextSeg = schedule[nextIdx];
+      if (nextSeg) {
+        const nextSec = nextSeg.minutes * 60;
+        setSegmentIndex(nextIdx);
+        setPhase(nextSeg.phase);
+        setTotalSeconds(nextSec);
+        setRemainingSeconds(nextSec);
+        setRunning(true);
+        setTargetEndAt(Date.now() + nextSec * 1000);
+      } else {
+        const resetSec = targetDurationMinutes * 60;
+        setSchedule([]);
+        setSegmentIndex(0);
+        setPhase('focus');
+        setTotalSeconds(resetSec);
+        setRemainingSeconds(resetSec);
+        setRunning(false);
+        setTargetEndAt(null);
+      }
+    } else {
+      const resetSec = targetDurationMinutes * 60;
+      setPhase('focus');
+      setTotalSeconds(resetSec);
+      setRemainingSeconds(resetSec);
+      setRunning(true);
+      setTargetEndAt(Date.now() + resetSec * 1000);
+    }
+
+    if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
+      audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
+      setAudioPlaying(true);
+    }
+  }
+
+  function handleRecordRehatFromOverlay(type: 'stretch' | 'eye') {
+    recordRehatSession(todayIso, type);
+    if (type === 'stretch') {
+      setFocusMinutesSinceStretch(0);
+      setToastMsg('Stretch 3 menit tercatat ke Insight hari ini.');
+    } else {
+      setToastMsg('Rehat mata 20-20-20 tercatat ke Insight hari ini.');
+    }
+  }
+
+  const dark = theme === 'dark';
+  const activeMinutes = Math.round(totalSeconds / 60);
   const activeIndex = activeTask ? orderedTasks.findIndex((t) => t.id === activeTask.id) : 0;
   const displayTaskNumber = orderedTasks.length > 0 ? Math.max(1, activeIndex + 1) : 1;
   const mainCount = Math.max(1, plan?.main_tasks.length ?? 3);
+
+  const overlayBreakType: 'short_break' | 'long_break' =
+    phase === 'long_break' ? 'long_break' : 'short_break';
+  const overlayBreakMinutes =
+    phase === 'short_break' || phase === 'long_break'
+      ? Math.max(1, Math.round(totalSeconds / 60))
+      : pomodoroConfig.shortBreakMinutes;
+  const stretchDue = focusMinutesSinceStretch >= stretchIntervalMinutes;
 
   return (
     <div
@@ -440,7 +929,7 @@ export function FocusTimerPage() {
           <button
             type="button"
             onClick={handleBackToPlan}
-            className={`group inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-all active:scale-95 ${
+            className={`group inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
               dark
                 ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
                 : 'border-[#E3EEEA] bg-white text-[#2F443F] shadow-[0_2px_10px_rgba(17,24,23,0.04)] hover:bg-[#F5FAF7]'
@@ -465,58 +954,393 @@ export function FocusTimerPage() {
             <span>Plan</span>
           </button>
 
-          <div
-            role="group"
-            aria-label="Tema Ruang Fokus"
-            className={`inline-flex items-center gap-1 rounded-full border p-1 ${
-              dark
-                ? 'border-[#273E39] bg-[#1A2C28]/90'
-                : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
-            }`}
-          >
-            <button
-              type="button"
-              aria-label="Mode Gelap"
-              aria-pressed={dark}
-              onClick={() => handleThemeChange('dark')}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                dark
-                  ? 'bg-[#7AB399] text-[#132420]'
-                  : 'text-[#6A817B] hover:bg-[#F1F7F4] hover:text-[#111817]'
-              }`}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+          <div className="flex items-center gap-2">
+            <div ref={settingsMenuRef} className="relative flex items-center">
+              <div
+                className={`inline-flex h-11 items-center rounded-full border p-1 ${
+                  dark
+                    ? 'border-[#273E39] bg-[#1A2C28]/90'
+                    : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
+                }`}
+              >
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={pomodoroConfig.enabled}
+                  aria-label="Aktifkan atau nonaktifkan mode Pomodoro"
+                  onClick={handleTogglePomodoro}
+                  className="inline-flex h-9 items-center gap-2 rounded-full px-2.5 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70"
+                >
+                  <span className={dark ? 'text-[#DCEBE6]' : 'text-[#243934]'}>Pomodoro</span>
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                      pomodoroConfig.enabled
+                        ? dark
+                          ? 'bg-[#7AB399]'
+                          : 'bg-[#356059]'
+                        : dark
+                          ? 'bg-[#29423D]'
+                          : 'bg-[#D0E0DA]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                        pomodoroConfig.enabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                      }`}
+                    />
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              aria-label="Mode Terang"
-              aria-pressed={!dark}
-              onClick={() => handleThemeChange('light')}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                !dark
-                  ? 'bg-[#356059] text-white'
-                  : 'text-[#7F9C94] hover:bg-[#233934] hover:text-white'
+                <button
+                  type="button"
+                  aria-expanded={settingsOpen}
+                  aria-label="Atur pembagian waktu Pomodoro"
+                  onClick={() => setSettingsOpen((prev) => !prev)}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
+                    settingsOpen
+                      ? dark
+                        ? 'bg-[#27413B] text-white'
+                        : 'bg-[#EAF4EF] text-[#173A32]'
+                      : dark
+                        ? 'text-[#89A8A0] hover:bg-[#233934] hover:text-white'
+                        : 'text-[#5C746E] hover:bg-[#F1F7F4] hover:text-[#111817]'
+                  }`}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M4 7H14M18 7H20M14 5V9M4 12H8M12 12H20M8 10V14M4 17H15M19 17H20M15 15V19"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {settingsOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Atur pembagian waktu Pomodoro"
+                  className={`absolute right-0 top-[calc(100%+10px)] z-40 w-[min(320px,calc(100vw-32px))] rounded-[20px] border p-4 ${
+                    dark
+                      ? 'border-[#2A423D] bg-[#1A2D29] text-[#EDF4F2] shadow-[0_18px_40px_rgba(0,0,0,0.45)]'
+                      : 'border-[#DCEAE4] bg-white text-[#111817] shadow-[0_14px_34px_rgba(17,24,23,0.12)]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <p
+                      className={`font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] ${
+                        dark ? 'text-[#87A69E]' : 'text-[#5C736D]'
+                      }`}
+                    >
+                      ATURAN POMODORO
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsOpen(false)}
+                      className={`text-[12px] font-semibold ${
+                        dark ? 'text-[#87A69E] hover:text-white' : 'text-[#5C736D] hover:text-black'
+                      }`}
+                    >
+                      Tutup
+                    </button>
+                  </div>
+
+                  <p className={`mt-1.5 text-[12px] leading-[17px] ${dark ? 'text-[#89A8A0]' : 'text-[#5C736D]'}`}>
+                    Saat aktif, durasi yang kamu pilih akan dibagi per blok fokus dan break.
+                  </p>
+
+                  <div className="mt-3 space-y-2.5 text-[12.5px]">
+                    <div className="flex items-center justify-between">
+                      <span>Blok Fokus</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Kurangi durasi blok fokus"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              focusMinutes: Math.max(5, pomodoroConfig.focusMinutes - 5),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          -
+                        </button>
+                        <span className="w-12 text-center font-uwind-mono font-semibold">
+                          {pomodoroConfig.focusMinutes}m
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Tambah durasi blok fokus"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              focusMinutes: Math.min(60, pomodoroConfig.focusMinutes + 5),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span>Break</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Kurangi durasi break"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              shortBreakMinutes: Math.max(1, pomodoroConfig.shortBreakMinutes - 1),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          -
+                        </button>
+                        <span className="w-12 text-center font-uwind-mono font-semibold">
+                          {pomodoroConfig.shortBreakMinutes}m
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Tambah durasi break"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              shortBreakMinutes: Math.min(15, pomodoroConfig.shortBreakMinutes + 1),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span>Long Break</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Kurangi durasi long break"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              longBreakMinutes: Math.max(5, pomodoroConfig.longBreakMinutes - 5),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          -
+                        </button>
+                        <span className="w-12 text-center font-uwind-mono font-semibold">
+                          {pomodoroConfig.longBreakMinutes}m
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Tambah durasi long break"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              longBreakMinutes: Math.min(30, pomodoroConfig.longBreakMinutes + 5),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span>Long Break tiap</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Kurangi jumlah blok sebelum long break"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              sessionsBeforeLongBreak: Math.max(
+                                2,
+                                pomodoroConfig.sessionsBeforeLongBreak - 1,
+                              ),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          -
+                        </button>
+                        <span className="w-12 text-center font-uwind-mono font-semibold">
+                          {pomodoroConfig.sessionsBeforeLongBreak}x
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Tambah jumlah blok sebelum long break"
+                          onClick={() =>
+                            handleUpdatePomodoroConfig({
+                              sessionsBeforeLongBreak: Math.min(
+                                6,
+                                pomodoroConfig.sessionsBeforeLongBreak + 1,
+                              ),
+                            })
+                          }
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
+                            dark
+                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                          }`}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`mt-3.5 space-y-2.5 border-t pt-3 text-[12px] ${
+                      dark ? 'border-[#263C37]' : 'border-[#E6F0EC]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Auto-mulai break</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={pomodoroConfig.autoStartBreak}
+                        onClick={() =>
+                          handleUpdatePomodoroConfig({
+                            autoStartBreak: !pomodoroConfig.autoStartBreak,
+                          })
+                        }
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                          pomodoroConfig.autoStartBreak
+                            ? 'bg-[#7AB399]'
+                            : dark
+                              ? 'bg-[#29423D]'
+                              : 'bg-[#D0E0DA]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                            pomodoroConfig.autoStartBreak ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Auto-mulai fokus setelah break</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={pomodoroConfig.autoStartNextFocus}
+                        onClick={() =>
+                          handleUpdatePomodoroConfig({
+                            autoStartNextFocus: !pomodoroConfig.autoStartNextFocus,
+                          })
+                        }
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                          pomodoroConfig.autoStartNextFocus
+                            ? 'bg-[#7AB399]'
+                            : dark
+                              ? 'bg-[#29423D]'
+                              : 'bg-[#D0E0DA]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                            pomodoroConfig.autoStartNextFocus
+                              ? 'translate-x-[18px]'
+                              : 'translate-x-[3px]'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div
+              role="group"
+              aria-label="Tema Ruang Fokus"
+              className={`inline-flex h-11 items-center gap-1 rounded-full border p-1 ${
+                dark
+                  ? 'border-[#273E39] bg-[#1A2C28]/90'
+                  : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
               }`}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
-                <path
-                  d="M12 2.8V5M12 19V21.2M4.8 4.8L6.4 6.4M17.6 17.6L19.2 19.2M2.8 12H5M19 12H21.2M4.8 19.2L6.4 17.6M17.6 6.4L19.2 4.8"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+              <button
+                type="button"
+                aria-label="Mode Gelap"
+                aria-pressed={dark}
+                onClick={() => handleThemeChange('dark')}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
+                  dark
+                    ? 'bg-[#7AB399] text-[#132420]'
+                    : 'text-[#6A817B] hover:bg-[#F1F7F4] hover:text-[#111817]'
+                }`}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                aria-label="Mode Terang"
+                aria-pressed={!dark}
+                onClick={() => handleThemeChange('light')}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
+                  !dark
+                    ? 'bg-[#356059] text-white'
+                    : 'text-[#7F9C94] hover:bg-[#233934] hover:text-white'
+                }`}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
+                  <path
+                    d="M12 2.8V5M12 19V21.2M4.8 4.8L6.4 6.4M17.6 17.6L19.2 19.2M2.8 12H5M19 12H21.2M4.8 19.2L6.4 17.6M17.6 6.4L19.2 4.8"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -550,7 +1374,7 @@ export function FocusTimerPage() {
                 dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
               }`}
             >
-              Fokus
+              {getPhaseHeading(phase)}
             </h1>
 
             <div ref={taskMenuRef} className="relative mt-2.5 flex justify-center">
@@ -559,7 +1383,7 @@ export function FocusTimerPage() {
                 aria-expanded={taskMenuOpen}
                 aria-haspopup="listbox"
                 onClick={() => setTaskMenuOpen((prev) => !prev)}
-                className={`inline-flex max-w-[min(360px,calc(100vw-40px))] items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.98] ${
+                className={`inline-flex min-h-[36px] max-w-[min(360px,calc(100vw-40px))] items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
                   dark
                     ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#B8D0C8] hover:bg-[#223934] hover:text-[#EDF4F2]'
                     : 'border-[#E4EEEA] bg-[#F3F8F6] text-[#4C625C] hover:bg-[#EAF3EF] hover:text-[#111817]'
@@ -677,9 +1501,12 @@ export function FocusTimerPage() {
           >
             <FocusDial
               dark={dark}
+              phase={phase}
               totalSeconds={totalSeconds}
               remainingSeconds={remainingSeconds}
               running={running}
+              minMinutes={dialBounds.min}
+              maxMinutes={dialBounds.max}
               onChangeDurationMinutes={handleSetDurationMinutes}
             />
           </div>
@@ -688,12 +1515,12 @@ export function FocusTimerPage() {
             className="uwind-focus-stage-in"
             style={{ animationDelay: '210ms' }}
           >
-            {isIdle ? (
+            {isCleanIdle ? (
               <div key="controls-idle" className="uwind-timer-swap mt-6 flex flex-col items-center">
                 <button
                   type="button"
-                  onClick={() => setRunning(true)}
-                  className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] ${
+                  onClick={startOrToggleTimer}
+                  className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
                     dark
                       ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
                       : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
@@ -713,11 +1540,11 @@ export function FocusTimerPage() {
                         key={mins}
                         type="button"
                         onClick={() => handleSetDurationMinutes(mins)}
-                        className={`inline-flex h-8 items-center justify-center rounded-full px-3.5 text-[12px] font-medium transition-all active:scale-95 ${
+                        className={`inline-flex h-9 items-center justify-center rounded-full px-3.5 text-[12px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
                           selected
                             ? dark
                               ? 'bg-[#223934] text-[#EDF4F2]'
-                              : 'bg-[#E5F1EC] text-[#193B33] font-semibold'
+                              : 'bg-[#E5F1EC] font-semibold text-[#193B33]'
                             : dark
                               ? 'text-[#77968E] hover:text-[#CBE0D9]'
                               : 'text-[#6A827B] hover:text-[#111817]'
@@ -738,7 +1565,7 @@ export function FocusTimerPage() {
                   type="button"
                   aria-label="Reset timer"
                   onClick={handleResetTimer}
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 ${
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
                     dark
                       ? 'border-[#28403B] bg-[#1C2F2B] text-[#B5CEC6] hover:bg-[#243C37] hover:text-white'
                       : 'border-[#E0ECE7] bg-white text-[#48615B] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#F2F8F5]'
@@ -757,8 +1584,8 @@ export function FocusTimerPage() {
 
                 <button
                   type="button"
-                  onClick={() => setRunning((prev) => !prev)}
-                  className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] ${
+                  onClick={startOrToggleTimer}
+                  className={`inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
                     dark
                       ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
                       : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
@@ -780,9 +1607,11 @@ export function FocusTimerPage() {
                 <button
                   type="button"
                   disabled={completingTask}
-                  aria-label="Selesaikan tugas aktif"
+                  aria-label={
+                    phase === 'focus' ? 'Selesaikan tugas aktif' : 'Lewati break dan lanjut fokus'
+                  }
                   onClick={() => void handleCompleteActiveTask()}
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 disabled:opacity-50 ${
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 disabled:opacity-50 ${
                     dark
                       ? 'border-[#28403B] bg-[#1C2F2B] text-[#7AB399] hover:bg-[#243C37] hover:text-[#A4D8BE]'
                       : 'border-[#E0ECE7] bg-white text-[#2F6456] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#EDF6F2]'
@@ -818,7 +1647,7 @@ export function FocusTimerPage() {
               type="button"
               aria-expanded={notesOpen}
               onClick={() => setNotesOpen((prev) => !prev)}
-              className={`inline-flex h-[46px] items-center gap-2.5 rounded-full border px-4 text-[13px] font-semibold transition-colors ${
+              className={`inline-flex h-[46px] items-center gap-2.5 rounded-full border px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
                 notesOpen
                   ? dark
                     ? 'border-[#7AB399] bg-[#1E342F] text-[#EDF4F2]'
@@ -889,20 +1718,19 @@ export function FocusTimerPage() {
 
       {showBreakPrompt && (
         <BreakPromptOverlay
-          sessionNumber={sessionNumber}
+          pomodoroEnabled={pomodoroConfig.enabled}
+          breakType={overlayBreakType}
+          breakMinutes={overlayBreakMinutes}
           sessionMinutes={activeMinutes}
           taskIndex={displayTaskNumber}
           totalTasks={mainCount}
-          onContinueNextSession={() => {
-            setShowBreakPrompt(false);
-            setSessionNumber((s) => s + 1);
-            setRemainingSeconds(totalSeconds);
-            setRunning(true);
-            if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
-              audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
-              setAudioPlaying(true);
-            }
-          }}
+          stretchDue={stretchDue}
+          focusMinutesSinceStretch={focusMinutesSinceStretch}
+          stretchIntervalMinutes={stretchIntervalMinutes}
+          onPlayChime={() => audioEngineRef.current?.playChime(audioPrefs.bellVolume)}
+          onRecordRehat={handleRecordRehatFromOverlay}
+          onStartBreakTimer={handleStartBreakFromOverlay}
+          onContinueNextSession={handleContinueNextFocusFromOverlay}
         />
       )}
     </div>

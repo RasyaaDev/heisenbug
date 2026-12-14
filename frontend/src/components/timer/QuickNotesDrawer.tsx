@@ -60,7 +60,7 @@ export function QuickNotesDrawer({
 
       <div
         aria-hidden={!open}
-        className={`fixed inset-y-3 right-3 z-50 w-[calc(100%-24px)] max-w-[368px] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:static lg:inset-auto lg:z-auto lg:my-4 lg:h-[calc(100dvh-32px)] lg:max-w-none lg:shrink-0 lg:overflow-hidden ${
+        className={`fixed inset-y-3 right-3 z-50 w-[calc(100%-24px)] max-w-[368px] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:static lg:inset-auto lg:z-auto lg:my-4 lg:h-[calc(var(--uwind-viewport-h)-32px)] lg:max-w-none lg:shrink-0 lg:overflow-hidden ${
           open
             ? 'visible translate-x-0 opacity-100 lg:mr-4 lg:w-[356px] xl:w-[380px]'
             : 'invisible pointer-events-none translate-x-[108%] opacity-0 lg:mr-0 lg:w-0 lg:translate-x-0'
