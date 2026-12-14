@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BreakTimeStep,
   NotificationStep,
@@ -69,7 +69,7 @@ function parseStepParam(raw: string | null): number {
 export function OnboardingPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, setOnboardingProfile } = useAuth();
+  const { user, initializingSession, setOnboardingProfile } = useAuth();
 
   const [step, setStep] = useState<number>(() => parseStepParam(searchParams.get('step')));
   const [draft, setDraft] = useState<OnboardingDraft>(() => loadOnboardingDraft());
@@ -203,7 +203,7 @@ export function OnboardingPage() {
 
   function handlePrev() {
     if (step === 1) {
-      navigate(user ? '/dashboard' : '/signup');
+      navigate('/dashboard');
       return;
     }
     goToStep(step - 1);
@@ -211,7 +211,7 @@ export function OnboardingPage() {
 
   function handleSkip() {
     saveOnboardingDraft(draft);
-    navigate(user ? '/dashboard' : '/');
+    navigate('/dashboard');
   }
 
   async function handleNextOrFinish() {
@@ -241,11 +241,7 @@ export function OnboardingPage() {
     }
 
     if (!user) {
-      navigate('/signup', {
-        state: {
-          fromOnboarding: true,
-        },
-      });
+      navigate('/login', { replace: true });
       return;
     }
 
@@ -293,6 +289,18 @@ export function OnboardingPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  if (initializingSession) {
+    return null;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.account_role === 'psychologist') {
+    return <Navigate to="/psikolog" replace />;
   }
 
   const currentMeta = STEP_META[step - 1] ?? STEP_META[0];
@@ -402,7 +410,7 @@ export function OnboardingPage() {
               step === 5 ? 'w-full sm:w-auto' : ''
             }`}
           >
-            {step === 1 ? '\u2190 Sebelumnya (Akun)' : '\u2190 Sebelumnya'}
+            {step === 1 ? '\u2190 Kembali ke Beranda' : '\u2190 Sebelumnya'}
           </button>
 
           <button

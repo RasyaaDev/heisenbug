@@ -609,11 +609,14 @@ export async function createClientCareBooking(payload: {
   time_end: string;
   client_note: string;
   share_weekly_load: boolean;
-}): Promise<ApiResult<{ booking: CareBookingClientDto; message: string }>> {
-  return request<{ booking: CareBookingClientDto; message: string }>('/api/v1/care/bookings', {
-    method: 'POST',
-    body: payload,
-  });
+}): Promise<ApiResult<{ booking: CareBookingClientDto; email_notified?: boolean; message: string }>> {
+  return request<{ booking: CareBookingClientDto; email_notified?: boolean; message: string }>(
+    '/api/v1/care/bookings',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  );
 }
 
 export async function updateClientCareBooking(
@@ -626,8 +629,8 @@ export async function updateClientCareBooking(
     time_end?: string;
     client_reflection?: string;
   },
-): Promise<ApiResult<{ booking: CareBookingClientDto; message: string }>> {
-  return request<{ booking: CareBookingClientDto; message: string }>(
+): Promise<ApiResult<{ booking: CareBookingClientDto; email_notified?: boolean; message: string }>> {
+  return request<{ booking: CareBookingClientDto; email_notified?: boolean; message: string }>(
     `/api/v1/care/bookings/${encodeURIComponent(bookingId)}`,
     {
       method: 'PATCH',

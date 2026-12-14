@@ -1,6 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { logger } from '../../config/logger.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../../utils/errors.js';
+import { parseJsonColumn } from '../../utils/json.js';
 import { authRepository } from '../auth/auth.repository.js';
+import { sendCareBookingOfferEmail } from '../mail/mailer.js';
 import {
   parseAvailability,
   serializeBookingForClient,
@@ -8,9 +11,11 @@ import {
   serializePsychologistProfile,
   type BookedSlotItem,
   type CareBookingClientDto,
+  type CareBookingJoinedRow,
   type CareBookingPsychologistDto,
   type CareBookingStatus,
   type PsychologistProfileDto,
+  type SharedMentalLoadSnapshot,
 } from './care.mapper.js';
 import { careRepository } from './care.repository.js';
 import type {
@@ -85,10 +90,88 @@ export class CareService {
     };
   }
 
+  private async notifyPsychologistOfBooking(
+    bookingRow: CareBookingJoinedRow,
+    options: {
+      isReschedule: boolean;
+      psychologistUserId?: string;
+      snapshotOverride?: SharedMentalLoadSnapshot | null;
+    },
+  ): Promise<boolean> {
+    let recipientEmail = bookingRow.psychologist_email?.trim() ?? '';
+    if (!recipientEmail) {
+      let psyUserId = options.psychologistUserId;
+      if (!psyUserId) {
+        const psyProfile = await careRepository.findPsychologistById(bookingRow.psychologist_id);
+        psyUserId = psyProfile?.user_id;
+      }
+      if (psyUserId) {
+        const psyUser = await authRepository.findById(psyUserId);
+        recipientEmail = psyUser?.email?.trim() ?? '';
+      }
+    }
+
+    if (!recipientEmail) {
+      logger.warn(
+        {
+          bookingId: bookingRow.id,
+          refCode: bookingRow.ref_code,
+          psychologistId: bookingRow.psychologist_id,
+        },
+        'Skipped Care booking offer email because psychologist email is missing',
+      );
+      return false;
+    }
+
+    const shareWeeklyLoad = Boolean(bookingRow.share_weekly_load);
+    const sharedSnapshot = shareWeeklyLoad
+      ? (options.snapshotOverride ??
+          parseJsonColumn<SharedMentalLoadSnapshot | null>(
+            bookingRow.shared_load_snapshot_json,
+            null,
+          ))
+      : null;
+    const sessionDate =
+      bookingRow.session_date instanceof Date
+        ? bookingRow.session_date.toISOString().slice(0, 10)
+        : String(bookingRow.session_date).slice(0, 10);
+
+    try {
+      await sendCareBookingOfferEmail({
+        to: recipientEmail,
+        psychologistName: bookingRow.psychologist_display_name ?? 'Psikolog Mitra Uwind',
+        clientName: bookingRow.client_nama ?? 'Pengguna Uwind',
+        clientEmail: bookingRow.client_email ?? '',
+        refCode: bookingRow.ref_code,
+        sessionDate,
+        timeStart: bookingRow.time_start.trim(),
+        timeEnd: bookingRow.time_end.trim(),
+        format: bookingRow.format,
+        clientNote: bookingRow.client_note ?? '',
+        shareWeeklyLoad,
+        sharedLoadSnapshot: sharedSnapshot,
+        isReschedule: options.isReschedule,
+      });
+      return true;
+    } catch (err) {
+      logger.error(
+        {
+          err,
+          bookingId: bookingRow.id,
+          refCode: bookingRow.ref_code,
+          psychologistId: bookingRow.psychologist_id,
+          isReschedule: options.isReschedule,
+        },
+        'Failed to dispatch Care booking offer email to psychologist',
+      );
+      return false;
+    }
+  }
+
   async createClientBooking(
     clientUserId: string,
     input: CreateCareBookingInput,
-  ): Promise<{ booking: CareBookingClientDto }> {
+  ): Promise<{ booking: CareBookingClientDto; email_notified: boolean }> {
     const psychologist = await careRepository.findPsychologistById(input.psychologist_id);
     if (!psychologist) {
       throw new NotFoundError('Psikolog mitra tidak ditemukan.');
@@ -143,8 +226,15 @@ export class CareService {
       sharedLoadSnapshot: sharedSnapshot,
     });
 
+    const emailNotified = await this.notifyPsychologistOfBooking(created, {
+      isReschedule: false,
+      psychologistUserId: psychologist.user_id,
+      snapshotOverride: sharedSnapshot,
+    });
+
     return {
       booking: serializeBookingForClient(created),
+      email_notified: emailNotified,
     };
   }
 
@@ -152,7 +242,7 @@ export class CareService {
     clientUserId: string,
     bookingId: string,
     input: ClientUpdateCareBookingInput,
-  ): Promise<{ booking: CareBookingClientDto }> {
+  ): Promise<{ booking: CareBookingClientDto; email_notified?: boolean }> {
     const existing = await careRepository.findBookingById(bookingId);
     if (!existing) {
       throw new NotFoundError('Sesi konseling tidak ditemukan.');
@@ -194,7 +284,13 @@ export class CareService {
         timeStart: input.time_start,
         timeEnd: input.time_end,
       });
-      return { booking: serializeBookingForClient(updated!) };
+      const emailNotified = await this.notifyPsychologistOfBooking(updated!, {
+        isReschedule: true,
+      });
+      return {
+        booking: serializeBookingForClient(updated!),
+        email_notified: emailNotified,
+      };
     }
 
     const updated = await careRepository.updateBookingByClient(bookingId, {

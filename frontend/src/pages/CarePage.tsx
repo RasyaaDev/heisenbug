@@ -282,7 +282,10 @@ export function CarePage() {
             void refreshCareApi(true);
             setReschedulingId(null);
             setActiveReceipt(mapped);
-            showNotice('Jadwal sesi berhasil diperbarui dan dikirim ke psikolog mitra.');
+            showNotice(
+              res.data.message ||
+                'Jadwal sesi berhasil diperbarui dan pemberitahuan dikirim ke psikolog mitra.',
+            );
             goStage('receipt');
             return;
           } catch (err) {
@@ -327,7 +330,10 @@ export function CarePage() {
           void refreshCareApi(true);
           setActiveReceipt(mapped);
           setBookingNote('');
-          showNotice('Permintaan booking terkirim langsung ke Portal Psikolog Mitra.');
+          showNotice(
+            res.data.message ||
+              'Permintaan booking terkirim ke Portal dan email Psikolog Mitra.',
+          );
           goStage('receipt');
           return;
         } catch (err) {

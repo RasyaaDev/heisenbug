@@ -19,8 +19,8 @@ const BOOKING_SELECT = `b.id, b.ref_code, b.client_user_id, b.psychologist_id, b
   b.shared_load_snapshot_json, b.status, b.meeting_link, b.psychologist_response_note,
   b.clinical_notes, b.client_reflection, b.created_at, b.updated_at,
   u.nama AS client_nama, u.email AS client_email,
-  p.display_name AS psychologist_display_name, p.category AS psychologist_category,
-  p.avatar_url AS psychologist_avatar_url`;
+  p.display_name AS psychologist_display_name, pu.email AS psychologist_email,
+  p.category AS psychologist_category, p.avatar_url AS psychologist_avatar_url`;
 
 const SHORT_DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -296,6 +296,7 @@ export class CareRepository {
        FROM care_bookings b
        JOIN users u ON u.id = b.client_user_id
        JOIN psychologist_profiles p ON p.id = b.psychologist_id
+       JOIN users pu ON pu.id = p.user_id
        WHERE b.id = $1
        LIMIT 1`,
       [bookingId],
@@ -312,6 +313,7 @@ export class CareRepository {
        FROM care_bookings b
        JOIN users u ON u.id = b.client_user_id
        JOIN psychologist_profiles p ON p.id = b.psychologist_id
+       JOIN users pu ON pu.id = p.user_id
        WHERE b.client_user_id = $1
        ORDER BY b.created_at DESC`,
       [clientUserId],
@@ -328,6 +330,7 @@ export class CareRepository {
        FROM care_bookings b
        JOIN users u ON u.id = b.client_user_id
        JOIN psychologist_profiles p ON p.id = b.psychologist_id
+       JOIN users pu ON pu.id = p.user_id
        WHERE b.psychologist_id = $1
        ORDER BY
          CASE b.status

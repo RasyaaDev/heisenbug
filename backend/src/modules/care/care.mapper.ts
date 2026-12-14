@@ -66,6 +66,7 @@ export interface CareBookingJoinedRow {
   client_nama?: string;
   client_email?: string;
   psychologist_display_name?: string;
+  psychologist_email?: string;
   psychologist_category?: CareCategoryId;
   psychologist_avatar_url?: string;
 }

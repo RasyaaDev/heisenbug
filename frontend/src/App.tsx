@@ -131,8 +131,22 @@ export default function App() {
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/error" element={<ErrorPage />} />
             <Route path="/404" element={<ErrorPage />} />
-            <Route path="/onboarding" element={<OnboardingPage />} />
-            <Route path="/psikolog" element={<PsychologistPage />} />
+            <Route
+              path="/onboarding"
+              element={
+                <ProtectedRoute>
+                  <OnboardingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/psikolog"
+              element={
+                <ProtectedRoute>
+                  <PsychologistPage />
+                </ProtectedRoute>
+              }
+            />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/fokus" element={<DashboardPage initialSection="fokus" />} />

@@ -2,6 +2,8 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { buildPasswordResetEmail, buildVerificationEmail } from './auth.templates.js';
+import type { CareSessionFormat, SharedMentalLoadSnapshot } from '../care/care.mapper.js';
+import { buildCareBookingOfferEmail } from './care.templates.js';
 
 export interface OutboundMailMessage {
   to: string;
@@ -9,10 +11,15 @@ export interface OutboundMailMessage {
   text: string;
   html: string;
   meta?: {
-    kind: 'email_verification' | 'password_reset';
+    kind:
+      | 'email_verification'
+      | 'password_reset'
+      | 'care_booking_offer'
+      | 'care_booking_reschedule';
     actionUrl: string;
-    token: string;
-    otpCode: string;
+    token?: string;
+    otpCode?: string;
+    refCode?: string;
   };
 }
 
@@ -146,6 +153,50 @@ export async function sendPasswordResetEmail(params: {
       actionUrl: resetUrl,
       token: params.token,
       otpCode: params.otpCode,
+    },
+  });
+}
+
+export async function sendCareBookingOfferEmail(params: {
+  to: string;
+  psychologistName: string;
+  clientName: string;
+  clientEmail: string;
+  refCode: string;
+  sessionDate: string;
+  timeStart: string;
+  timeEnd: string;
+  format: CareSessionFormat;
+  clientNote: string;
+  shareWeeklyLoad: boolean;
+  sharedLoadSnapshot: SharedMentalLoadSnapshot | null;
+  isReschedule?: boolean;
+}): Promise<void> {
+  const portalUrl = `${env.APP_PUBLIC_URL}/psikolog`;
+  const rendered = buildCareBookingOfferEmail({
+    appName: env.APP_NAME,
+    psychologistName: params.psychologistName,
+    clientName: params.clientName,
+    clientEmail: params.clientEmail,
+    refCode: params.refCode,
+    sessionDate: params.sessionDate,
+    timeStart: params.timeStart,
+    timeEnd: params.timeEnd,
+    format: params.format,
+    clientNote: params.clientNote,
+    shareWeeklyLoad: params.shareWeeklyLoad,
+    sharedLoadSnapshot: params.sharedLoadSnapshot,
+    portalUrl,
+    isReschedule: params.isReschedule,
+  });
+
+  await sendMail({
+    to: params.to,
+    ...rendered,
+    meta: {
+      kind: params.isReschedule ? 'care_booking_reschedule' : 'care_booking_offer',
+      actionUrl: portalUrl,
+      refCode: params.refCode,
     },
   });
 }

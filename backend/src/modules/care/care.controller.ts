@@ -27,7 +27,9 @@ export class CareController {
     const result = await careService.createClientBooking(userId, body);
     res.status(201).json({
       ...result,
-      message: 'Permintaan sesi konseling berhasil dikirim ke psikolog mitra.',
+      message: result.email_notified
+        ? 'Permintaan sesi konseling berhasil dikirim ke portal dan email psikolog mitra.'
+        : 'Permintaan sesi konseling berhasil dikirim ke psikolog mitra.',
     });
   }
 
@@ -37,7 +39,10 @@ export class CareController {
     const result = await careService.updateClientBooking(userId, params.id, body);
     res.status(200).json({
       ...result,
-      message: 'Status sesi konseling berhasil diperbarui.',
+      message:
+        body.action === 'reschedule' && result.email_notified
+          ? 'Jadwal sesi berhasil diperbarui dan pemberitahuan dikirim ke email psikolog mitra.'
+          : 'Status sesi konseling berhasil diperbarui.',
     });
   }
 

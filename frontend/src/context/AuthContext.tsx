@@ -70,19 +70,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isDemo, setIsDemo] = useState<boolean>(() => isDemoModeActive());
   const [onboardingProfile, setOnboardingProfileState] = useState<OnboardingProfile | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
-  const bootstrappedRef = useRef(false);
+  const [bootstrapDone, setBootstrapDone] = useState(false);
+  const mountedRef = useRef(true);
+  const bootstrapInFlightRef = useRef(false);
+  const manualAuthRef = useRef(false);
 
-  const shouldBootstrapForPath =
-    !bootstrappedRef.current &&
-    (isDemoModeActive() || !isPublicMarketingPath(pathname) || hasSessionHintCookie());
+  const needsBootstrap =
+    isDemoModeActive() || !isPublicMarketingPath(pathname) || hasSessionHintCookie();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const refreshHealth = useCallback(async () => {
     setBackendStatus('checking');
     try {
       const res = await checkReadiness();
+      if (!mountedRef.current) return;
       setBackendStatus('connected');
       setDbState(res.data.db);
     } catch {
+      if (!mountedRef.current) return;
       setBackendStatus('offline');
       setDbState(null);
     }
@@ -91,7 +102,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshOnboarding = useCallback(async (): Promise<OnboardingProfile | null> => {
     try {
       const res = await getOnboarding();
-      setOnboardingProfileState(res.data.profile);
+      if (mountedRef.current) {
+        setOnboardingProfileState(res.data.profile);
+      }
       return res.data.profile;
     } catch {
       return null;
@@ -99,64 +112,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!shouldBootstrapForPath) {
+    if (bootstrapDone) {
+      return;
+    }
+    if (!needsBootstrap) {
       setInitializingSession(false);
       return;
     }
+    if (bootstrapInFlightRef.current) {
+      return;
+    }
 
-    bootstrappedRef.current = true;
-    let active = true;
+    bootstrapInFlightRef.current = true;
     setInitializingSession(true);
 
     async function bootstrap() {
-      if (isDemoModeActive()) {
-        const demo = enableDemoSession(getDemoRole());
-        if (active) {
+      try {
+        if (isDemoModeActive()) {
+          const demo = enableDemoSession(getDemoRole());
+          if (!mountedRef.current || manualAuthRef.current) return;
           setUser(demo.user);
           setOnboardingProfileState(demo.onboarding);
           setIsDemo(true);
           setBackendStatus('connected');
+          return;
+        }
+
+        void refreshHealth();
+        const restored = await restoreSession();
+        if (!mountedRef.current || manualAuthRef.current) return;
+
+        if (restored) {
+          setUser(restored.user);
+          if (restored.user.account_role === 'psychologist') {
+            setOnboardingProfileState(null);
+          } else {
+            try {
+              const onboardingRes = await getOnboarding();
+              if (mountedRef.current && !manualAuthRef.current) {
+                setOnboardingProfileState(onboardingRes.data.profile);
+              }
+            } catch {
+              if (mountedRef.current && !manualAuthRef.current) {
+                setOnboardingProfileState(null);
+              }
+            }
+          }
+        }
+      } finally {
+        bootstrapInFlightRef.current = false;
+        if (mountedRef.current) {
+          setBootstrapDone(true);
           setInitializingSession(false);
         }
-        return;
-      }
-
-      void refreshHealth();
-      const restored = await restoreSession();
-      if (!active) return;
-
-      if (restored) {
-        setUser(restored.user);
-        if (restored.user.account_role === 'psychologist') {
-          if (active) {
-            setOnboardingProfileState(null);
-          }
-        } else {
-          try {
-            const onboardingRes = await getOnboarding();
-            if (active) {
-              setOnboardingProfileState(onboardingRes.data.profile);
-            }
-          } catch {
-            if (active) {
-              setOnboardingProfileState(null);
-            }
-          }
-        }
-      }
-      if (active) {
-        setInitializingSession(false);
       }
     }
 
     void bootstrap();
-    return () => {
-      active = false;
-    };
-  }, [shouldBootstrapForPath, refreshHealth]);
+  }, [needsBootstrap, bootstrapDone, refreshHealth]);
 
   const setAuthenticatedUser = useCallback((authenticatedUser: PublicUser) => {
-    bootstrappedRef.current = true;
+    manualAuthRef.current = true;
+    setBootstrapDone(true);
+    setInitializingSession(false);
     disableDemoSession();
     setIsDemo(false);
     setUser(authenticatedUser);
@@ -167,7 +185,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enterDemoMode = useCallback((accountRole: AccountRole = 'user') => {
-    bootstrappedRef.current = true;
+    manualAuthRef.current = true;
+    setBootstrapDone(true);
+    setInitializingSession(false);
     clearAccessToken();
     const demo = enableDemoSession(accountRole);
     setUser(demo.user);
@@ -181,6 +201,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logoutUser();
     } finally {
+      manualAuthRef.current = false;
+      setBootstrapDone(true);
+      setInitializingSession(false);
       disableDemoSession();
       clearAccessToken();
       setIsDemo(false);
@@ -195,7 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         backendStatus,
         dbState,
-        initializingSession: initializingSession || shouldBootstrapForPath,
+        initializingSession: initializingSession || (!bootstrapDone && needsBootstrap),
         user,
         isDemo,
         onboardingProfile,

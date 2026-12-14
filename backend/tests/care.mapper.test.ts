@@ -6,8 +6,17 @@ import {
   serializeBookingForClient,
   serializeBookingForPsychologist,
   type CareBookingJoinedRow,
+  type PsychologistProfileRow,
 } from '../src/modules/care/care.mapper.js';
-import { canPsychologistTransition } from '../src/modules/care/care.service.js';
+import { careRepository } from '../src/modules/care/care.repository.js';
+import { canPsychologistTransition, careService } from '../src/modules/care/care.service.js';
+import { buildCareBookingOfferEmail } from '../src/modules/mail/care.templates.js';
+import {
+  clearTestMailOutbox,
+  getTestMailOutbox,
+  sendCareBookingOfferEmail,
+  setTestMailCapture,
+} from '../src/modules/mail/mailer.js';
 
 function makeSampleBookingRow(overrides: Partial<CareBookingJoinedRow> = {}): CareBookingJoinedRow {
   return {
@@ -41,6 +50,7 @@ function makeSampleBookingRow(overrides: Partial<CareBookingJoinedRow> = {}): Ca
     client_nama: 'Raka Pratama',
     client_email: 'raka@example.com',
     psychologist_display_name: 'Dr. Nadia Larasati, M.Psi.',
+    psychologist_email: 'nadia.psikolog@uwind.id',
     psychologist_category: 'stres_kerja',
     psychologist_avatar_url: '/care/mascots/psikolog-1.png',
     ...overrides,
@@ -50,6 +60,7 @@ function makeSampleBookingRow(overrides: Partial<CareBookingJoinedRow> = {}): Ca
 test('serializeBookingForClient strips clinical_notes and gates meeting_link by confirmed status', () => {
   const confirmed = serializeBookingForClient(makeSampleBookingRow({ status: 'confirmed' }));
   assert.equal('clinical_notes' in confirmed, false);
+  assert.equal('psychologist_email' in confirmed, false);
   assert.equal(confirmed.meeting_link, 'https://meet.uwind.app/care/uwcare4821');
   assert.equal(confirmed.client_reflection, 'REFLEKSI PRIBADI KLIEN');
 
@@ -107,5 +118,161 @@ test('registerBodySchema enforces SIPP number when registering as psychologist',
   if (validPsy.success) {
     assert.equal(validPsy.data.account_role, 'psychologist');
     assert.equal(validPsy.data.psychologist_profile?.sipp_number, '0482-19-2-1');
+  }
+});
+
+test('buildCareBookingOfferEmail escapes HTML and gates weekly load snapshot by consent', () => {
+  const snapshot = {
+    days_recorded: 3,
+    average_load: 4.3,
+    peak_day: 'Rab',
+    peak_load: 5,
+    points: [
+      { date: '2026-12-10', day_label: 'Kam', load_level: 4 },
+      { date: '2026-12-11', day_label: 'Jum', load_level: 5 },
+    ],
+  };
+
+  const withConsent = buildCareBookingOfferEmail({
+    appName: 'Uwind',
+    psychologistName: 'Dr. Nadia Larasati, M.Psi.',
+    clientName: 'Raka <script>alert(1)</script>',
+    clientEmail: 'raka@example.com',
+    refCode: '#UW-CARE-4821',
+    sessionDate: '2026-12-15',
+    timeStart: '16:00',
+    timeEnd: '16:50',
+    format: 'video',
+    clientNote: 'Butuh bantuan <b>burnout</b>',
+    shareWeeklyLoad: true,
+    sharedLoadSnapshot: snapshot,
+    portalUrl: 'https://heisenbug.example/psikolog',
+  });
+
+  assert.match(withConsent.subject, /Tawaran Booking Sesi Baru #UW-CARE-4821/);
+  assert.equal(withConsent.html.includes('<script>'), false);
+  assert.equal(withConsent.html.includes('&lt;script&gt;'), true);
+  assert.equal(withConsent.html.includes('&lt;b&gt;burnout&lt;/b&gt;'), true);
+  assert.match(withConsent.html, /Rata-rata 4\.3\/5/);
+  assert.match(withConsent.text, /Selasa, 15 Desember 2026/);
+  assert.match(withConsent.html, /https:\/\/heisenbug\.example\/psikolog/);
+
+  const withoutConsent = buildCareBookingOfferEmail({
+    appName: 'Uwind',
+    psychologistName: 'Dr. Nadia Larasati, M.Psi.',
+    clientName: 'Raka Pratama',
+    clientEmail: 'raka@example.com',
+    refCode: '#UW-CARE-4821',
+    sessionDate: '2026-12-15',
+    timeStart: '16:00',
+    timeEnd: '16:50',
+    format: 'chat',
+    clientNote: '',
+    shareWeeklyLoad: false,
+    sharedLoadSnapshot: snapshot,
+    portalUrl: 'https://heisenbug.example/psikolog',
+    isReschedule: true,
+  });
+
+  assert.match(withoutConsent.subject, /Permintaan Ubah Jadwal #UW-CARE-4821/);
+  assert.equal(withoutConsent.html.includes('Rata-rata 4.3/5'), false);
+  assert.equal(withoutConsent.text.includes('4.3/5'), false);
+  assert.match(withoutConsent.html, /tidak dibagikan/i);
+});
+
+test('sendCareBookingOfferEmail dispatches captured offer mail to psychologist address', async () => {
+  setTestMailCapture(true);
+  clearTestMailOutbox();
+  try {
+    await sendCareBookingOfferEmail({
+      to: 'nadia.psikolog@uwind.id',
+      psychologistName: 'Dr. Nadia Larasati, M.Psi.',
+      clientName: 'Raka Pratama',
+      clientEmail: 'raka@example.com',
+      refCode: '#UW-CARE-7711',
+      sessionDate: '2026-12-16',
+      timeStart: '14:00',
+      timeEnd: '14:50',
+      format: 'video',
+      clientNote: 'Merasa kewalahan dengan tenggat waktu minggu ini.',
+      shareWeeklyLoad: false,
+      sharedLoadSnapshot: null,
+    });
+
+    const outbox = getTestMailOutbox();
+    assert.equal(outbox.length, 1);
+    assert.equal(outbox[0]?.to, 'nadia.psikolog@uwind.id');
+    assert.equal(outbox[0]?.meta?.kind, 'care_booking_offer');
+    assert.equal(outbox[0]?.meta?.refCode, '#UW-CARE-7711');
+    assert.match(outbox[0]?.meta?.actionUrl ?? '', /\/psikolog$/);
+  } finally {
+    clearTestMailOutbox();
+    setTestMailCapture(false);
+  }
+});
+
+test('careService.createClientBooking sends booking offer email to psychologist email', async (t) => {
+  setTestMailCapture(true);
+  clearTestMailOutbox();
+
+  const samplePsychologist: PsychologistProfileRow = {
+    id: '33333333-3333-4333-8333-333333333333',
+    user_id: '44444444-4444-4444-8444-444444444444',
+    display_name: 'Dr. Nadia Larasati, M.Psi.',
+    full_title: 'Dr. Nadia Larasati, M.Psi., Psikolog Klinis',
+    category: 'stres_kerja',
+    sipp_number: 'SIPP 0482-19-2-1',
+    education: 'Universitas Indonesia',
+    languages: 'Indonesia',
+    formats_json: ['video', 'chat'],
+    summary: 'Ringkasan',
+    approach: 'Pendekatan',
+    suitable_for_json: ['Burnout'],
+    avatar_url: '/care/mascots/psikolog-1.png',
+    availability_json: { days: [1, 2, 3, 4, 5, 6], slots: ['16:00'] },
+    is_accepting_bookings: true,
+    created_at: '2026-12-10T00:00:00.000Z',
+    updated_at: '2026-12-10T00:00:00.000Z',
+  };
+
+  t.mock.method(careRepository, 'findPsychologistById', async () => samplePsychologist);
+  t.mock.method(careRepository, 'hasConflictingBooking', async () => false);
+  t.mock.method(careRepository, 'insertBooking', async (data) =>
+    makeSampleBookingRow({
+      id: data.id,
+      ref_code: data.refCode,
+      session_date: data.sessionDate,
+      time_start: data.timeStart,
+      time_end: data.timeEnd,
+      client_note: data.clientNote,
+      share_weekly_load: data.shareWeeklyLoad,
+      shared_load_snapshot_json: data.sharedLoadSnapshot,
+      status: 'pending',
+      psychologist_email: 'nadia.psikolog@uwind.id',
+    }),
+  );
+
+  try {
+    const result = await careService.createClientBooking('22222222-2222-4222-8222-222222222222', {
+      psychologist_id: samplePsychologist.id,
+      format: 'video',
+      session_date: '2026-12-15',
+      time_start: '16:00',
+      time_end: '16:50',
+      client_note: 'Ingin diskusi batas jam kerja.',
+      share_weekly_load: false,
+    });
+
+    assert.equal(result.email_notified, true);
+    assert.equal(result.booking.status, 'pending');
+    const outbox = getTestMailOutbox();
+    assert.equal(outbox.length, 1);
+    assert.equal(outbox[0]?.to, 'nadia.psikolog@uwind.id');
+    assert.equal(outbox[0]?.meta?.kind, 'care_booking_offer');
+    assert.equal(outbox[0]?.meta?.refCode, result.booking.ref_code);
+    assert.match(outbox[0]?.text ?? '', /Ingin diskusi batas jam kerja\./);
+  } finally {
+    clearTestMailOutbox();
+    setTestMailCapture(false);
   }
 });

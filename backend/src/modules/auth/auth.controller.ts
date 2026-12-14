@@ -36,35 +36,37 @@ function extractMeta(req: Request): RequestMeta {
   };
 }
 
-export function setRefreshCookie(res: Response, token: string): void {
+export function setRefreshCookie(res: Response, token: string, req?: Request): void {
   const maxAge = env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
+  const secure = req ? isSecureRequest(req) : env.NODE_ENV === 'production';
   res.cookie(REFRESH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    secure,
     path: '/api/v1/auth',
     maxAge,
   });
   res.cookie(SESSION_HINT_COOKIE_NAME, '1', {
     httpOnly: false,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    secure,
     path: '/',
     maxAge,
   });
 }
 
-export function clearRefreshCookie(res: Response): void {
+export function clearRefreshCookie(res: Response, req?: Request): void {
+  const secure = req ? isSecureRequest(req) : env.NODE_ENV === 'production';
   res.clearCookie(REFRESH_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    secure,
     path: '/api/v1/auth',
   });
   res.clearCookie(SESSION_HINT_COOKIE_NAME, {
     httpOnly: false,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    secure,
     path: '/',
   });
 }
@@ -132,7 +134,7 @@ export class AuthController {
     const result = await authService.register(body, extractMeta(req));
 
     if (result.session) {
-      setRefreshCookie(res, result.session.refresh_token);
+      setRefreshCookie(res, result.session.refresh_token, req);
       res.status(201).json({
         message: 'Akun berhasil dibuat. Selamat datang!',
         user: result.user,
@@ -156,7 +158,7 @@ export class AuthController {
   async login(req: Request, res: Response): Promise<void> {
     const { body } = getValidated<LoginInput>(res);
     const result = await authService.login(body, extractMeta(req));
-    setRefreshCookie(res, result.refresh_token);
+    setRefreshCookie(res, result.refresh_token, req);
 
     res.status(200).json({
       message: 'Berhasil masuk.',
@@ -170,7 +172,7 @@ export class AuthController {
   async verifyEmail(req: Request, res: Response): Promise<void> {
     const { body } = getValidated<VerifyEmailInput>(res);
     const result = await authService.verifyEmail(body, extractMeta(req));
-    setRefreshCookie(res, result.refresh_token);
+    setRefreshCookie(res, result.refresh_token, req);
 
     res.status(200).json({
       verified: true,
@@ -213,10 +215,10 @@ export class AuthController {
     res.status(200).json(result);
   }
 
-  async resetPassword(_req: Request, res: Response): Promise<void> {
+  async resetPassword(req: Request, res: Response): Promise<void> {
     const { body } = getValidated<ResetPasswordInput>(res);
     await authService.resetPassword(body);
-    clearRefreshCookie(res);
+    clearRefreshCookie(res, req);
 
     res.status(200).json({
       reset: true,
@@ -225,6 +227,7 @@ export class AuthController {
   }
 
   googleStart(req: Request, res: Response): void {
+    res.setHeader('Cache-Control', 'no-store');
     const { query } = getValidated<unknown, Record<string, unknown>, GoogleStartQuery>(res);
     const mode = query.mode;
     const canonicalOrigin = getCanonicalGoogleOrigin();
@@ -273,6 +276,7 @@ export class AuthController {
   }
 
   async googleCallback(req: Request, res: Response): Promise<void> {
+    res.setHeader('Cache-Control', 'no-store');
     const { query } = getValidated<unknown, Record<string, unknown>, GoogleCallbackQuery>(res);
     const cookies = req.cookies as Record<string, string | undefined> | undefined;
     const rawStateCookie = cookies?.[OAUTH_STATE_COOKIE_NAME];
@@ -308,7 +312,7 @@ export class AuthController {
         rawStateCookie,
       });
       const session = await authService.authenticateGoogleProfile(profile, extractMeta(req));
-      setRefreshCookie(res, session.refresh_token);
+      setRefreshCookie(res, session.refresh_token, req);
       if (session.user.account_role === 'psychologist') {
         res.redirect(302, `${appOrigin}/psikolog`);
         return;
@@ -326,12 +330,13 @@ export class AuthController {
   }
 
   async refresh(req: Request, res: Response): Promise<void> {
+    res.setHeader('Cache-Control', 'no-store');
     const cookies = req.cookies as Record<string, string | undefined> | undefined;
     const rawToken = cookies?.[REFRESH_COOKIE_NAME];
 
     try {
       const result = await authService.refresh(rawToken, extractMeta(req));
-      setRefreshCookie(res, result.refresh_token);
+      setRefreshCookie(res, result.refresh_token, req);
       res.status(200).json({
         user: result.user,
         access_token: result.access_token,
@@ -339,15 +344,16 @@ export class AuthController {
         expires_in: result.expires_in,
       });
     } catch (err) {
-      clearRefreshCookie(res);
+      clearRefreshCookie(res, req);
       throw err;
     }
   }
 
   async logout(req: Request, res: Response): Promise<void> {
+    res.setHeader('Cache-Control', 'no-store');
     const cookies = req.cookies as Record<string, string | undefined> | undefined;
     await authService.logout(cookies?.[REFRESH_COOKIE_NAME]);
-    clearRefreshCookie(res);
+    clearRefreshCookie(res, req);
 
     res.status(200).json({
       logged_out: true,
@@ -355,10 +361,10 @@ export class AuthController {
     });
   }
 
-  async logoutAll(_req: Request, res: Response): Promise<void> {
+  async logoutAll(req: Request, res: Response): Promise<void> {
     const { userId } = getAuth(res);
     await authService.logoutAll(userId);
-    clearRefreshCookie(res);
+    clearRefreshCookie(res, req);
 
     res.status(200).json({
       logged_out: true,
@@ -386,7 +392,7 @@ export class AuthController {
     const { userId } = getAuth(res);
     const { body } = getValidated<ChangePasswordInput>(res);
     const result = await authService.changePassword(userId, body, extractMeta(req));
-    setRefreshCookie(res, result.refresh_token);
+    setRefreshCookie(res, result.refresh_token, req);
 
     res.status(200).json({
       changed: true,
@@ -398,10 +404,10 @@ export class AuthController {
     });
   }
 
-  async deleteMe(_req: Request, res: Response): Promise<void> {
+  async deleteMe(req: Request, res: Response): Promise<void> {
     const { userId } = getAuth(res);
     await authService.deleteAccount(userId);
-    clearRefreshCookie(res);
+    clearRefreshCookie(res, req);
 
     res.status(200).json({
       deleted: true,

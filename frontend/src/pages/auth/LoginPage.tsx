@@ -74,12 +74,13 @@ export function LoginPage() {
 
     try {
       const res = await loginUser({ identifier: email.trim(), pw });
-      setAuthenticatedUser(res.data.user);
       if (res.data.user.account_role === 'psychologist') {
+        setAuthenticatedUser(res.data.user);
         navigate('/psikolog', { replace: true });
         return;
       }
       const profile = await refreshOnboarding();
+      setAuthenticatedUser(res.data.user);
       navigate(profile?.onboarding_completed ? '/dashboard' : '/onboarding', { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
