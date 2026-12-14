@@ -46,6 +46,7 @@ export function FokusPlanView({
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [dragOverTaskId, setDragOverTaskId] = useState<string | null>(null);
   const [reorderMenuTaskId, setReorderMenuTaskId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const inlineInputRef = useRef<HTMLInputElement | null>(null);
   const reorderMenuRef = useRef<HTMLDivElement | null>(null);
   const cancellingInlineRef = useRef(false);
@@ -56,12 +57,20 @@ export function FokusPlanView({
   );
 
   const editingModalTask = useMemo(
-    () => plan.main_tasks.find((t) => t.id === editingModalTaskId) ?? null,
-    [plan.main_tasks, editingModalTaskId],
+    () =>
+      [...plan.main_tasks, ...plan.side_tasks].find((t) => t.id === editingModalTaskId) ?? null,
+    [plan.main_tasks, plan.side_tasks, editingModalTaskId],
   );
 
   const mainMinutes = plan.main_tasks.reduce((sum, t) => sum + t.estimated_minutes, 0);
   const nextIncompleteTask = orderedQueue.find((t) => t.status !== 'done') ?? null;
+  const completedCount = orderedQueue.filter((t) => t.status === 'done').length;
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const t = window.setTimeout(() => setConfirmDeleteId(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [confirmDeleteId]);
 
   useEffect(() => {
     if (inlineEditTaskId && inlineInputRef.current) {
@@ -222,8 +231,10 @@ export function FokusPlanView({
                   aria-hidden="true"
                   className="h-[28px] w-[28px] object-contain"
                 />
-                <span>
-                  {plan.main_tasks.length > 0 ? plan.main_tasks.length : orderedQueue.length} Tugas
+                <span className="tabular-nums">
+                  {orderedQueue.length > 0
+                    ? `${completedCount}/${orderedQueue.length} Selesai`
+                    : `${plan.main_tasks.length} Tugas`}
                 </span>
               </span>
               <span className="text-[#1E4648]">jalan berurutan.</span>
@@ -439,7 +450,7 @@ export function FokusPlanView({
                   disabled={isBusy}
                   aria-label={isDone ? `Batal selesai ${task.title}` : `Tandai selesai ${task.title}`}
                   onClick={() => void onToggleTaskDone(task)}
-                  className={`mt-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border transition-colors sm:mt-0 ${
+                  className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border transition-colors sm:mt-0 ${
                     isDone
                       ? 'border-[#356059] bg-[#356059]'
                       : isPrimary
@@ -533,11 +544,26 @@ export function FokusPlanView({
                   <button
                     type="button"
                     disabled={isBusy}
-                    aria-label={`Hapus tugas ${task.title}`}
-                    onClick={() => void onDeleteTask(task.id)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#566562] opacity-0 transition-opacity hover:bg-[#FBECE8] hover:text-[#7D3022] focus-visible:opacity-100 group-hover:opacity-100"
+                    aria-label={
+                      confirmDeleteId === task.id
+                        ? `Konfirmasi hapus ${task.title}`
+                        : `Hapus tugas ${task.title}`
+                    }
+                    onClick={() => {
+                      if (confirmDeleteId === task.id) {
+                        setConfirmDeleteId(null);
+                        void onDeleteTask(task.id);
+                      } else {
+                        setConfirmDeleteId(task.id);
+                      }
+                    }}
+                    className={`inline-flex h-8 items-center justify-center rounded-[10px] transition-colors ${
+                      confirmDeleteId === task.id
+                        ? 'border border-[#D98270] bg-[#FBECE8] px-2.5 text-[11.5px] font-bold text-[#7D3022]'
+                        : 'w-8 text-[#566562] hover:bg-[#FBECE8] hover:text-[#7D3022] sm:opacity-75 sm:group-hover:opacity-100'
+                    }`}
                   >
-                    ×
+                    {confirmDeleteId === task.id ? 'Hapus?' : '×'}
                   </button>
                 </div>
                 <span className="text-[11.5px] font-medium text-[#566562]">
@@ -578,7 +604,7 @@ export function FokusPlanView({
                       disabled={isBusy}
                       aria-label={isDone ? `Batal selesai ${task.title}` : `Tandai selesai ${task.title}`}
                       onClick={() => void onToggleTaskDone(task)}
-                      className={`mt-0.5 inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] border transition-colors ${
+                      className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border transition-colors ${
                         isDone
                           ? 'border-[#356059] bg-[#356059]'
                           : 'border-[#B4C6C0] bg-white hover:border-[#356059]'
@@ -618,11 +644,44 @@ export function FokusPlanView({
                     <button
                       type="button"
                       disabled={isBusy}
-                      aria-label={`Hapus ${task.title}`}
-                      onClick={() => void onDeleteTask(task.id)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#8B9B97] opacity-0 transition-opacity hover:bg-[#FBECE8] hover:text-[#7D3022] focus-visible:opacity-100 group-hover:opacity-100"
+                      aria-label={`Edit ${task.title}`}
+                      title="Edit durasi, beban, dan judul tugas"
+                      onClick={() => setEditingModalTaskId(task.id)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white text-[#4B5B58] transition-colors hover:border-[#356059] hover:bg-[#EFF5F1] hover:text-[#234A42]"
                     >
-                      ×
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                          d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      aria-label={
+                        confirmDeleteId === task.id
+                          ? `Konfirmasi hapus ${task.title}`
+                          : `Hapus ${task.title}`
+                      }
+                      onClick={() => {
+                        if (confirmDeleteId === task.id) {
+                          setConfirmDeleteId(null);
+                          void onDeleteTask(task.id);
+                        } else {
+                          setConfirmDeleteId(task.id);
+                        }
+                      }}
+                      className={`inline-flex h-8 items-center justify-center rounded-[10px] transition-colors ${
+                        confirmDeleteId === task.id
+                          ? 'border border-[#D98270] bg-[#FBECE8] px-2.5 text-[11.5px] font-bold text-[#7D3022]'
+                          : 'w-8 text-[#566562] hover:bg-[#FBECE8] hover:text-[#7D3022] sm:opacity-75 sm:group-hover:opacity-100'
+                      }`}
+                    >
+                      {confirmDeleteId === task.id ? 'Hapus?' : '×'}
                     </button>
                   </div>
                 </div>

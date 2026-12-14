@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BotanicalAmbientEngine } from '../../utils/ambientAudio';
+import { loadStudioAudioPrefs } from '../../utils/timerStorage';
 
 interface RehatEyeOverlayProps {
   onClose: () => void;
@@ -34,7 +35,8 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
     if (secondsLeft <= 0) {
       if (!finishedRef.current) {
         finishedRef.current = true;
-        audioRef.current?.playChime(75);
+        const prefs = loadStudioAudioPrefs();
+        void audioRef.current?.playChime(prefs.bellVolume, 'break_done');
       }
       return;
     }
@@ -50,7 +52,12 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#152825] font-manrope text-[#EBF4F0]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Rehat Mata 20-20-20"
+      className="fixed inset-0 z-50 flex flex-col bg-[#152825] font-manrope text-[#EBF4F0]"
+    >
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/5 px-5 sm:px-8">
         <button
           type="button"
@@ -120,7 +127,7 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
             00 : {String(secondsLeft).padStart(2, '0')}
           </p>
 
-          <p className="mt-2.5 text-[12px] leading-[18px] text-[#A7C0B8]">
+          <p role="status" aria-live="polite" className="mt-2.5 text-[12px] leading-[18px] text-[#A7C0B8]">
             {secondsLeft === 0
               ? '20 detik selesai! Matamu sudah terasa lebih rileks.'
               : 'Piko bakal kasih bunyi lembut pas 20 detik selesai, jadi nggak perlu lihat layar terus.'}

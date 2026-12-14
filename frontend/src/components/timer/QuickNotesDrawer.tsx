@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { BrainDumpNote, BrainDumpTag } from '../../utils/timerStorage';
 
 interface QuickNotesDrawerProps {
@@ -28,6 +28,17 @@ export function QuickNotesDrawer({
 }: QuickNotesDrawerProps) {
   const [draft, setDraft] = useState('');
   const [selectedTag, setSelectedTag] = useState<BrainDumpTag>('Ide');
+
+  useEffect(() => {
+    if (!open) return;
+    function handleKey(e: globalThis.KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -139,13 +150,13 @@ export function QuickNotesDrawer({
                     type="button"
                     aria-label="Hapus catatan"
                     onClick={() => onDeleteNote(note.id)}
-                    className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[13px] opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 ${
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-[14px] opacity-75 transition-opacity focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
                       dark
                         ? 'text-[#83A199] hover:bg-[#182A26] hover:text-white'
                         : 'text-[#6A817B] hover:bg-[#EEF5F2] hover:text-[#111817]'
                     }`}
                   >
-                    ×
+                    &times;
                   </button>
                 </div>
 

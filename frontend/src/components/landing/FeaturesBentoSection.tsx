@@ -89,12 +89,12 @@ export function FeaturesBentoSection() {
                 ...(card.highlighted ? MINT_MESH_STYLE : undefined),
                 transitionDelay: `${120 + idx * 110}ms`,
               }}
-              className={`uwind-reveal group relative flex min-h-[364px] flex-col justify-between overflow-hidden rounded-[30px] border border-[#C8E1DF] p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-[#A8D0CB] hover:shadow-[0_20px_44px_rgba(31,74,66,0.10)] ${
+              className={`uwind-reveal group relative flex min-h-[364px] flex-col justify-between overflow-hidden rounded-[30px] border border-[#C8E1DF] p-7 transition-colors duration-200 hover:border-[#A8D0CB] ${
                 card.highlighted ? '' : 'bg-[#FAFAFA]'
               }`}
             >
               <div className="relative z-10">
-                <span className="inline-flex h-[31px] items-center rounded-full bg-[#2B5B5E] px-4 text-[11.5px] font-semibold text-white transition-transform duration-300 group-hover:scale-[1.03]">
+                <span className="inline-flex h-[31px] items-center rounded-full bg-[#2B5B5E] px-4 text-[11.5px] font-semibold text-white">
                   {card.tag}
                 </span>
                 <h3 className="mt-4 max-w-[300px] text-[22px] font-extrabold leading-[29px] tracking-[-0.015em] text-[#111817]">
@@ -108,7 +108,7 @@ export function FeaturesBentoSection() {
               <img
                 src={card.mascot}
                 alt={card.mascotAlt}
-                className="pointer-events-none absolute -bottom-3 -right-2 h-[176px] w-[176px] object-contain transition-transform duration-500 ease-out group-hover:-translate-y-2.5 group-hover:-rotate-3 group-hover:scale-[1.07] sm:h-[192px] sm:w-[192px]"
+                className="pointer-events-none absolute -bottom-3 -right-2 h-[176px] w-[176px] object-contain transition-transform duration-200 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.03] sm:h-[192px] sm:w-[192px]"
               />
             </article>
           ))}

@@ -19,35 +19,45 @@ interface AuthLayoutProps {
 
 function BrandLockupMobile() {
   return (
-    <div className="inline-flex items-center gap-2 select-none">
+    <Link
+      to="/"
+      aria-label="Beranda Uwind"
+      className="inline-flex items-center gap-2 rounded-[12px] transition-opacity hover:opacity-85 select-none"
+    >
       <span className="relative inline-block h-12 w-12 shrink-0 rounded-full bg-uwind-badge">
         <img
           src={uwindMark}
-          alt="Uwind"
+          alt=""
+          aria-hidden="true"
           className="absolute left-[11px] top-[10px] h-[27px] w-[27px] object-contain"
         />
       </span>
       <span className="font-manrope text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-uwind-ink">
         wind
       </span>
-    </div>
+    </Link>
   );
 }
 
 function BrandLockupShowcase() {
   return (
-    <div className="flex w-fit items-center gap-[clamp(6px,0.9259cqh,8px)] select-none">
+    <Link
+      to="/"
+      aria-label="Beranda Uwind"
+      className="flex w-fit items-center gap-[clamp(6px,0.9259cqh,8px)] rounded-[12px] transition-opacity hover:opacity-85 select-none"
+    >
       <span className="relative inline-block h-[clamp(38px,5.5556cqh,48px)] w-[clamp(38px,5.5556cqh,48px)] shrink-0 rounded-full bg-uwind-badge">
         <img
           src={uwindMark}
-          alt="Uwind"
+          alt=""
+          aria-hidden="true"
           className="absolute left-[22.9167%] top-[20.8333%] h-[56.25%] w-[56.25%] object-contain"
         />
       </span>
       <span className="font-manrope text-[clamp(21px,3.0093cqh,26px)] font-bold leading-[1.2308] tracking-[-0.02em] text-uwind-ink">
         wind
       </span>
-    </div>
+    </Link>
   );
 }
 

@@ -15,6 +15,7 @@ import {
   getIsoWeekday,
   getMentalLoadText,
   hhmmToMinutes,
+  minutesToHhmm,
   type CalendarCategoryId,
   type CalendarEventItem,
 } from '../../utils/kalenderStorage';
@@ -260,9 +261,20 @@ export function KalenderDayModal({
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [draft, setDraft] = useState(createEmptyDraft);
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const popoverRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const t = window.setTimeout(() => setConfirmDeleteId(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmDeleteId]);
+
+  useEffect(() => {
+    setConfirmDeleteId(null);
+  }, [openDate, mode, selectedEventId]);
 
   // Sync mode only when opening a new date/target from parent.
   useEffect(() => {
@@ -486,19 +498,27 @@ export function KalenderDayModal({
     };
 
   return (
-    <div
-      ref={popoverRef}
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby="kalender-popover-title"
-      style={
-        coords
-          ? { top: `${coords.top}px`, left: `${coords.left}px` }
-          : { top: '-9999px', left: '-9999px', visibility: 'hidden' }
-      }
-      className="fixed z-50 w-[min(356px,calc(100vw-24px))] rounded-[14px] border border-[#DCE8E4] bg-white shadow-[0_14px_38px_rgba(17,24,23,0.13),0_2px_8px_rgba(17,24,23,0.06)]"
-    >
-      {renderCaret()}
+    <>
+      {coords?.centered && (
+        <div
+          aria-hidden="true"
+          onClick={onClose}
+          className="fixed inset-0 z-40 bg-[#0F1716]/25 backdrop-blur-[1px]"
+        />
+      )}
+      <div
+        ref={popoverRef}
+        role="dialog"
+        aria-modal={coords?.centered ? 'true' : 'false'}
+        aria-labelledby="kalender-popover-title"
+        style={
+          coords
+            ? { top: `${coords.top}px`, left: `${coords.left}px` }
+            : { top: '-9999px', left: '-9999px', visibility: 'hidden' }
+        }
+        className="fixed z-50 flex max-h-[calc(100dvh-24px)] w-[min(356px,calc(100vw-24px))] flex-col rounded-[14px] border border-[#DCE8E4] bg-white shadow-[0_14px_38px_rgba(17,24,23,0.13),0_2px_8px_rgba(17,24,23,0.06)]"
+      >
+        {renderCaret()}
 
       {mode === 'event' && activeEvent && (() => {
         const style = getEventVisualStyle(activeEvent);
@@ -533,12 +553,17 @@ export function KalenderDayModal({
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-2">
                 {activeEvent.source === 'custom' && (
                   <button
                     type="button"
-                    aria-label="Hapus acara"
+                    aria-label={confirmDeleteId === activeEvent.id ? 'Konfirmasi hapus acara' : 'Hapus acara'}
                     onClick={() => {
+                      if (confirmDeleteId !== activeEvent.id) {
+                        setConfirmDeleteId(activeEvent.id);
+                        return;
+                      }
+                      setConfirmDeleteId(null);
                       onDeleteEvent(activeEvent.id);
                       if (scheduledEvents.length <= 1) {
                         onClose();
@@ -546,17 +571,25 @@ export function KalenderDayModal({
                         setMode('day-list');
                       }
                     }}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#FBECE8] text-[#8E3522] transition-colors hover:bg-[#F5DCD5]"
+                    className={`inline-flex h-8 items-center justify-center rounded-[8px] transition-colors ${
+                      confirmDeleteId === activeEvent.id
+                        ? 'bg-[#8E3522] px-2.5 text-[11px] font-bold text-white hover:bg-[#752B1B]'
+                        : 'w-8 bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DCD5]'
+                    }`}
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path
-                        d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
-                        stroke="currentColor"
-                        strokeWidth="1.9"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    {confirmDeleteId === activeEvent.id ? (
+                      <span>Hapus?</span>
+                    ) : (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                          d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
                   </button>
                 )}
                 <button
@@ -827,12 +860,17 @@ export function KalenderDayModal({
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-2">
               {isEditing && draft.id && (
                 <button
                   type="button"
-                  aria-label="Hapus acara"
+                  aria-label={confirmDeleteId === draft.id ? 'Konfirmasi hapus acara' : 'Hapus acara'}
                   onClick={() => {
+                    if (confirmDeleteId !== draft.id) {
+                      setConfirmDeleteId(draft.id!);
+                      return;
+                    }
+                    setConfirmDeleteId(null);
                     onDeleteEvent(draft.id!);
                     if (scheduledEvents.length <= 1) {
                       onClose();
@@ -842,17 +880,25 @@ export function KalenderDayModal({
                       setMode('day-list');
                     }
                   }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#FBECE8] text-[#8E3522] transition-colors hover:bg-[#F5DCD5]"
+                  className={`inline-flex h-8 items-center justify-center rounded-[8px] transition-colors ${
+                    confirmDeleteId === draft.id
+                      ? 'bg-[#8E3522] px-2.5 text-[11px] font-bold text-white hover:bg-[#752B1B]'
+                      : 'w-8 bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DCD5]'
+                  }`}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  {confirmDeleteId === draft.id ? (
+                    <span>Hapus?</span>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
                 </button>
               )}
               <button
@@ -866,7 +912,7 @@ export function KalenderDayModal({
             </div>
           </div>
 
-          <div className="space-y-2.5 border-t border-[#EEF3F1] px-4 py-3">
+          <div className="max-h-[calc(100dvh-160px)] space-y-2.5 overflow-y-auto border-t border-[#EEF3F1] px-4 py-3">
             <div>
               <label htmlFor="kalender-modal-title" className="sr-only">
                 Judul Acara
@@ -900,7 +946,19 @@ export function KalenderDayModal({
                   compact
                   align="left"
                   onChange={(startTime) => {
-                    setDraft((prev) => ({ ...prev, startTime }));
+                    setDraft((prev) => {
+                      const prevDuration = Math.max(
+                        15,
+                        hhmmToMinutes(prev.endTime) - hhmmToMinutes(prev.startTime),
+                      );
+                      const nextStartM = hhmmToMinutes(startTime);
+                      const curEndM = hhmmToMinutes(prev.endTime);
+                      const nextEndTime =
+                        nextStartM >= curEndM
+                          ? minutesToHhmm(Math.min(23 * 60 + 55, nextStartM + prevDuration))
+                          : prev.endTime;
+                      return { ...prev, startTime, endTime: nextEndTime };
+                    });
                     setFormError(null);
                   }}
                 />
@@ -1046,6 +1104,7 @@ export function KalenderDayModal({
           </div>
         </form>
       )}
-    </div>
+      </div>
+    </>
   );
 }

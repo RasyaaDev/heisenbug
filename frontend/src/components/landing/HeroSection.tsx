@@ -95,7 +95,7 @@ export function HeroSection() {
             aria-label="Buka menu navigasi"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D8E7E1] bg-white text-[#111817] lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-[13px] border border-[#D8E7E1] bg-white text-[#111817] lg:hidden"
           >
             <DuotoneMenuIcon open={menuOpen} />
           </button>
@@ -238,7 +238,7 @@ export function HeroSection() {
           <img
             src={heroDashboardPreview}
             alt="Pratinjau ruang curhat dan rencana harian Uwind"
-            className="block h-auto w-full transition-transform duration-700 hover:scale-[1.008]"
+            className="block h-auto w-full"
           />
 
           <div

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   formatSlotShortDate,
   getPsychologistById,
@@ -27,7 +28,42 @@ export function CareReceiptView({
 }: CareReceiptViewProps) {
   const psy = resolvePsychologist(booking.psychologistId);
   const tzLabel = getTimezoneShortLabel(timezone);
+  const [copiedRef, setCopiedRef] = useState(false);
   const year = booking.dateIso.slice(0, 4);
+
+  const statusMeta =
+    booking.status === 'confirmed'
+      ? {
+          badge: 'SESI TERKONFIRMASI',
+          badgeClass: 'bg-[#DFF1E8] text-[#1D4E42]',
+          title: 'Jadwal sesimu sudah terkonfirmasi!',
+          subtitle: booking.meetingLink
+            ? 'Tautan ruang sesi sudah siap. Kamu bisa masuk saat H-10 menit sebelum mulai.'
+            : `Tautan ruang sesi akan aktif otomatis di Sesi Saya & ${userEmail} H-10 menit sebelum mulai.`,
+        }
+      : booking.status === 'completed'
+        ? {
+            badge: 'SESI SELESAI',
+            badgeClass: 'bg-[#E8F0EE] text-[#3B514D]',
+            title: 'Sesi konseling telah selesai',
+            subtitle: 'Kamu bisa meninjau atau menulis catatan pribadi di halaman Sesi Saya.',
+          }
+        : {
+            badge: 'MENUNGGU KONFIRMASI MITRA',
+            badgeClass: 'bg-[#FBF0D9] text-[#7A5216]',
+            title: 'Sip, jadwalmu sudah masuk!',
+            subtitle: `Mitra akan konfirmasi lewat ${userEmail} dan halaman Sesi Saya.`,
+          };
+
+  async function handleCopyRef() {
+    try {
+      await navigator.clipboard.writeText(booking.refCode);
+      setCopiedRef(true);
+      window.setTimeout(() => setCopiedRef(false), 1800);
+    } catch {
+      return;
+    }
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-[680px] flex-col">
@@ -40,24 +76,31 @@ export function CareReceiptView({
         >
           <img
             src={pikoCareHero}
-            alt="Booking terkirim"
+            alt="Ringkasan tiket sesi"
             className="h-24 w-24 shrink-0 object-contain"
           />
           <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex h-6 items-center rounded-full bg-[#FBF0D9] px-3 font-uwind-mono text-[10.5px] font-bold uppercase tracking-[0.04em] text-[#7A5216]">
-                MENUNGGU KONFIRMASI MITRA
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`inline-flex h-6 items-center rounded-full px-3 font-uwind-mono text-[10.5px] font-bold uppercase tracking-[0.04em] ${statusMeta.badgeClass}`}
+              >
+                {statusMeta.badge}
               </span>
-              <span className="font-uwind-mono text-[11.5px] font-bold text-[#2F5952]">
+              <span className="font-uwind-mono text-[11.5px] font-bold text-[#2F5952] tabular-nums">
                 REF {booking.refCode}
               </span>
+              <button
+                type="button"
+                onClick={() => void handleCopyRef()}
+                className="inline-flex h-7 items-center rounded-full border border-[#CBE0D8] bg-white/80 px-2.5 text-[11px] font-semibold text-[#234A42] transition-colors hover:bg-white"
+              >
+                {copiedRef ? 'Tersalin' : 'Salin REF'}
+              </button>
             </div>
             <h1 className="mt-2.5 text-[24px] font-bold leading-[30px] text-[#111817]">
-              Sip, jadwalmu sudah masuk!
+              {statusMeta.title}
             </h1>
-            <p className="mt-1 text-[13.5px] text-[#4E605C]">
-              Mitra akan konfirmasi lewat {userEmail} dan halaman Sesi Saya.
-            </p>
+            <p className="mt-1 text-[13.5px] text-[#4E605C]">{statusMeta.subtitle}</p>
           </div>
         </div>
 

@@ -80,8 +80,8 @@ export function AppLeftRail({
       <div className="flex w-full flex-col gap-[var(--uwind-rail-gap)]">
         <div className="group/logo relative w-full">
           <Link
-            to="/"
-            aria-label={expanded ? 'Beranda Uwind' : 'Beranda Publik Uwind'}
+            to="/dashboard?view=curhat"
+            aria-label={expanded ? 'Beranda Uwind' : 'Beranda Utama Uwind'}
             style={{ height: 'var(--uwind-rail-logo-size)' }}
             className="flex w-full items-center overflow-hidden rounded-[14px] transition-opacity hover:opacity-90"
           >

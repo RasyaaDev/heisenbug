@@ -35,6 +35,19 @@ export function PsychologistSessionsView({
   const [responseNoteDraft, setResponseNoteDraft] = useState('');
   const [clinicalNotesDraft, setClinicalNotesDraft] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeclineId) return;
+    const t = window.setTimeout(() => setConfirmDeclineId(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmDeclineId]);
+
+  function normalizeMeetingUrl(raw: string): string | null {
+    const cleaned = raw.trim();
+    if (!cleaned) return null;
+    return /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+  }
 
   useEffect(() => {
     if (initialSelectedId && bookings.some((b) => b.id === initialSelectedId)) {
@@ -390,28 +403,39 @@ export function PsychologistSessionsView({
                   <button
                     type="button"
                     disabled={mutatingId === selectedBooking.id}
-                    onClick={() =>
-                      void onUpdateBooking(selectedBooking.id, {
-                        status: 'declined',
-                        psychologist_response_note:
-                          responseNoteDraft.trim() ||
-                          'Mohon maaf, slot ini bentrok dengan jadwal praktik lain. Silakan pilih slot alternatif.',
-                      })
-                    }
-                    className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#FBECE8] px-4 text-[13px] font-semibold text-[#8E3522] hover:bg-[#F5DDD6] disabled:opacity-50"
+                    onClick={() => {
+                      if (confirmDeclineId === selectedBooking.id) {
+                        setConfirmDeclineId(null);
+                        void onUpdateBooking(selectedBooking.id, {
+                          status: 'declined',
+                          psychologist_response_note:
+                            responseNoteDraft.trim() ||
+                            'Mohon maaf, slot ini bentrok dengan jadwal praktik lain. Silakan pilih slot alternatif.',
+                        });
+                      } else {
+                        setConfirmDeclineId(selectedBooking.id);
+                      }
+                    }}
+                    className={`inline-flex h-10 items-center justify-center rounded-[12px] px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
+                      confirmDeclineId === selectedBooking.id
+                        ? 'bg-[#8E3522] text-white hover:bg-[#752B1B]'
+                        : 'bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DDD6]'
+                    }`}
                   >
-                    Tolak Permintaan
+                    {confirmDeclineId === selectedBooking.id ? 'Yakin Tolak Sesi?' : 'Tolak Permintaan'}
                   </button>
                   <button
                     type="button"
                     disabled={mutatingId === selectedBooking.id}
-                    onClick={() =>
+                    onClick={() => {
+                      const normalized = normalizeMeetingUrl(meetingLinkDraft);
+                      if (normalized) setMeetingLinkDraft(normalized);
                       void onUpdateBooking(selectedBooking.id, {
                         status: 'confirmed',
-                        meeting_link: meetingLinkDraft.trim() || null,
+                        meeting_link: normalized,
                         psychologist_response_note: responseNoteDraft.trim(),
-                      })
-                    }
+                      });
+                    }}
                     className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13px] font-semibold text-white hover:bg-[#244741] disabled:opacity-50"
                   >
                     {mutatingId === selectedBooking.id
@@ -426,13 +450,15 @@ export function PsychologistSessionsView({
                   <button
                     type="button"
                     disabled={mutatingId === selectedBooking.id}
-                    onClick={() =>
+                    onClick={() => {
+                      const normalized = normalizeMeetingUrl(meetingLinkDraft);
+                      if (normalized) setMeetingLinkDraft(normalized);
                       void onUpdateBooking(selectedBooking.id, {
-                        meeting_link: meetingLinkDraft.trim() || null,
+                        meeting_link: normalized,
                         psychologist_response_note: responseNoteDraft.trim(),
                         clinical_notes: clinicalNotesDraft.trim(),
-                      })
-                    }
+                      });
+                    }}
                     className="inline-flex h-10 items-center justify-center rounded-[12px] border border-[#CFE0D9] bg-white px-4 text-[13px] font-semibold text-[#111817] hover:bg-[#F5F9F8] disabled:opacity-50"
                   >
                     Simpan Catatan

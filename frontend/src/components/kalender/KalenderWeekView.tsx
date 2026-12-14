@@ -6,7 +6,6 @@ import {
   parseIsoDateUtc,
   type CalendarEventItem,
 } from '../../utils/kalenderStorage';
-import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
 import type { KalenderViewMode } from './KalenderLeftSidebar';
 
 interface KalenderWeekViewProps {
@@ -23,8 +22,6 @@ interface KalenderWeekViewProps {
   onClickEvent: (event: CalendarEventItem, anchorEl?: HTMLElement | null) => void;
 }
 
-const TIME_MARKERS = ['09:00', '10:30', '12:00', '14:00', '15:30', '17:00'];
-
 export function KalenderWeekView({
   weekDates,
   todayIso,
@@ -32,13 +29,11 @@ export function KalenderWeekView({
   events,
   showShutdownLine,
   workEnd,
-  timezone,
   onShiftWeek,
   onSwitchView,
   onOpenDayDetail,
   onClickEvent,
 }: KalenderWeekViewProps) {
-  const tzLabel = getTimezoneShortLabel(timezone);
   const weekColumns = weekDates;
   const firstDate = weekColumns[0] ?? todayIso;
   const lastDate = weekColumns[weekColumns.length - 1] ?? todayIso;
@@ -99,11 +94,8 @@ export function KalenderWeekView({
       </div>
 
       <div className="overflow-x-auto rounded-[14px] border border-[#E5EEEC] bg-white p-3.5 sm:p-4">
-        <div className="min-w-[820px]">
-          <div className="grid grid-cols-[50px_repeat(7,minmax(0,1fr))] gap-2">
-            <div className="flex items-center justify-center font-uwind-mono text-[10px] font-semibold text-[#566562]">
-              {tzLabel}
-            </div>
+        <div className="min-w-[780px]">
+          <div className="grid grid-cols-7 gap-2">
             {weekColumns.map((iso, idx) => {
               const isToday = iso === todayIso;
               const isSelected = iso === selectedDate;
@@ -127,7 +119,7 @@ export function KalenderWeekView({
                   <span className="truncate text-[11px] font-semibold text-[#4B5B58]">
                     {dayName}
                   </span>
-                  <span className="mt-0.5 text-[18px] font-bold leading-[22px]">{dayNum}</span>
+                  <span className="mt-0.5 text-[18px] font-bold leading-[22px] tabular-nums">{dayNum}</span>
                   {isToday && (
                     <span className="mt-0.5 rounded-[6px] bg-[#2F5952] px-1.5 py-0.5 text-[9.5px] font-semibold leading-none text-white">
                       Hari Ini
@@ -138,13 +130,7 @@ export function KalenderWeekView({
             })}
           </div>
 
-          <div className="mt-3 grid grid-cols-[50px_repeat(7,minmax(0,1fr))] gap-2">
-            <div className="flex flex-col justify-between py-4 text-center font-uwind-mono text-[10.5px] font-medium text-[#566562]">
-              {TIME_MARKERS.map((marker) => (
-                <span key={marker}>{marker}</span>
-              ))}
-            </div>
-
+          <div className="mt-3 grid grid-cols-7 gap-2">
             {weekColumns.map((iso, idx) => {
               const colEvents = events.filter((evt) => evt.date === iso);
               const isToday = iso === todayIso;

@@ -107,6 +107,8 @@ export function CarePage() {
     searchParams.get('view') === 'sessions' ? 'sessions' : 'directory',
   );
   const [loadingCare, setLoadingCare] = useState<boolean>(() => !isDemo);
+  const [submittingBooking, setSubmittingBooking] = useState<boolean>(false);
+  const [mutatingBookingId, setMutatingBookingId] = useState<string | null>(null);
   const [apiPsychologists, setApiPsychologists] = useState<PsychologistProfile[]>([]);
   const [apiBookings, setApiBookings] = useState<CareBooking[]>([]);
   const [localBookings, setLocalBookings] = useState<CareBooking[]>(() => loadCareBookings());
@@ -244,6 +246,7 @@ export function CarePage() {
     } else {
       setSearchParams({}, { replace: true });
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function preparePsychologist(psy: PsychologistProfile) {
@@ -259,94 +262,101 @@ export function CarePage() {
   }
 
   async function handleSubmitBooking() {
-    if (!activePsychologist) return;
+    if (!activePsychologist || submittingBooking) return;
+    setSubmittingBooking(true);
 
-    if (reschedulingId) {
+    try {
+      if (reschedulingId) {
+        if (!isDemo) {
+          try {
+            const res = await updateClientCareBooking(reschedulingId, {
+              action: 'reschedule',
+              format: selectedFormat,
+              session_date: selectedDateIso,
+              time_start: selectedTimeStart,
+              time_end: selectedTimeEnd,
+            });
+            const mapped = mapApiBookingToView(res.data.booking);
+            setApiBookings((prev) => prev.map((b) => (b.id === mapped.id ? mapped : b)));
+            void refreshCareApi(true);
+            setReschedulingId(null);
+            setActiveReceipt(mapped);
+            showNotice('Jadwal sesi berhasil diperbarui dan dikirim ke psikolog mitra.');
+            goStage('receipt');
+            return;
+          } catch (err) {
+            showNotice(
+              err instanceof ApiClientError
+                ? err.message
+                : 'Gagal memperbarui jadwal sesi. Coba lagi sebentar ya.',
+            );
+            return;
+          }
+        }
+
+        const updated = rescheduleCareBooking(reschedulingId, {
+          dateIso: selectedDateIso,
+          timeStart: selectedTimeStart,
+          timeEnd: selectedTimeEnd,
+          format: selectedFormat,
+        });
+        setLocalBookings(loadCareBookings());
+        setReschedulingId(null);
+        if (updated) {
+          setActiveReceipt(updated);
+          showNotice('Jadwal sesi berhasil diperbarui dan disinkronkan ke Kalender.');
+          goStage('receipt');
+        }
+        return;
+      }
+
       if (!isDemo) {
         try {
-          const res = await updateClientCareBooking(reschedulingId, {
-            action: 'reschedule',
+          const res = await createClientCareBooking({
+            psychologist_id: activePsychologist.id,
             format: selectedFormat,
             session_date: selectedDateIso,
             time_start: selectedTimeStart,
             time_end: selectedTimeEnd,
+            client_note: bookingNote.trim(),
+            share_weekly_load: shareWeeklyLoad,
           });
           const mapped = mapApiBookingToView(res.data.booking);
-          await refreshCareApi(true);
-          setReschedulingId(null);
+          setApiBookings((prev) => [mapped, ...prev.filter((b) => b.id !== mapped.id)]);
+          void refreshCareApi(true);
           setActiveReceipt(mapped);
-          showNotice('Jadwal sesi berhasil diperbarui dan dikirim ke psikolog mitra.');
+          setBookingNote('');
+          showNotice('Permintaan booking terkirim langsung ke Portal Psikolog Mitra.');
           goStage('receipt');
           return;
         } catch (err) {
           showNotice(
             err instanceof ApiClientError
               ? err.message
-              : 'Gagal memperbarui jadwal sesi. Coba lagi sebentar ya.',
+              : 'Gagal mengirim permintaan booking ke server. Coba lagi ya.',
           );
+          void refreshCareApi(true);
           return;
         }
       }
 
-      const updated = rescheduleCareBooking(reschedulingId, {
+      const created = createCareBooking({
+        psychologistId: activePsychologist.id,
+        format: selectedFormat,
         dateIso: selectedDateIso,
         timeStart: selectedTimeStart,
         timeEnd: selectedTimeEnd,
-        format: selectedFormat,
+        note: bookingNote,
+        shareWeeklyLoad,
       });
       setLocalBookings(loadCareBookings());
-      setReschedulingId(null);
-      if (updated) {
-        setActiveReceipt(updated);
-        showNotice('Jadwal sesi berhasil diperbarui dan disinkronkan ke Kalender.');
-        goStage('receipt');
-      }
-      return;
+      setActiveReceipt(created);
+      setBookingNote('');
+      showNotice('Permintaan booking terkirim dan otomatis ditambahkan ke Kalender.');
+      goStage('receipt');
+    } finally {
+      setSubmittingBooking(false);
     }
-
-    if (!isDemo) {
-      try {
-        const res = await createClientCareBooking({
-          psychologist_id: activePsychologist.id,
-          format: selectedFormat,
-          session_date: selectedDateIso,
-          time_start: selectedTimeStart,
-          time_end: selectedTimeEnd,
-          client_note: bookingNote.trim(),
-          share_weekly_load: shareWeeklyLoad,
-        });
-        const mapped = mapApiBookingToView(res.data.booking);
-        await refreshCareApi(true);
-        setActiveReceipt(mapped);
-        setBookingNote('');
-        showNotice('Permintaan booking terkirim langsung ke Portal Psikolog Mitra.');
-        goStage('receipt');
-        return;
-      } catch (err) {
-        showNotice(
-          err instanceof ApiClientError
-            ? err.message
-            : 'Gagal mengirim permintaan booking ke server. Coba lagi ya.',
-        );
-        await refreshCareApi(true);
-        return;
-      }
-    }
-
-    const created = createCareBooking({
-      psychologistId: activePsychologist.id,
-      format: selectedFormat,
-      dateIso: selectedDateIso,
-      timeStart: selectedTimeStart,
-      timeEnd: selectedTimeEnd,
-      note: bookingNote,
-      shareWeeklyLoad,
-    });
-    setLocalBookings(loadCareBookings());
-    setActiveReceipt(created);
-    setBookingNote('');
-    showNotice('Permintaan booking terkirim dan otomatis ditambahkan ke Kalender.');
-    goStage('receipt');
   }
 
   if (loadingCare && !isDemo) {
@@ -392,6 +402,7 @@ export function CarePage() {
         selectedTimeStart={selectedTimeStart}
         selectedTimeEnd={selectedTimeEnd}
         timezone={timezone}
+        isRescheduling={Boolean(reschedulingId)}
         onSelectFormat={setSelectedFormat}
         onSelectDate={(iso) => {
           setSelectedDateIso(iso);
@@ -419,6 +430,8 @@ export function CarePage() {
         note={bookingNote}
         shareWeeklyLoad={shareWeeklyLoad}
         timezone={timezone}
+        isRescheduling={Boolean(reschedulingId)}
+        submitting={submittingBooking}
         onNoteChange={setBookingNote}
         onShareWeeklyLoadChange={setShareWeeklyLoad}
         onBackToSchedule={() => goStage('schedule')}
@@ -446,6 +459,7 @@ export function CarePage() {
         bookings={bookings}
         timezone={timezone}
         allowDemoConfirm={isDemo}
+        mutatingBookingId={mutatingBookingId}
         resolvePsychologist={resolvePsychologist}
         onBackToDirectory={() => goStage('directory')}
         onViewTicket={(booking) => {
@@ -464,10 +478,23 @@ export function CarePage() {
         }}
         onCancel={(bookingId) => {
           if (!isDemo) {
-            void updateClientCareBooking(bookingId, { action: 'cancel' }).then(() => {
-              void refreshCareApi(true);
-              showNotice('Sesi konseling dibatalkan.');
-            });
+            setMutatingBookingId(bookingId);
+            void updateClientCareBooking(bookingId, { action: 'cancel' })
+              .then(() => {
+                setApiBookings((prev) =>
+                  prev.map((b) => (b.id === bookingId ? { ...b, status: 'cancelled' } : b)),
+                );
+                void refreshCareApi(true);
+                showNotice('Sesi konseling dibatalkan.');
+              })
+              .catch((err) => {
+                showNotice(
+                  err instanceof ApiClientError
+                    ? err.message
+                    : 'Gagal membatalkan sesi. Coba lagi sebentar.',
+                );
+              })
+              .finally(() => setMutatingBookingId(null));
             return;
           }
           setLocalBookings(updateCareBookingStatus(bookingId, 'cancelled'));
@@ -480,13 +507,26 @@ export function CarePage() {
         }}
         onSaveReflection={(bookingId, note) => {
           if (!isDemo) {
+            setMutatingBookingId(bookingId);
             void updateClientCareBooking(bookingId, {
               action: 'reflection',
               client_reflection: note,
-            }).then(() => {
-              void refreshCareApi(true);
-              showNotice('Catatan pribadi tersimpan.');
-            });
+            })
+              .then(() => {
+                setApiBookings((prev) =>
+                  prev.map((b) => (b.id === bookingId ? { ...b, reflectionNote: note } : b)),
+                );
+                void refreshCareApi(true);
+                showNotice('Catatan pribadi tersimpan.');
+              })
+              .catch((err) => {
+                showNotice(
+                  err instanceof ApiClientError
+                    ? err.message
+                    : 'Gagal menyimpan catatan pribadi.',
+                );
+              })
+              .finally(() => setMutatingBookingId(null));
             return;
           }
           setLocalBookings(saveCareReflection(bookingId, note));

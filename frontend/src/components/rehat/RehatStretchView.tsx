@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BotanicalAmbientEngine } from '../../utils/ambientAudio';
+import { loadStudioAudioPrefs } from '../../utils/timerStorage';
 
 interface RehatStretchViewProps {
   onBack: () => void;
@@ -120,7 +121,8 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
     const timer = window.setInterval(() => {
       setStepRemaining((prev) => {
         if (prev > 1) return prev - 1;
-        audioRef.current?.playChime(70);
+        const prefs = loadStudioAudioPrefs();
+        void audioRef.current?.playChime(prefs.bellVolume, 'gentle');
         if (stepIndex < STRETCH_STEPS.length - 1) {
           const nextIdx = stepIndex + 1;
           setStepIndex(nextIdx);
@@ -141,13 +143,15 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
 
   function handleNextOrFinish() {
     if (stepIndex < STRETCH_STEPS.length - 1) {
-      audioRef.current?.playChime(65);
       handleSelectStep(stepIndex + 1);
       return;
     }
-    audioRef.current?.playChime(75);
+    const prefs = loadStudioAudioPrefs();
+    void audioRef.current?.playChime(prefs.bellVolume, 'break_done');
     onComplete();
   }
+
+  const allStretchDone = stepIndex === STRETCH_STEPS.length - 1 && stepRemaining === 0 && !running;
 
   return (
     <div className="flex w-full flex-col">
@@ -157,7 +161,7 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
             Yuk mulai Stretch bareng Piko
           </h1>
           <p className="mt-1 text-[14px] text-[#566562]">
-            Pilih jeda singkat 20 detik sampai 5 menit langsung di meja kerjamu.
+            Ikuti 4 gerakan peregangan ringan di meja kerja bersama Piko.
           </p>
         </div>
 
@@ -196,14 +200,27 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
             <p className="tabular font-uwind-mono text-[42px] font-bold leading-none tracking-[-0.02em] text-[#2F5952]">
               {formatMmSs(stepRemaining)}
             </p>
-            <p className="mt-2 text-[13px] text-[#4B5B58]">{currentStep.cue}</p>
+            <p className="mt-2 text-[13px] text-[#4B5B58]">
+              {allStretchDone
+                ? 'Semua gerakan peregangan selesai! Tubuhmu terasa lebih segar.'
+                : currentStep.cue}
+            </p>
 
-            <button
-              type="button"
-              aria-label={running ? 'Jeda timer stretch' : 'Mulai timer stretch'}
-              onClick={() => setRunning((prev) => !prev)}
-              className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-[12px] border-2 border-[#2F5952] bg-white px-5 text-[13px] font-semibold text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
-            >
+            {allStretchDone ? (
+              <button
+                type="button"
+                onClick={onComplete}
+                className="mt-4 inline-flex h-11 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#244741]"
+              >
+                Selesai &amp; Kembali ke Rehat
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label={running ? 'Jeda timer stretch' : 'Mulai timer stretch'}
+                onClick={() => setRunning((prev) => !prev)}
+                className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-[12px] border-2 border-[#2F5952] bg-white px-5 text-[13px] font-semibold text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
+              >
               {running ? (
                 <>
                   <svg width="13" height="14" viewBox="0 0 14 16" fill="none" aria-hidden="true">
@@ -223,6 +240,7 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
                 </>
               )}
             </button>
+            )}
           </div>
         </div>
 

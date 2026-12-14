@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DailyPlan, MentalLoadLevel, TaskType } from '../../types/api';
 import {
@@ -113,7 +113,10 @@ export function HomeCurhatView({
     }
   }
 
-  const yesterdayShutdown = loadTutupHariByDate(shiftIsoDate(getTodayIsoDate(timezone), -1));
+  const yesterdayShutdown = useMemo(
+    () => loadTutupHariByDate(shiftIsoDate(getTodayIsoDate(timezone), -1)),
+    [timezone],
+  );
   const yesterdayMoodText = yesterdayShutdown
     ? getTutupHariMoodLabel(yesterdayShutdown.mood)
     : 'Belum dicatat';
@@ -183,9 +186,16 @@ export function HomeCurhatView({
             <span className="inline-flex h-8 items-center rounded-[12px] bg-[#F4F8F6] px-3 text-[12px] font-medium text-[#4B5B58]">
               Draft: {manualDrafts.length} tugas · {draftSummary.totalMinutes} mnt
             </span>
+          ) : totalActiveTasks > 0 ? (
+            <Link
+              to="/fokus"
+              className="inline-flex h-8 items-center rounded-[12px] bg-[#E8F3EE] px-3 text-[12px] font-semibold text-[#234A42] transition-colors hover:bg-[#D6EAE1]"
+            >
+              Plan hari ini: {totalActiveTasks} tugas →
+            </Link>
           ) : (
             <span className="inline-flex h-8 items-center rounded-[12px] bg-[#F4F8F6] px-3 text-[12px] font-medium text-[#4B5B58]">
-              Plan hari ini: {totalActiveTasks > 0 ? `${totalActiveTasks} tugas` : 'Belum ada'}
+              Plan hari ini: Belum ada
             </span>
           )}
         </div>
@@ -201,6 +211,8 @@ export function HomeCurhatView({
             ? 'Cerita apa adanya ke Piko. Piko pilahkan jadi 3 Tugas Utama.'
             : 'Tulis hingga 3 Tugas Utama dan durasinya, siap mulai berurutan di Ruang Fokus.'}
         </p>
+
+        <div className="mt-5 flex justify-center">{modeSwitcher}</div>
 
         {mode === 'curhat' ? (
           showingClarification && clarificationPlan ? (
@@ -234,10 +246,6 @@ export function HomeCurhatView({
                   {errorMessage}
                 </div>
               )}
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3ECE9] pt-3.5">
-                {modeSwitcher}
-              </div>
             </section>
           ) : (
             <section className="mt-7 w-full rounded-[16px] border border-[#D4E4DE] bg-[#F6FAF8] p-4 shadow-[0_12px_36px_rgba(23,54,48,0.06)] transition-all focus-within:border-[#356059] focus-within:bg-white focus-within:shadow-[0_16px_42px_rgba(23,54,48,0.09)] sm:p-5">
@@ -265,9 +273,7 @@ export function HomeCurhatView({
                 </div>
               )}
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3ECE9] pt-3.5">
-                {modeSwitcher}
-
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-[#E3ECE9] pt-3.5">
                 <button
                   type="button"
                   onClick={onSubmitCurhat}
@@ -488,9 +494,7 @@ export function HomeCurhatView({
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3ECE9] pt-3.5">
-              {modeSwitcher}
-
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-[#E3ECE9] pt-3.5">
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"

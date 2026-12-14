@@ -58,6 +58,22 @@ export function BreakPromptOverlay({
   onRecordRehatRef.current = onRecordRehat;
 
   useEffect(() => {
+    function handleKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (activity) {
+        setActivity(null);
+        setActivityEndAt(null);
+        setActivityCompleted(false);
+        setSecondsLeft(0);
+      } else {
+        onContinueNextSession();
+      }
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [activity, onContinueNextSession]);
+
+  useEffect(() => {
     if (!activity || !activityEndAt || activityCompleted) return;
 
     const tick = () => {
@@ -106,7 +122,7 @@ export function BreakPromptOverlay({
       role="dialog"
       aria-modal="true"
       aria-label={isLongBreak ? 'Waktunya Long Break' : 'Waktunya rehat sebentar'}
-      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 font-manrope transition-colors duration-500 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 font-manrope transition-colors duration-200 ${
         activity === 'eye' ? 'bg-[#0C1715]/98' : 'bg-[#152421]/95 backdrop-blur-sm'
       }`}
     >

@@ -31,12 +31,16 @@ export function AppTopBar({
   return (
     <>
       <div className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between border-b border-[#E6EFEC] bg-white px-4 py-3 lg:hidden">
-        <Link to="/" className="inline-flex items-center gap-2">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#3F615C]">
-            <img src={uwindMark} alt="Uwind" className="h-[22px] w-[22px] object-contain" />
-          </span>
+        <div className="inline-flex items-center gap-2">
+          <Link
+            to="/dashboard?view=curhat"
+            aria-label="Beranda Uwind"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#3F615C]"
+          >
+            <img src={uwindMark} alt="" aria-hidden="true" className="h-[22px] w-[22px] object-contain" />
+          </Link>
           <span className="text-[13px] font-medium text-[#566562]">{dateLabel}</span>
-        </Link>
+        </div>
 
         <div className="flex items-center gap-2">
           {isDemo && (

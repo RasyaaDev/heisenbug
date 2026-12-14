@@ -16,6 +16,8 @@ interface CareConfirmViewProps {
   note: string;
   shareWeeklyLoad: boolean;
   timezone: string;
+  isRescheduling?: boolean;
+  submitting?: boolean;
   onNoteChange: (val: string) => void;
   onShareWeeklyLoadChange: (val: boolean) => void;
   onBackToSchedule: () => void;
@@ -32,6 +34,8 @@ export function CareConfirmView({
   note,
   shareWeeklyLoad,
   timezone,
+  isRescheduling = false,
+  submitting = false,
   onNoteChange,
   onShareWeeklyLoadChange,
   onBackToSchedule,
@@ -77,7 +81,8 @@ export function CareConfirmView({
               />
               <div>
                 <p className="text-[13.5px] font-semibold text-[#111817]">
-                  Bagikan ringkasan skor beban mental 7 hari terakhir (Default Mati)
+                  Bagikan ringkasan skor beban mental 7 hari terakhir (
+                  {shareWeeklyLoad ? 'Aktif' : 'Default Mati'})
                 </p>
                 <p className="mt-0.5 text-[12px] text-[#5E6E6B]">
                   Cuma angka tren 1-5 tanpa teks asli curhat atau Brain Dump-mu.
@@ -139,7 +144,7 @@ export function CareConfirmView({
               <button
                 type="button"
                 onClick={onBackToSchedule}
-                className="text-[12.5px] font-semibold text-[#2F5952] hover:underline"
+                className="relative text-[12.5px] font-semibold text-[#2F5952] before:absolute before:-inset-2 before:content-[''] hover:underline"
               >
                 Ubah Jadwal
               </button>
@@ -194,15 +199,24 @@ export function CareConfirmView({
           <div className="mt-6 flex flex-col gap-2.5">
             <button
               type="button"
+              disabled={submitting}
+              aria-busy={submitting}
               onClick={onSubmitBooking}
-              className="inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#244741]"
+              className="inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#244741] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Kirim Permintaan Booking
+              {submitting
+                ? isRescheduling
+                  ? 'Menyimpan Jadwal...'
+                  : 'Mengirim Booking...'
+                : isRescheduling
+                  ? 'Simpan Jadwal Baru'
+                  : 'Kirim Permintaan Booking'}
             </button>
             <button
               type="button"
+              disabled={submitting}
               onClick={onBackToSchedule}
-              className="inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#F4F8F7] px-5 text-[13.5px] font-semibold text-[#111817] transition-colors hover:bg-[#E7F0EE]"
+              className="inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#F4F8F7] px-5 text-[13.5px] font-semibold text-[#111817] transition-colors hover:bg-[#E7F0EE] disabled:opacity-50"
             >
               Kembali Ubah Jadwal
             </button>

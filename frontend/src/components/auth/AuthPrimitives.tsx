@@ -171,12 +171,18 @@ export function OtpCodeInput({
   const digits = Array.from({ length: 6 }, (_, idx) => value[idx] ?? '');
 
   function updateAt(index: number, rawDigit: string) {
-    const clean = rawDigit.replace(/\D/g, '');
+    let clean = rawDigit.replace(/\D/g, '');
     if (!clean) {
       const next = digits.slice();
       next[index] = '';
       onChange(next.join(''));
       return;
+    }
+
+    // When a single digit is typed into an already-occupied cell, keep only the newly entered digit.
+    const existing = digits[index];
+    if (existing && clean.length === 2) {
+      clean = clean[0] === existing ? clean[1]! : clean[1] === existing ? clean[0]! : clean[clean.length - 1]!;
     }
 
     const next = digits.slice();
@@ -245,6 +251,7 @@ export function OtpCodeInput({
             disabled={disabled}
             aria-label={`Digit ${index + 1} dari 6`}
             value={digit}
+            onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => updateAt(index, e.target.value)}
             onKeyDown={(e) => handleKeyDown(index, e)}
             onPaste={handlePaste}

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type {
   CareBookingPsychologistDto,
   PsychologistDashboardStats,
@@ -44,6 +45,13 @@ export function PsychologistOverviewView({
   const categoryMeta = CARE_CATEGORY_META[profile.category];
   const pendingBookings = bookings.filter((b) => b.status === 'pending');
   const confirmedBookings = bookings.filter((b) => b.status === 'confirmed');
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeclineId) return;
+    const t = window.setTimeout(() => setConfirmDeclineId(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmDeclineId]);
 
   const kpiCards = [
     {
@@ -285,10 +293,21 @@ export function PsychologistOverviewView({
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => onQuickDecline(booking)}
-                          className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#FBECE8] px-3.5 text-[12px] font-semibold text-[#8E3522] transition-colors hover:bg-[#F5DDD6] disabled:opacity-50"
+                          onClick={() => {
+                            if (confirmDeclineId === booking.id) {
+                              setConfirmDeclineId(null);
+                              onQuickDecline(booking);
+                            } else {
+                              setConfirmDeclineId(booking.id);
+                            }
+                          }}
+                          className={`inline-flex h-9 items-center justify-center rounded-[10px] px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50 ${
+                            confirmDeclineId === booking.id
+                              ? 'bg-[#8E3522] text-white hover:bg-[#752B1B]'
+                              : 'bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DDD6]'
+                          }`}
                         >
-                          Tolak
+                          {confirmDeclineId === booking.id ? 'Yakin Tolak?' : 'Tolak'}
                         </button>
                         <button
                           type="button"

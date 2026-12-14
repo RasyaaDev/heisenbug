@@ -60,31 +60,47 @@ export const AMBIENT_PRESETS: readonly AmbientPresetMeta[] = [
 
 const MAX_ELEMENT_VOLUME = 0.65;
 
+let sharedAudioCtx: AudioContext | null = null;
+
+function getSharedAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+function isReducedMotionPreferred(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (document.documentElement.dataset.reduceMotion === 'true') return true;
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
 export class BotanicalAmbientEngine {
-  private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private activeNodes: AudioNode[] = [];
   private audioEl: HTMLAudioElement | null = null;
   private fadeTimer: number | null = null;
+  private stopNodesTimer: number | null = null;
   private activePreset: AmbientSoundId = 'silent';
   private targetVolume = 0;
 
-  private ensureContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!this.ctx) {
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0;
-      this.masterGain.connect(this.ctx.destination);
+  private ensureContext(): { ctx: AudioContext; gain: GainNode } | null {
+    const ctx = getSharedAudioContext();
+    if (!ctx) return null;
+    if (!this.masterGain || this.masterGain.context !== ctx) {
+      this.masterGain = ctx.createGain();
+      this.masterGain.gain.setValueAtTime(0, ctx.currentTime);
+      this.masterGain.connect(ctx.destination);
     }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => undefined);
     }
-    return this.ctx;
+    return { ctx, gain: this.masterGain };
   }
 
   private clearFadeTimer() {
@@ -94,7 +110,15 @@ export class BotanicalAmbientEngine {
     }
   }
 
+  private clearStopNodesTimer() {
+    if (this.stopNodesTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.stopNodesTimer);
+      this.stopNodesTimer = null;
+    }
+  }
+
   private clearActiveSources() {
+    this.clearStopNodesTimer();
     for (const node of this.activeNodes) {
       try {
         if ('stop' in node && typeof (node as AudioBufferSourceNode).stop === 'function') {
@@ -125,7 +149,7 @@ export class BotanicalAmbientEngine {
     this.fadeTimer = window.setInterval(() => {
       step += 1;
       const ratio = Math.max(0, 1 - step / steps);
-      el.volume = Math.max(0, Math.min(1, startVol * ratio));
+      el.volume = Math.max(0, Math.min(1, startVol * ratio * ratio));
       if (step >= steps) {
         this.clearFadeTimer();
         el.pause();
@@ -149,11 +173,12 @@ export class BotanicalAmbientEngine {
     this.fadeTimer = window.setInterval(() => {
       step += 1;
       const progress = step / steps;
-      el.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * progress));
+      const eased = 1 - Math.pow(1 - progress, 2);
+      el.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * eased));
       if (step >= steps) {
         this.clearFadeTimer();
       }
-    }, 30);
+    }, 28);
   }
 
   private createNoiseBuffer(ctx: AudioContext, color: 'pink' | 'brown'): AudioBuffer {
@@ -181,8 +206,9 @@ export class BotanicalAmbientEngine {
   }
 
   private startSynthesisFallback(preset: AmbientSoundId, volumePercent: number): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return;
+    const ensured = this.ensureContext();
+    if (!ensured) return;
+    const { ctx, gain } = ensured;
 
     this.clearActiveSources();
     const source = ctx.createBufferSource();
@@ -194,18 +220,21 @@ export class BotanicalAmbientEngine {
     filter.frequency.value = preset === 'soft_piano' ? 760 : 540;
 
     source.connect(filter);
-    filter.connect(this.masterGain);
+    filter.connect(gain);
     source.start();
     this.activeNodes.push(source, filter);
 
     const clamped = Math.max(0, Math.min(100, volumePercent)) / 100;
-    this.masterGain.gain.setTargetAtTime(clamped * 0.35, ctx.currentTime, 0.08);
+    const now = ctx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+    gain.gain.setTargetAtTime(clamped * 0.35, now, 0.08);
   }
 
-  start(preset: AmbientSoundId, volumePercent: number): void {
+  async start(preset: AmbientSoundId, volumePercent: number): Promise<boolean> {
     if (preset === 'silent') {
       this.stop();
-      return;
+      return false;
     }
 
     const meta = AMBIENT_PRESETS.find((p) => p.id === preset);
@@ -215,7 +244,7 @@ export class BotanicalAmbientEngine {
     if (typeof window === 'undefined' || typeof Audio === 'undefined' || !meta?.audioUrl) {
       this.activePreset = preset;
       this.startSynthesisFallback(preset, volumePercent);
-      return;
+      return true;
     }
 
     this.clearActiveSources();
@@ -224,10 +253,13 @@ export class BotanicalAmbientEngine {
     if (!this.audioEl) {
       this.audioEl = new Audio();
       this.audioEl.loop = true;
-      this.audioEl.preload = 'none';
+      this.audioEl.preload = 'metadata';
       this.audioEl.onerror = () => {
         if (this.activePreset !== 'silent') {
-          this.startSynthesisFallback(this.activePreset, Math.round((this.targetVolume / MAX_ELEMENT_VOLUME) * 100));
+          this.startSynthesisFallback(
+            this.activePreset,
+            Math.round((this.targetVolume / MAX_ELEMENT_VOLUME) * 100),
+          );
         }
       };
     }
@@ -243,17 +275,12 @@ export class BotanicalAmbientEngine {
       el.volume = 0;
     }
 
-    const playPromise = el.play();
-    if (playPromise && typeof playPromise.then === 'function') {
-      playPromise
-        .then(() => {
-          this.rampAudioElementVolume(this.targetVolume);
-        })
-        .catch(() => {
-          return;
-        });
-    } else {
+    try {
+      await el.play();
       this.rampAudioElementVolume(this.targetVolume);
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -264,24 +291,46 @@ export class BotanicalAmbientEngine {
     if (this.audioEl && !this.audioEl.paused) {
       this.rampAudioElementVolume(this.targetVolume);
     }
-    if (this.ctx && this.masterGain && this.activeNodes.length > 0) {
-      this.masterGain.gain.setTargetAtTime(clamped * 0.35, this.ctx.currentTime, 0.08);
+    if (this.masterGain && this.activeNodes.length > 0) {
+      const ctx = this.masterGain.context;
+      const now = ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+      this.masterGain.gain.setTargetAtTime(clamped * 0.35, now, 0.08);
     }
   }
 
   stop(): void {
     this.activePreset = 'silent';
     this.stopAudioElement(false);
-    if (this.ctx && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
+    if (this.masterGain && this.activeNodes.length > 0) {
+      const ctx = this.masterGain.context;
+      const now = ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      this.clearStopNodesTimer();
+      this.stopNodesTimer = window.setTimeout(() => {
+        this.clearActiveSources();
+      }, 220);
+    } else {
+      this.clearActiveSources();
     }
-    this.clearActiveSources();
   }
 
-  playChime(volumePercent: number, variant: ChimeVariant = 'gentle'): void {
-    if (volumePercent <= 0) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+  async playChime(volumePercent: number, variant: ChimeVariant = 'gentle'): Promise<void> {
+    if (volumePercent <= 0 || isReducedMotionPreferred()) return;
+    const ensured = this.ensureContext();
+    if (!ensured) return;
+    const { ctx } = ensured;
+
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        return;
+      }
+    }
 
     const baseGain = (Math.max(0, Math.min(100, volumePercent)) / 100) * 0.16;
     const now = ctx.currentTime;
@@ -320,21 +369,42 @@ export class BotanicalAmbientEngine {
 
       const mainOsc = ctx.createOscillator();
       mainOsc.type = 'sine';
-      mainOsc.frequency.setValueAtTime(freq, startAt);
+      mainOsc.frequency.setValueAtTime(freq * 0.994, startAt);
+      mainOsc.frequency.exponentialRampToValueAtTime(freq, startAt + 0.025);
       mainOsc.connect(gain);
+      mainOsc.onended = () => {
+        try {
+          mainOsc.disconnect();
+          gain.disconnect();
+          if (idx === notes.length - 1) {
+            filter.disconnect();
+          }
+        } catch {
+          return;
+        }
+      };
       mainOsc.start(startAt);
       mainOsc.stop(startAt + duration + 0.05);
 
       const overtoneGain = ctx.createGain();
       overtoneGain.gain.setValueAtTime(0.22, startAt);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration * 0.65);
       overtoneGain.connect(gain);
 
       const overtoneOsc = ctx.createOscillator();
       overtoneOsc.type = 'triangle';
       overtoneOsc.frequency.setValueAtTime(freq * 2, startAt);
       overtoneOsc.connect(overtoneGain);
+      overtoneOsc.onended = () => {
+        try {
+          overtoneOsc.disconnect();
+          overtoneGain.disconnect();
+        } catch {
+          return;
+        }
+      };
       overtoneOsc.start(startAt);
-      overtoneOsc.stop(startAt + duration * 0.65);
+      overtoneOsc.stop(startAt + duration * 0.68);
     });
   }
 
@@ -346,9 +416,12 @@ export class BotanicalAmbientEngine {
       this.audioEl = null;
     }
     this.clearActiveSources();
-    if (this.ctx) {
-      void this.ctx.close();
-      this.ctx = null;
+    if (this.masterGain) {
+      try {
+        this.masterGain.disconnect();
+      } catch {
+        // ignore
+      }
       this.masterGain = null;
     }
   }

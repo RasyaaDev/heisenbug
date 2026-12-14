@@ -319,14 +319,14 @@ export function InsightWeeklyView({
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
-                  d="M6 9V4h12v5M6 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1M6 14h12v6H6v-6Z"
+                  d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.9"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Ekspor Ringkasan</span>
+              <span>Unduh Ringkasan</span>
             </button>
           </div>
         </div>
@@ -798,7 +798,9 @@ export function InsightWeeklyView({
                           key={pt.day.isoDate}
                           aria-hidden="true"
                           style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                          className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-150 ${
+                          className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                            draggingChart ? '' : 'transition-[transform,border-color] duration-150'
+                          } ${
                             isFocusedPt
                               ? 'z-20 flex h-4 w-4 items-center justify-center border-[2.5px] border-[#C65537] bg-white shadow-xs'
                               : 'z-10 h-2.5 w-2.5 border-2 border-[#356059] bg-white'

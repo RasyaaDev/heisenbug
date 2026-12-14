@@ -16,6 +16,7 @@ interface CareScheduleViewProps {
   selectedTimeStart: string;
   selectedTimeEnd: string;
   timezone: string;
+  isRescheduling?: boolean;
   onSelectFormat: (fmt: CareSessionFormat) => void;
   onSelectDate: (iso: string) => void;
   onSelectTime: (start: string, end: string) => void;
@@ -31,6 +32,7 @@ export function CareScheduleView({
   selectedTimeStart,
   selectedTimeEnd,
   timezone,
+  isRescheduling = false,
   onSelectFormat,
   onSelectDate,
   onSelectTime,
@@ -52,7 +54,11 @@ export function CareScheduleView({
 
   return (
     <div className="flex w-full flex-col gap-5">
-      <CareStepHeader backLabel="Kembali ke Profil Psikolog" activeStep={2} onBack={onBack} />
+      <CareStepHeader
+        backLabel={isRescheduling ? 'Kembali ke Sesi Saya' : 'Kembali ke Profil Psikolog'}
+        activeStep={2}
+        onBack={onBack}
+      />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className="flex flex-col justify-between rounded-[22px] border border-[#E3ECEA] bg-white p-6">
@@ -175,7 +181,7 @@ export function CareScheduleView({
                       >
                         {opt.shortDay}
                       </span>
-                      <span className="mt-0.5 text-[16px] font-bold leading-[20px]">
+                      <span className="mt-0.5 text-[16px] font-bold leading-[20px] tabular-nums">
                         {opt.dayNum}
                       </span>
                       <span
@@ -218,7 +224,7 @@ export function CareScheduleView({
                           onClick={() => onSelectTime(slot.start, slot.end)}
                           className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
                             active
-                              ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
+                              ? 'border-[#2F5952] bg-[#E8F3EE] text-[#111817]'
                               : slot.full
                                 ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
                                 : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
@@ -250,7 +256,7 @@ export function CareScheduleView({
                           onClick={() => onSelectTime(slot.start, slot.end)}
                           className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
                             active
-                              ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
+                              ? 'border-[#2F5952] bg-[#E8F3EE] text-[#111817]'
                               : slot.full
                                 ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
                                 : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
@@ -282,7 +288,7 @@ export function CareScheduleView({
                           onClick={() => onSelectTime(slot.start, slot.end)}
                           className={`h-11 rounded-[12px] border px-4 font-uwind-mono text-[12.5px] font-bold transition-colors ${
                             active
-                              ? 'border-[#D59C43] bg-[#FBF2DE] text-[#7A5216]'
+                              ? 'border-[#2F5952] bg-[#E8F3EE] text-[#111817]'
                               : slot.full
                                 ? 'cursor-not-allowed border-transparent bg-[#F2F6F5] text-[#95A4A1]'
                                 : 'border-[#DCE8E4] bg-white text-[#111817] hover:bg-[#F5F9F8]'
@@ -350,10 +356,6 @@ export function CareScheduleView({
             <div className="mt-4 rounded-[14px] bg-[#EBF5F1] px-4 py-3 text-[12.5px] font-medium text-[#234A42]">
               Curhat harianmu di Uwind tetap terisolasi penuh.
             </div>
-
-            <p className="mt-3 text-[12px] text-[#5E6E6B]">
-              Jadwal ulang gratis maksimal H-12 jam.
-            </p>
           </div>
 
           <div className="mt-6 flex flex-col gap-2.5">
@@ -370,7 +372,7 @@ export function CareScheduleView({
               onClick={onBack}
               className="inline-flex h-11 w-full items-center justify-center rounded-[12px] bg-[#F4F8F7] px-5 text-[13.5px] font-semibold text-[#111817] transition-colors hover:bg-[#E7F0EE]"
             >
-              Kembali ke Profil
+              {isRescheduling ? 'Kembali ke Sesi Saya' : 'Kembali ke Profil'}
             </button>
           </div>
         </aside>

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   formatCareBadgeDate,
+  formatCareFullDate,
   getPsychologistById,
   type CareBooking,
 } from '../../utils/careStorage';
@@ -11,6 +12,7 @@ interface CareSessionsViewProps {
   bookings: CareBooking[];
   timezone: string;
   allowDemoConfirm?: boolean;
+  mutatingBookingId?: string | null;
   resolvePsychologist?: (id: string) => ReturnType<typeof getPsychologistById>;
   onBackToDirectory: () => void;
   onViewTicket: (booking: CareBooking) => void;
@@ -27,6 +29,7 @@ export function CareSessionsView({
   bookings,
   timezone,
   allowDemoConfirm = false,
+  mutatingBookingId = null,
   resolvePsychologist = getPsychologistById,
   onBackToDirectory,
   onViewTicket,
@@ -39,6 +42,13 @@ export function CareSessionsView({
   const [filter, setFilter] = useState<SessionFilterId>('all');
   const [editingReflectionId, setEditingReflectionId] = useState<string | null>(null);
   const [reflectionDraft, setReflectionDraft] = useState('');
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmCancelId) return;
+    const t = window.setTimeout(() => setConfirmCancelId(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmCancelId]);
 
   const tzLabel = getTimezoneShortLabel(timezone);
   const activeBookings = useMemo(
@@ -54,6 +64,10 @@ export function CareSessionsView({
   const showConfirmed = filter === 'all' || filter === 'confirmed';
   const showPending = filter === 'all' || filter === 'pending';
   const showCompleted = filter === 'all' || filter === 'completed';
+  const hasVisibleFiltered =
+    (showConfirmed && confirmed.length > 0) ||
+    (showPending && pending.length > 0) ||
+    (showCompleted && completed.length > 0);
 
   const filterTabs: Array<{ id: SessionFilterId; label: string }> = [
     { id: 'all', label: `Semua Sesi (${activeBookings.length})` },
@@ -69,9 +83,9 @@ export function CareSessionsView({
           <button
             type="button"
             onClick={onBackToDirectory}
-            className="text-[12.5px] font-semibold text-[#234A42] hover:underline"
+            className="relative text-[12.5px] font-semibold text-[#234A42] before:absolute before:-inset-2 before:content-[''] hover:underline"
           >
-            &larr; Kembali ke Daftar Psikolog
+            <span aria-hidden="true">&larr;</span> Kembali ke Daftar Psikolog
           </button>
           <h1 className="mt-1.5 text-[24px] font-bold leading-[30px] text-[#111817]">
             Sesi Konseling Kamu
@@ -226,10 +240,26 @@ export function CareSessionsView({
                           </button>
                           <button
                             type="button"
-                            onClick={() => onCancel(booking.id)}
-                            className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#FBECE8] text-[12px] font-semibold text-[#8E3522] hover:bg-[#F5DDD6]"
+                            disabled={mutatingBookingId === booking.id}
+                            onClick={() => {
+                              if (confirmCancelId === booking.id) {
+                                setConfirmCancelId(null);
+                                onCancel(booking.id);
+                              } else {
+                                setConfirmCancelId(booking.id);
+                              }
+                            }}
+                            className={`inline-flex h-9 items-center justify-center rounded-[10px] px-2 text-[12px] font-semibold transition-colors disabled:opacity-50 ${
+                              confirmCancelId === booking.id
+                                ? 'bg-[#8E3522] text-white hover:bg-[#752B1B]'
+                                : 'bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DDD6]'
+                            }`}
                           >
-                            Batalkan
+                            {mutatingBookingId === booking.id
+                              ? 'Memproses...'
+                              : confirmCancelId === booking.id
+                                ? 'Yakin Batal?'
+                                : 'Batalkan'}
                           </button>
                         </div>
                       </div>
@@ -315,10 +345,26 @@ export function CareSessionsView({
                         )}
                         <button
                           type="button"
-                          onClick={() => onCancel(booking.id)}
-                          className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#FBECE8] px-4 text-[12px] font-semibold text-[#8E3522] hover:bg-[#F5DDD6]"
+                          disabled={mutatingBookingId === booking.id}
+                          onClick={() => {
+                            if (confirmCancelId === booking.id) {
+                              setConfirmCancelId(null);
+                              onCancel(booking.id);
+                            } else {
+                              setConfirmCancelId(booking.id);
+                            }
+                          }}
+                          className={`inline-flex h-9 items-center justify-center rounded-[10px] px-4 text-[12px] font-semibold transition-colors disabled:opacity-50 ${
+                            confirmCancelId === booking.id
+                              ? 'bg-[#8E3522] text-white hover:bg-[#752B1B]'
+                              : 'bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DDD6]'
+                          }`}
                         >
-                          Batalkan
+                          {mutatingBookingId === booking.id
+                            ? 'Memproses...'
+                            : confirmCancelId === booking.id
+                              ? 'Yakin Batalkan?'
+                              : 'Batalkan'}
                         </button>
                       </div>
                     </article>
@@ -381,18 +427,19 @@ export function CareSessionsView({
                               <div className="flex gap-2">
                                 <button
                                   type="button"
+                                  disabled={mutatingBookingId === booking.id}
                                   onClick={() => {
                                     onSaveReflection(booking.id, reflectionDraft);
                                     setEditingReflectionId(null);
                                   }}
-                                  className="rounded-[8px] bg-[#2F5952] px-3 py-1 text-[12px] font-semibold text-white"
+                                  className="inline-flex h-9 items-center justify-center rounded-[8px] bg-[#2F5952] px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#244741] disabled:opacity-50"
                                 >
                                   Simpan Catatan
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditingReflectionId(null)}
-                                  className="rounded-[8px] bg-[#F2F7F5] px-3 py-1 text-[12px] font-semibold text-[#4B5B58]"
+                                  className="inline-flex h-9 items-center justify-center rounded-[8px] bg-[#F2F7F5] px-3.5 text-[12px] font-semibold text-[#4B5B58] transition-colors hover:bg-[#E4EEEB]"
                                 >
                                   Batal
                                 </button>
@@ -433,6 +480,23 @@ export function CareSessionsView({
               </div>
             </section>
           )}
+          {!hasVisibleFiltered && (
+            <section className="flex flex-col items-center rounded-[20px] border border-dashed border-[#D2E2DC] bg-[#F8FBFA] px-6 py-10 text-center">
+              <p className="text-[15px] font-bold text-[#111817]">
+                Belum ada sesi pada kategori ini
+              </p>
+              <p className="mt-1 max-w-[400px] text-[13px] text-[#566562]">
+                Coba lihat tab Semua Sesi atau jadwalkan sesi baru dengan psikolog mitra.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className="mt-4 inline-flex h-9 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white px-4 text-[12.5px] font-semibold text-[#234A42] transition-colors hover:bg-[#EEF6F2]"
+              >
+                Tampilkan Semua Sesi
+              </button>
+            </section>
+          )}
         </div>
       )}
 
@@ -458,8 +522,8 @@ export function CareSessionsView({
                         REF {booking.refCode}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-[14.5px] font-bold text-[#111817]">
-                      {psy?.name ?? 'Psikolog Mitra'} · {booking.dateIso} ({booking.timeStart} {tzLabel})
+                    <p className="mt-1.5 text-[14.5px] font-bold text-[#111817] tabular-nums">
+                      {psy?.name ?? 'Psikolog Mitra'} · {formatCareFullDate(booking.dateIso)} ({booking.timeStart} {tzLabel})
                     </p>
                     {booking.psychologistResponseNote && (
                       <p className="mt-1 text-[12.5px] text-[#7D3022]">

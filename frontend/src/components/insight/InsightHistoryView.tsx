@@ -175,7 +175,11 @@ export function InsightHistoryView({
               Masukkan PIN privasi lokalmu untuk membuka daftar curhat dan rencana harian.
             </p>
             <form onSubmit={(e) => void handlePinSubmit(e)} className="mt-5 flex w-full flex-col gap-3">
+              <label htmlFor="insight-history-pin" className="sr-only">
+                Kode PIN Privasi
+              </label>
               <input
+                id="insight-history-pin"
                 type="password"
                 inputMode="numeric"
                 maxLength={6}
@@ -184,8 +188,8 @@ export function InsightHistoryView({
                   setPinInput(e.target.value.replace(/\D/g, ''));
                   setPinError(null);
                 }}
-                placeholder="Masukkan 6 digit PIN"
-                className="h-11 w-full rounded-[12px] border border-[#D4E2DF] px-4 text-center font-uwind-mono text-[16px] tracking-[0.28em] text-[#111817] focus:border-[#356059] focus:outline-none"
+                placeholder="Masukkan PIN (4–6 digit)"
+                className="h-11 w-full rounded-[12px] border border-[#D4E2DF] px-4 text-center font-uwind-mono text-[16px] tracking-[0.28em] text-[#111817] placeholder:font-manrope placeholder:text-[13px] placeholder:tracking-normal placeholder:text-[#7A8B87] focus:border-[#356059] focus:outline-none"
               />
               {pinError && (
                 <p role="alert" className="text-[12.5px] font-medium text-[#8E3522]">

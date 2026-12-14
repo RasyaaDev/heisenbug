@@ -445,8 +445,9 @@ export function FocusTimerPage() {
         setShowBreakPrompt(false);
 
         if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
-          audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
-          setAudioPlaying(true);
+          void audioEngineRef.current
+            ?.start(audioPrefs.preset, audioPrefs.ambientVolume)
+            .then((ok) => setAudioPlaying(ok));
         }
 
         if (pomodoroConfig.autoStartNextFocus) {
@@ -475,8 +476,9 @@ export function FocusTimerPage() {
       setShowBreakPrompt(false);
 
       if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
-        audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
-        setAudioPlaying(true);
+        void audioEngineRef.current
+          ?.start(audioPrefs.preset, audioPrefs.ambientVolume)
+          .then((ok) => setAudioPlaying(ok));
       }
       setToastMsg('Rangkaian Pomodoro selesai.');
     },
@@ -797,8 +799,9 @@ export function FocusTimerPage() {
         audioEngineRef.current?.stop();
         setAudioPlaying(false);
       } else if (patch.preset !== undefined) {
-        audioEngineRef.current?.start(next.preset, next.ambientVolume);
-        setAudioPlaying(true);
+        void audioEngineRef.current
+          ?.start(next.preset, next.ambientVolume)
+          .then((ok) => setAudioPlaying(ok));
       } else if (audioPlaying) {
         audioEngineRef.current?.setVolume(next.ambientVolume);
       }
@@ -815,8 +818,9 @@ export function FocusTimerPage() {
       audioEngineRef.current?.stop();
       setAudioPlaying(false);
     } else {
-      audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
-      setAudioPlaying(true);
+      void audioEngineRef.current
+        ?.start(audioPrefs.preset, audioPrefs.ambientVolume)
+        .then((ok) => setAudioPlaying(ok));
     }
   }
 
@@ -989,8 +993,9 @@ export function FocusTimerPage() {
     }
 
     if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
-      audioEngineRef.current?.start(audioPrefs.preset, audioPrefs.ambientVolume);
-      setAudioPlaying(true);
+      void audioEngineRef.current
+        ?.start(audioPrefs.preset, audioPrefs.ambientVolume)
+        .then((ok) => setAudioPlaying(ok));
     }
   }
 
@@ -1506,7 +1511,7 @@ export function FocusTimerPage() {
           </div>
         )}
 
-        <main className="relative z-10 my-auto flex w-full shrink-0 flex-col items-center justify-center py-[clamp(4px,calc(var(--uwind-viewport-h)*0.012),12px)]">
+        <main className="relative my-auto flex w-full shrink-0 flex-col items-center justify-center py-[clamp(4px,calc(var(--uwind-viewport-h)*0.012),12px)]">
           <h1
             className={`text-[24px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px] ${
               dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
@@ -1766,8 +1771,8 @@ export function FocusTimerPage() {
               </div>
             </div>
 
-            {isCleanIdle && (
-              <div className="mt-3 flex items-center justify-center gap-2">
+            {isCleanIdle ? (
+              <div className="mt-3 flex h-9 items-center justify-center gap-2">
                 {DURATION_PRESETS.map((mins) => {
                   const selected = activeMinutes === mins;
                   return (
@@ -1790,6 +1795,50 @@ export function FocusTimerPage() {
                   );
                 })}
               </div>
+            ) : schedule.length > 0 ? (
+              <div
+                aria-label={`Progress siklus Pomodoro ${segmentIndex + 1} dari ${schedule.length}`}
+                className="mt-3 flex h-9 items-center justify-center gap-2"
+              >
+                <div className="flex items-center gap-1.5">
+                  {schedule.map((seg, idx) => {
+                    const isDone = idx < segmentIndex;
+                    const isCurrent = idx === segmentIndex;
+                    return (
+                      <span
+                        key={`${seg.phase}-${idx}`}
+                        title={`${getPhaseHeading(seg.phase)} (${seg.minutes}m)`}
+                        className={`inline-block h-2 rounded-full transition-all duration-200 ${
+                          isCurrent
+                            ? seg.phase === 'focus'
+                              ? dark
+                                ? 'w-5 bg-[#7AB399]'
+                                : 'w-5 bg-[#356059]'
+                              : seg.phase === 'short_break'
+                                ? 'w-5 bg-[#6AC3DC]'
+                                : 'w-5 bg-[#A497F3]'
+                            : isDone
+                              ? dark
+                                ? 'w-2 bg-[#568773]'
+                                : 'w-2 bg-[#7AB399]'
+                              : dark
+                                ? 'w-2 bg-[#273E39]'
+                                : 'w-2 bg-[#D6E6DF]'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <span
+                  className={`font-uwind-mono text-[11px] font-medium tabular-nums ${
+                    dark ? 'text-[#87A59D]' : 'text-[#5C746E]'
+                  }`}
+                >
+                  Blok {segmentIndex + 1}/{schedule.length}
+                </span>
+              </div>
+            ) : (
+              <div aria-hidden="true" className="mt-3 h-9" />
             )}
           </div>
         </main>

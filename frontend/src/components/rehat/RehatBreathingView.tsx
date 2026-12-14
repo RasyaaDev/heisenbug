@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BotanicalAmbientEngine } from '../../utils/ambientAudio';
+import { loadStudioAudioPrefs } from '../../utils/timerStorage';
 
 interface RehatBreathingViewProps {
   onBack: () => void;
@@ -47,6 +48,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
   const [phaseSecond, setPhaseSecond] = useState(1);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [running, setRunning] = useState(false);
+  const [completed, setCompleted] = useState(false);
   const audioRef = useRef<BotanicalAmbientEngine | null>(null);
 
   const totalTargetSeconds = durationMinutes * 60;
@@ -65,9 +67,10 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
       setElapsedSeconds((prev) => {
         const nextElapsed = prev + 1;
         if (nextElapsed >= totalTargetSeconds) {
-          audioRef.current?.playChime(75);
+          const prefs = loadStudioAudioPrefs();
+          void audioRef.current?.playChime(prefs.bellVolume, 'break_done');
           setRunning(false);
-          onComplete();
+          setCompleted(true);
         }
         return nextElapsed;
       });
@@ -86,6 +89,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
     setPhaseIndex(0);
     setPhaseSecond(1);
     setRunning(false);
+    setCompleted(false);
   }
 
   return (
@@ -127,8 +131,8 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
             </p>
 
             <div
-              className={`mt-4 flex h-[238px] w-[238px] items-center justify-center rounded-full border-[18px] border-[#C6DFD7] bg-white transition-transform duration-1000 ease-in-out sm:h-[260px] sm:w-[260px] ${
-                running ? activePhase.scale : 'scale-100'
+              className={`mt-4 flex h-[238px] w-[238px] items-center justify-center rounded-full border-[18px] border-[#C6DFD7] bg-white transition-transform sm:h-[260px] sm:w-[260px] ${
+                running ? `duration-[4000ms] ease-in-out ${activePhase.scale}` : 'duration-200 ease-out scale-100'
               }`}
             >
               <div className="flex flex-col items-center justify-center">
@@ -142,14 +146,25 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
                   />
                 </div>
 
-                <p className="mt-2.5 text-[18px] font-bold text-[#2F5952]">{activePhase.title}</p>
+                <p className="mt-2.5 text-[18px] font-bold text-[#2F5952]">
+                  {completed ? 'Napas Selesai' : activePhase.title}
+                </p>
 
-                <button
-                  type="button"
-                  aria-label={running ? 'Jeda latihan napas' : 'Mulai latihan napas'}
-                  onClick={() => setRunning((prev) => !prev)}
-                  className="mt-2.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-2 border-[#2F5952] bg-white px-4 text-[12px] font-semibold text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
-                >
+                {completed ? (
+                  <button
+                    type="button"
+                    onClick={onComplete}
+                    className="mt-2.5 inline-flex h-9 items-center justify-center rounded-full bg-[#2F5952] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#244741]"
+                  >
+                    Selesai &amp; Kembali
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={running ? 'Jeda latihan napas' : 'Mulai latihan napas'}
+                    onClick={() => setRunning((prev) => !prev)}
+                    className="mt-2.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-full border-2 border-[#2F5952] bg-white px-4 text-[12px] font-semibold text-[#2F5952] transition-colors hover:bg-[#E5F2EC]"
+                  >
                   {running ? (
                     <>
                       <svg width="11" height="13" viewBox="0 0 14 16" fill="none" aria-hidden="true">
@@ -167,6 +182,7 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
                     </>
                   )}
                 </button>
+                )}
               </div>
             </div>
           </div>

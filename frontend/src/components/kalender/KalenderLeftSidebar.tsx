@@ -3,6 +3,7 @@ import {
   buildMonthGridDates,
   formatDdMmYyyy,
   formatMonthYearId,
+  getIsoWeekday,
   getMentalLoadText,
   getWeekDates,
   parseIsoDateUtc,
@@ -114,16 +115,20 @@ export function KalenderLeftSidebar({
         </div>
 
         <div className="mt-3 grid grid-cols-7 gap-y-1 text-center">
-          {WEEKDAY_MINI.map((label, idx) => (
-            <span
-              key={label}
-              className={`py-1 text-[11px] font-semibold ${
-                idx === 1 ? 'text-[#2F5952]' : 'text-[#6A7B77]'
-              }`}
-            >
-              {label}
-            </span>
-          ))}
+          {WEEKDAY_MINI.map((label, idx) => {
+            const todayWeekdayIdx = getIsoWeekday(todayIso) - 1;
+            const isTodayWeekday = idx === todayWeekdayIdx;
+            return (
+              <span
+                key={label}
+                className={`py-1 text-[11px] font-semibold ${
+                  isTodayWeekday ? 'text-[#2F5952]' : 'text-[#6A7B77]'
+                }`}
+              >
+                {label}
+              </span>
+            );
+          })}
         </div>
 
         <div className="mt-1 flex flex-col gap-1">
@@ -147,7 +152,7 @@ export function KalenderLeftSidebar({
                       key={iso}
                       type="button"
                       onClick={() => onSelectDate(iso)}
-                      className={`mx-auto flex h-7 w-7 items-center justify-center rounded-[6px] text-[12px] font-semibold transition-colors ${
+                      className={`mx-auto flex h-8 w-8 items-center justify-center rounded-[6px] text-[12px] font-semibold tabular-nums transition-colors ${
                         isSelected
                           ? 'bg-[#2F5952] text-white'
                           : isToday

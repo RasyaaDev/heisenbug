@@ -278,8 +278,8 @@ export function TaskEditModal({
                     id="edit-task-minutes"
                     type="number"
                     min={0}
-                    max={55}
-                    step={5}
+                    max={59}
+                    step={1}
                     value={minutes}
                     onChange={(e) => {
                       const nextM = Math.max(0, Math.min(59, Number(e.target.value) || 0));

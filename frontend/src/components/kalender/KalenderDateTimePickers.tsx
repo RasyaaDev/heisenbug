@@ -15,19 +15,21 @@ const QUICK_TIMES = ['09:00', '10:30', '13:30', '15:30', '16:30'];
 
 function usePopoverDismiss(open: boolean, onClose: () => void) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
 
     function handleMouseDown(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        onClose();
+        onCloseRef.current();
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     }
 
@@ -37,7 +39,7 @@ function usePopoverDismiss(open: boolean, onClose: () => void) {
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return containerRef;
 }
@@ -51,7 +53,19 @@ export function StyledTimePicker({
   align = 'left',
 }: StyledTimePickerProps) {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const containerRef = usePopoverDismiss(open, () => setOpen(false));
+
+  function handleToggle() {
+    setOpen((prev) => {
+      const next = !prev;
+      if (next && containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        setOpenUpward(window.innerHeight - rect.bottom < 320 && rect.top > 320);
+      }
+      return next;
+    });
+  }
 
   const [rawHour = '09', rawMinute = '00'] = (value || '09:00').split(':');
   const selectedHour = rawHour.padStart(2, '0');
@@ -72,7 +86,7 @@ export function StyledTimePicker({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={handleToggle}
         className={`flex w-full items-center justify-between gap-1.5 rounded-[8px] border text-left font-uwind-mono font-semibold text-[#111817] transition-colors ${
           compact ? 'h-9 px-2.5 text-[12px]' : 'h-11 px-3.5 text-[13px]'
         } ${
@@ -102,9 +116,9 @@ export function StyledTimePicker({
           role="dialog"
           aria-label="Pilih jam acara"
           data-time-picker-dialog="true"
-          className={`absolute top-[calc(100%+6px)] z-[70] rounded-[12px] border border-[#D4E4DF] bg-white p-3 shadow-[0_18px_40px_rgba(17,24,23,0.16)] ${
-            compact ? 'w-[236px]' : 'w-[280px]'
-          } ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute z-[70] rounded-[12px] border border-[#D4E4DF] bg-white p-3 shadow-[0_18px_40px_rgba(17,24,23,0.16)] ${
+            openUpward ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'
+          } ${compact ? 'w-[236px]' : 'w-[280px]'} ${align === 'right' ? 'right-0' : 'left-0'}`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-bold text-[#111817]">Pilih Waktu ({tzLabel})</span>

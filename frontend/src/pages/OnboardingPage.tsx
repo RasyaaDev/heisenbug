@@ -154,11 +154,51 @@ export function OnboardingPage() {
     });
   }
 
+  function validateCurrentStep(): boolean {
+    if (step === 3) {
+      if (hhmmToMinutes(draft.workEnd) - hhmmToMinutes(draft.workStart) < 60) {
+        setError('Durasi aktivitas harian minimal 1 jam agar rencana harian bisa disusun.');
+        return false;
+      }
+    }
+    if (step === 4) {
+      const ws = hhmmToMinutes(draft.workStart);
+      const we = hhmmToMinutes(draft.workEnd);
+      const bs = hhmmToMinutes(draft.breakStart);
+      const be = hhmmToMinutes(draft.breakEnd);
+      if (be <= bs) {
+        setError('Jam selesai istirahat harus lebih lambat dari jam mulai istirahat.');
+        return false;
+      }
+      if (bs < ws || be > we) {
+        setError(
+          `Jam istirahat harus berada di dalam jam aktif (${draft.workStart} - ${draft.workEnd}).`,
+        );
+        return false;
+      }
+      if (we - ws - (be - bs) < 60) {
+        setError('Sisa jam kerja efektif setelah dikurangi istirahat minimal 60 menit.');
+        return false;
+      }
+    }
+    return true;
+  }
+
   function goToStep(nextStep: number) {
     const clamped = Math.max(1, Math.min(5, nextStep));
     setError(null);
     setStep(clamped);
-    setSearchParams({ step: String(clamped) }, { replace: true });
+    setSearchParams({ step: String(clamped) });
+  }
+
+  function handleStepBarClick(targetStep: number) {
+    if (targetStep <= step) {
+      goToStep(targetStep);
+      return;
+    }
+    if (targetStep === step + 1 && validateCurrentStep()) {
+      goToStep(targetStep);
+    }
   }
 
   function handlePrev() {
@@ -176,33 +216,8 @@ export function OnboardingPage() {
 
   async function handleNextOrFinish() {
     setError(null);
-
-    if (step === 3) {
-      if (hhmmToMinutes(draft.workEnd) - hhmmToMinutes(draft.workStart) < 60) {
-        setError('Durasi aktivitas harian minimal 1 jam agar rencana harian bisa disusun.');
-        return;
-      }
-    }
-
-    if (step === 4) {
-      const ws = hhmmToMinutes(draft.workStart);
-      const we = hhmmToMinutes(draft.workEnd);
-      const bs = hhmmToMinutes(draft.breakStart);
-      const be = hhmmToMinutes(draft.breakEnd);
-      if (be <= bs) {
-        setError('Jam selesai istirahat harus lebih lambat dari jam mulai istirahat.');
-        return;
-      }
-      if (bs < ws || be > we) {
-        setError(
-          `Jam istirahat harus berada di dalam jam aktif (${draft.workStart} - ${draft.workEnd}).`,
-        );
-        return;
-      }
-      if (we - ws - (be - bs) < 60) {
-        setError('Sisa jam kerja efektif setelah dikurangi istirahat minimal 60 menit.');
-        return;
-      }
+    if (!validateCurrentStep()) {
+      return;
     }
 
     if (step < 5) {
@@ -304,20 +319,29 @@ export function OnboardingPage() {
             <div className="flex flex-1 items-center gap-1.5 sm:max-w-[340px]">
               {[1, 2, 3, 4, 5].map((index) => {
                 const filled = index <= step;
+                const canJump = index <= step || index === step + 1;
                 return (
                   <button
                     key={index}
                     type="button"
+                    disabled={!canJump}
+                    aria-current={index === step ? 'step' : undefined}
                     aria-label={`Langkah ${index} dari 5`}
-                    onClick={() => goToStep(index)}
-                    className={`h-1 flex-1 rounded-full transition-colors ${
-                      filled ? 'bg-[#356059]' : 'bg-[#E5EEEC] hover:bg-[#D2DFDB]'
+                    onClick={() => handleStepBarClick(index)}
+                    className={`group flex flex-1 items-center py-3.5 focus:outline-none ${
+                      canJump ? 'cursor-pointer' : 'cursor-not-allowed'
                     }`}
-                  />
+                  >
+                    <span
+                      className={`h-1.5 w-full rounded-full transition-colors ${
+                        filled ? 'bg-[#356059]' : 'bg-[#E5EEEC] group-hover:bg-[#D2DFDB]'
+                      }`}
+                    />
+                  </button>
                 );
               })}
             </div>
-            <span className="shrink-0 font-uwind-mono text-[12px] font-medium text-[#566562]">
+            <span className="shrink-0 font-uwind-mono text-[12px] font-medium tabular-nums text-[#566562]">
               {step} / 5
             </span>
           </div>

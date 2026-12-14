@@ -51,7 +51,7 @@ export function CareDirectoryView({
 
   const visiblePsychologists = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return psychologists.filter((item) => {
+    const filtered = psychologists.filter((item) => {
       if (activeCategory !== 'all' && item.category !== activeCategory) return false;
       if (formatFilter !== 'all' && !item.formats.includes(formatFilter)) return false;
       if (q) {
@@ -60,7 +60,17 @@ export function CareDirectoryView({
       }
       return true;
     });
-  }, [activeCategory, formatFilter, psychologists, query]);
+
+    if (timeframeFilter === 'nearest') {
+      return [...filtered].sort((a, b) => {
+        if (a.defaultSlotOffsetDays !== b.defaultSlotOffsetDays) {
+          return a.defaultSlotOffsetDays - b.defaultSlotOffsetDays;
+        }
+        return (a.defaultSlotTime || '23:59').localeCompare(b.defaultSlotTime || '23:59');
+      });
+    }
+    return filtered;
+  }, [activeCategory, formatFilter, psychologists, query, timeframeFilter]);
 
   return (
     <div className="flex w-full flex-col">
@@ -122,6 +132,16 @@ export function CareDirectoryView({
             placeholder="Cari topik keluhan atau nama psikolog..."
             className="h-9 w-full bg-transparent text-[13.5px] text-[#111817] placeholder:text-[#7A8A87] focus:outline-none"
           />
+          {query.trim().length > 0 && (
+            <button
+              type="button"
+              aria-label="Bersihkan kata kunci"
+              onClick={() => setQuery('')}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[15px] text-[#5E6E6B] hover:bg-[#EEF4F2] hover:text-[#111817]"
+            >
+              &times;
+            </button>
+          )}
         </div>
 
         <div className="hidden h-6 w-px bg-[#E5EEEC] sm:block" />
@@ -147,13 +167,19 @@ export function CareDirectoryView({
           <option value="nearest">Slot Terdekat</option>
         </select>
 
-        <button
-          type="button"
-          onClick={() => setActiveCategory('all')}
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#2F5952] px-6 text-[13px] font-semibold text-white transition-colors hover:bg-[#244741]"
-        >
-          Cari
-        </button>
+        {(query || activeCategory !== 'all' || formatFilter !== 'all') && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setActiveCategory('all');
+              setFormatFilter('all');
+            }}
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[#DCE8E4] bg-[#F7FAF9] px-5 text-[13px] font-semibold text-[#234A42] transition-colors hover:bg-[#E8F3EE]"
+          >
+            Reset Filter
+          </button>
+        )}
       </div>
 
       <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
