@@ -59,11 +59,11 @@ export function LoginPage() {
     window.location.assign(getGoogleAuthUrl('login'));
   }
 
-  function handleEnterDemo() {
+  function handleEnterDemo(role: 'user' | 'psychologist' = 'user') {
     setError(null);
     setInfoNotice(null);
-    enterDemoMode('user');
-    navigate('/dashboard', { replace: true });
+    enterDemoMode(role);
+    navigate(role === 'psychologist' ? '/psikolog' : '/dashboard', { replace: true });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -166,14 +166,24 @@ export function LoginPage() {
           {submitting ? 'Memproses...' : 'Masuk ke Uwind'}
         </PrimaryButton>
 
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={handleEnterDemo}
-          className="mt-3 inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#CBE0D8] bg-[#EFF5F1] px-4 text-[14px] font-semibold text-[#234A42] transition-colors hover:bg-[#E1EFE8]"
-        >
-          Masuk dengan Akun Demo (Tanpa Login)
-        </button>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => handleEnterDemo('user')}
+            className="inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#CBE0D8] bg-[#EFF5F1] px-3.5 text-[13.5px] font-semibold text-[#234A42] transition-colors hover:bg-[#E1EFE8]"
+          >
+            Demo User (Tanpa Login)
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => handleEnterDemo('psychologist')}
+            className="inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#CBD5DF] bg-[#EAF1F7] px-3.5 text-[13.5px] font-semibold text-[#1E3A56] transition-colors hover:bg-[#DCE7F2]"
+          >
+            Demo Psikolog (Tanpa Login)
+          </button>
+        </div>
 
         <p className="mt-7 text-center text-[13px] leading-[18px] text-uwind-ink-muted">
           Belum punya akun?{' '}

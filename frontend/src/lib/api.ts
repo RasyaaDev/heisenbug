@@ -46,11 +46,15 @@ import {
   demoGetOnboarding,
   demoGetPlanByDate,
   demoGetPlanHistory,
+  demoGetPsychologistDashboard,
   demoSaveOnboarding,
   demoReorderTasks,
   demoUpdateProfile,
+  demoUpdatePsychologistBooking,
+  demoUpdatePsychologistProfile,
   demoUpdateTask,
   disableDemoSession,
+  getDemoRole,
   isDemoModeActive,
 } from './demoStore';
 
@@ -640,6 +644,9 @@ export async function updateClientCareBooking(
 }
 
 export async function getPsychologistDashboard(): Promise<ApiResult<PsychologistDashboardDto>> {
+  if (isDemoModeActive() && getDemoRole() === 'psychologist') {
+    return { data: demoGetPsychologistDashboard(), status: 200, latencyMs: 1 };
+  }
   return request<PsychologistDashboardDto>('/api/v1/care/psychologist/dashboard');
 }
 
@@ -647,6 +654,13 @@ export async function updatePsychologistBooking(
   bookingId: string,
   payload: UpdatePsychologistBookingPayload,
 ): Promise<ApiResult<{ booking: CareBookingPsychologistDto; message: string }>> {
+  if (isDemoModeActive() && getDemoRole() === 'psychologist') {
+    const updated = demoUpdatePsychologistBooking(bookingId, payload);
+    if (!updated) {
+      throw new ApiClientError(404, 'BOOKING_NOT_FOUND', 'Booking tidak ditemukan di mode demo.');
+    }
+    return { data: updated, status: 200, latencyMs: 1 };
+  }
   return request<{ booking: CareBookingPsychologistDto; message: string }>(
     `/api/v1/care/psychologist/bookings/${encodeURIComponent(bookingId)}`,
     {
@@ -659,6 +673,9 @@ export async function updatePsychologistBooking(
 export async function updatePsychologistProfile(
   payload: UpdatePsychologistProfilePayload,
 ): Promise<ApiResult<{ profile: PsychologistProfileDto; message: string }>> {
+  if (isDemoModeActive() && getDemoRole() === 'psychologist') {
+    return { data: demoUpdatePsychologistProfile(payload), status: 200, latencyMs: 1 };
+  }
   return request<{ profile: PsychologistProfileDto; message: string }>(
     '/api/v1/care/psychologist/profile',
     {

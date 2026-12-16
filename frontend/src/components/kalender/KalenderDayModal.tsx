@@ -45,6 +45,7 @@ interface KalenderDayModalProps {
   initialFocusedEvent: CalendarEventItem | null;
   initialEditEvent: CalendarEventItem | null;
   initialCreateMode?: boolean;
+  initialStartTime?: string | null;
   onClose: () => void;
   onSaveEvent: (input: KalenderModalEventInput) => CalendarEventItem | void;
   onDeleteEvent: (eventId: string) => void;
@@ -124,12 +125,15 @@ function getEventSourceLabel(evt: CalendarEventItem): string {
   return evt.subtitleTag || 'Plan Harian';
 }
 
-function createEmptyDraft() {
+function createEmptyDraft(startTime?: string | null) {
+  const start = startTime || '15:30';
+  const duration = startTime ? 60 : 45;
+  const endM = Math.min(23 * 60 + 55, hhmmToMinutes(start) + duration);
   return {
     id: undefined as string | undefined,
     title: '',
-    startTime: '15:30',
-    endTime: '16:15',
+    startTime: start,
+    endTime: minutesToHhmm(endM),
     category: 'fokus' as CalendarCategoryId,
     mentalLoad: 3 as MentalLoadLevel,
     note: '',
@@ -245,6 +249,7 @@ export function KalenderDayModal({
   initialFocusedEvent,
   initialEditEvent,
   initialCreateMode = false,
+  initialStartTime = null,
   onClose,
   onSaveEvent,
   onDeleteEvent,
@@ -324,13 +329,13 @@ export function KalenderDayModal({
     }
 
     if (initialCreateMode) {
-      setDraft(createEmptyDraft());
+      setDraft(createEmptyDraft(initialStartTime));
       setSelectedEventId(null);
       setMode('form');
       return;
     }
 
-    setDraft(createEmptyDraft());
+    setDraft(createEmptyDraft(initialStartTime));
     if (scheduledEvents.length === 0) {
       setSelectedEventId(null);
       setMode('form');
@@ -342,7 +347,7 @@ export function KalenderDayModal({
       setMode('day-list');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openDate, initialEditEvent, initialFocusedEvent, initialCreateMode, anchorEl]);
+  }, [openDate, initialEditEvent, initialFocusedEvent, initialCreateMode, initialStartTime, anchorEl]);
 
   const updatePosition = useCallback(() => {
     const el = popoverRef.current;
@@ -713,7 +718,7 @@ export function KalenderDayModal({
                   onClick={() => onOpenFullDayView(activeEvent.date)}
                   className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[9px] border border-[#DCE8E4] bg-white px-3 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F5F8F7]"
                 >
-                  Detail Hari
+                  Buka Mode Hari
                 </button>
               ) : (
                 <button
@@ -830,7 +835,7 @@ export function KalenderDayModal({
                 onClick={() => onOpenFullDayView(openDate)}
                 className="inline-flex h-9 items-center justify-center rounded-[9px] border border-[#DCE8E4] bg-white px-3 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F5F8F7]"
               >
-                Detail Hari
+                Buka Mode Hari
               </button>
             ) : (
               <button

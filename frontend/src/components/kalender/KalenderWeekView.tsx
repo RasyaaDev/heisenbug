@@ -76,7 +76,7 @@ export function KalenderWeekView({
             [
               { id: 'month', label: 'Bulan' },
               { id: 'week', label: 'Minggu' },
-              { id: 'day', label: 'Detail Hari' },
+              { id: 'day', label: 'Hari' },
             ] as const
           ).map((item) => (
             <button

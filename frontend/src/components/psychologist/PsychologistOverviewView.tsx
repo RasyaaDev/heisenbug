@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   CareBookingPsychologistDto,
   PsychologistDashboardStats,
   PsychologistProfileDto,
 } from '../../types/api';
-import { formatCareBadgeDate, formatSlotShortDate } from '../../utils/careStorage';
-import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
-import { CARE_CATEGORY_META, getLoadBarColor } from './psychologistHelpers';
+import { getTodayIsoDate } from '../../utils/dashboardUtils';
+import { shiftIsoDate } from '../../utils/kalenderStorage';
+import { getClientAvatarUrl } from './psychologistHelpers';
+import type { SessionFilterHint } from './PsychologistSessionsView';
 
 interface PsychologistOverviewViewProps {
   greeting: string;
@@ -14,15 +15,108 @@ interface PsychologistOverviewViewProps {
   profile: PsychologistProfileDto;
   stats: PsychologistDashboardStats;
   bookings: CareBookingPsychologistDto[];
-  mutatingId: string | null;
-  togglingAccepting: boolean;
-  onToggleAccepting: (next: boolean) => void;
-  onQuickConfirm: (booking: CareBookingPsychologistDto) => void;
-  onQuickDecline: (booking: CareBookingPsychologistDto) => void;
-  onQuickComplete: (booking: CareBookingPsychologistDto) => void;
   onInspectBooking: (bookingId: string) => void;
-  onOpenSessions: () => void;
+  onOpenSessions: (filter?: SessionFilterHint['filter']) => void;
   onOpenAvailability: () => void;
+}
+
+const WEEKDAY_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
+const MONTH_NAMES = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+] as const;
+
+function getMondayIso(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  const day = parsed.getUTCDay(); // 0=Sun..6=Sat
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  return shiftIsoDate(isoDate, diffToMon);
+}
+
+function ReportTileIcon({ kind }: { kind: 'pending' | 'today' | 'upcoming' | 'completed' }) {
+  switch (kind) {
+    case 'pending':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17.5A2.5 2.5 0 0 1 20 7.5V16.5A2.5 2.5 0 0 1 17.5 19H6.5A2.5 2.5 0 0 1 4 16.5V7.5Z"
+            stroke="currentColor"
+            strokeWidth="1.9"
+          />
+          <path d="M4.5 8L12 13L19.5 8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+      );
+    case 'today':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.9" />
+          <path d="M12 7.5V12L15 14" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+      );
+    case 'upcoming':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" strokeWidth="1.9" />
+          <path d="M8 3.2V6.5M16 3.2V6.5M3.5 10H20.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+      );
+    case 'completed':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.9" />
+          <path d="M8.5 12.2L11 14.7L15.8 9.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+  }
+}
+
+function FormatMiniIcon({ format }: { format: 'video' | 'chat' }) {
+  if (format === 'video') {
+    return (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="6.5" width="13" height="11" rx="2.5" stroke="currentColor" strokeWidth="2" />
+        <path d="M16 10.2L21 7.5V16.5L16 13.8V10.2Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 6.5A2.5 2.5 0 0 1 7.5 4H16.5A2.5 2.5 0 0 1 19 6.5V13.5A2.5 2.5 0 0 1 16.5 16H10L6 19.5V16H7.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function getTimelinePillPalette(status: CareBookingPsychologistDto['status']): {
+  bg: string;
+  ink: string;
+  label: string;
+} {
+  switch (status) {
+    case 'pending':
+      return { bg: '#B83D2B', ink: '#FFFFFF', label: 'Menunggu' };
+    case 'confirmed':
+      return { bg: '#2A4B6C', ink: '#FFFFFF', label: 'Terkonfirmasi' };
+    case 'completed':
+      return { bg: '#288276', ink: '#FFFFFF', label: 'Selesai' };
+    default:
+      return { bg: '#566778', ink: '#FFFFFF', label: 'Ditutup' };
+  }
 }
 
 export function PsychologistOverviewView({
@@ -31,392 +125,294 @@ export function PsychologistOverviewView({
   profile,
   stats,
   bookings,
-  mutatingId,
-  togglingAccepting,
-  onToggleAccepting,
-  onQuickConfirm,
-  onQuickDecline,
-  onQuickComplete,
   onInspectBooking,
   onOpenSessions,
   onOpenAvailability,
 }: PsychologistOverviewViewProps) {
-  const tzLabel = getTimezoneShortLabel(timezone);
-  const categoryMeta = CARE_CATEGORY_META[profile.category];
-  const pendingBookings = bookings.filter((b) => b.status === 'pending');
-  const confirmedBookings = bookings.filter((b) => b.status === 'confirmed');
-  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
+  const todayIso = useMemo(() => getTodayIsoDate(timezone), [timezone]);
+  const [weekOffset, setWeekOffset] = useState(0);
 
-  useEffect(() => {
-    if (!confirmDeclineId) return;
-    const t = window.setTimeout(() => setConfirmDeclineId(null), 4000);
-    return () => window.clearTimeout(t);
-  }, [confirmDeclineId]);
+  const weekStartIso = useMemo(() => {
+    const baseMonday = getMondayIso(todayIso);
+    return shiftIsoDate(baseMonday, weekOffset * 7);
+  }, [todayIso, weekOffset]);
 
-  const kpiCards = [
+  const weekDays = useMemo(() => {
+    return Array.from({ length: 7 }, (_, idx) => {
+      const iso = shiftIsoDate(weekStartIso, idx);
+      const dayNum = Number(iso.slice(8, 10));
+      return {
+        iso,
+        short: WEEKDAY_SHORT[idx] ?? 'Sen',
+        dayNum,
+        isToday: iso === todayIso,
+      };
+    });
+  }, [weekStartIso, todayIso]);
+
+  const monthHeading = useMemo(() => {
+    const midIso = weekDays[3]?.iso ?? weekStartIso;
+    const year = midIso.slice(0, 4);
+    const monthIdx = Math.max(0, Math.min(11, Number(midIso.slice(5, 7)) - 1));
+    return `${MONTH_NAMES[monthIdx]} ${year}`;
+  }, [weekDays, weekStartIso]);
+
+  const weekBookings = useMemo(() => {
+    const start = weekDays[0]?.iso ?? weekStartIso;
+    const end = weekDays[6]?.iso ?? shiftIsoDate(weekStartIso, 6);
+    return bookings
+      .filter((b) => b.status !== 'cancelled' && b.status !== 'declined')
+      .filter((b) => b.session_date >= start && b.session_date <= end)
+      .sort((a, b) => {
+        if (a.session_date !== b.session_date) {
+          return a.session_date.localeCompare(b.session_date);
+        }
+        return a.time_start.localeCompare(b.time_start);
+      });
+  }, [bookings, weekDays, weekStartIso]);
+
+  const reportCards: Array<{
+    kind: 'pending' | 'today' | 'upcoming' | 'completed';
+    label: string;
+    value: number;
+    tileBg: string;
+    filter: SessionFilterHint['filter'];
+  }> = [
     {
-      label: 'MENUNGGU KONFIRMASI',
+      kind: 'pending',
+      label: 'Menunggu',
       value: stats.pending_count,
-      sub: stats.pending_count > 0 ? 'Perlu respon jadwal' : 'Antrean bersih',
-      bg: stats.pending_count > 0 ? '#FBF2DE' : '#F7FAF9',
-      accent: stats.pending_count > 0 ? '#7A5216' : '#4B5B58',
+      tileBg: '#2A4B6C',
+      filter: 'pending',
     },
     {
-      label: 'SESI HARI INI',
+      kind: 'today',
+      label: 'Hari Ini',
       value: stats.today_count,
-      sub: 'Sesi aktif hari ini',
-      bg: '#E8F3EE',
-      accent: '#234A42',
+      tileBg: '#288276',
+      filter: 'confirmed',
     },
     {
-      label: 'JADWAL MENDATANG',
+      kind: 'upcoming',
+      label: 'Terjadwal',
       value: stats.upcoming_count,
-      sub: 'Sudah terkonfirmasi',
-      bg: '#F7FAF9',
-      accent: '#234A42',
+      tileBg: '#B83D2B',
+      filter: 'confirmed',
     },
     {
-      label: 'SESI SELESAI',
+      kind: 'completed',
+      label: 'Selesai',
       value: stats.completed_count,
-      sub: 'Tercatat dengan catatan klinis',
-      bg: '#F7FAF9',
-      accent: '#4B5B58',
+      tileBg: '#4B63A6',
+      filter: 'completed',
     },
   ];
+
+  const statusLine =
+    stats.pending_count > 0
+      ? `${stats.pending_count} permintaan menunggu · ${stats.today_count} sesi hari ini`
+      : stats.today_count > 0
+        ? `${stats.today_count} sesi siap berlangsung hari ini`
+        : 'Antrean bersih · Siap menerima jadwal baru';
 
   return (
     <div className="flex w-full flex-col gap-5">
       <section
-        className="relative overflow-hidden rounded-[20px] border border-[#D8E7E1] px-6 py-5 sm:px-7"
+        className="relative overflow-hidden rounded-[20px] px-5 py-5 text-white sm:px-7"
         style={{
-          background: 'linear-gradient(120deg, #E8F4EE 0%, #EEF7F3 58%, #D8ECE4 100%)',
+          background: 'linear-gradient(125deg, #2A4B6C 0%, #355C82 65%, #3E6B96 100%)',
         }}
       >
-        <div
+        <svg
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-14 h-[190px] w-[260px] rounded-full bg-[#B9DCD2] opacity-45 blur-[55px]"
-        />
+          width="112"
+          height="112"
+          viewBox="0 0 112 112"
+          fill="none"
+          className="pointer-events-none absolute -bottom-6 -right-4 opacity-20"
+        >
+          <circle cx="56" cy="56" r="40" stroke="white" strokeWidth="16" strokeDasharray="175 80" />
+        </svg>
 
-        <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="flex items-start gap-4">
-            <div
-              style={{ backgroundColor: categoryMeta.avatarBg }}
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-white/80 bg-white/70"
-            >
-              <img
-                src={profile.avatar_url}
-                alt={profile.display_name}
-                className="h-12 w-12 object-contain"
-              />
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex h-6 items-center rounded-[8px] bg-white/85 px-2.5 font-uwind-mono text-[10.5px] font-bold uppercase tracking-[0.04em] text-[#234A42]">
-                  PORTAL PSIKOLOG MITRA
-                </span>
-                <span className="inline-flex h-6 items-center rounded-[8px] bg-[#2F5952]/10 px-2.5 text-[11px] font-semibold text-[#234A42]">
-                  {profile.sipp_number}
-                </span>
-                <span
-                  style={{ backgroundColor: categoryMeta.bg, color: categoryMeta.ink }}
-                  className="inline-flex h-6 items-center rounded-[8px] px-2.5 text-[11px] font-bold"
-                >
-                  {categoryMeta.label}
-                </span>
-              </div>
-              <h1 className="mt-2 text-[22px] font-bold leading-[28px] tracking-[-0.02em] text-[#111817] sm:text-[26px] sm:leading-[32px]">
-                {greeting}, {profile.display_name}
-              </h1>
-              <p className="mt-1 text-[13.5px] text-[#4E605C]">
-                Kelola permintaan konseling masuk, tautan ruang sesi privat, dan catatan klinis dengan privasi jurnal klien tetap terisolasi.
-              </p>
-            </div>
+        <div className="relative z-10 flex items-center gap-4 sm:gap-5">
+          <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[18px] bg-white/14 p-1.5 sm:h-[88px] sm:w-[88px]">
+            <img
+              src={profile.avatar_url}
+              alt={profile.display_name}
+              className="h-full w-full object-contain"
+            />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={togglingAccepting}
-              onClick={() => onToggleAccepting(!profile.is_accepting_bookings)}
-              className={`inline-flex h-10 items-center gap-2 rounded-[12px] border px-4 text-[12.5px] font-bold transition-colors disabled:opacity-55 ${
-                profile.is_accepting_bookings
-                  ? 'border-[#2F5952] bg-[#2F5952] text-white hover:bg-[#244741]'
-                  : 'border-[#D4E4DE] bg-white text-[#4B5B58] hover:bg-[#F5F9F8]'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  profile.is_accepting_bookings ? 'bg-[#8EE5B8]' : 'bg-[#B7C7C3]'
-                }`}
-              />
-              <span>
-                {profile.is_accepting_bookings ? 'Menerima Booking' : 'Booking Dijeda'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenAvailability}
-              className="inline-flex h-10 items-center justify-center rounded-[12px] border border-[#D4E4DE] bg-white px-4 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F7FAF9]"
-            >
-              Atur Slot Praktik
-            </button>
+          <div className="min-w-0">
+            <h2 className="truncate text-[19px] font-bold leading-[25px] tracking-[-0.015em] text-white sm:text-[22px] sm:leading-[28px]">
+              {greeting}, {profile.display_name}
+            </h2>
+            <p className="mt-1 text-[13.5px] font-medium text-[#DCE6F0]">{statusLine}</p>
           </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        {kpiCards.map((card) => (
-          <div
-            key={card.label}
-            style={{ backgroundColor: card.bg }}
-            className="rounded-[16px] border border-[#E3ECEA] px-4 py-4"
+      <section aria-label="Laporan sesi">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-[15px] font-bold text-[#0F1B26]">Laporan</h2>
+          <button
+            type="button"
+            onClick={() => onOpenSessions('all')}
+            className="text-[12.5px] font-semibold text-[#2A4B6C] hover:underline"
           >
-            <p
-              style={{ color: card.accent }}
-              className="font-uwind-mono text-[10.5px] font-bold uppercase tracking-[0.04em]"
-            >
-              {card.label}
-            </p>
-            <p className="mt-1.5 text-[28px] font-bold leading-[32px] tracking-[-0.02em] text-[#111817]">
-              {card.value}
-            </p>
-            <p className="mt-1 text-[12px] text-[#566562]">{card.sub}</p>
-          </div>
-        ))}
-      </div>
+            Semua sesi
+          </button>
+        </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <section className="rounded-[18px] border border-[#E3ECEA] bg-white p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-[16px] font-bold text-[#111817]">
-                Antrean Konfirmasi Masuk ({pendingBookings.length})
-              </h2>
-              <p className="mt-0.5 text-[12.5px] text-[#566562]">
-                Tinjau kecocokan jadwal dan konfirmasi untuk menerbitkan tautan ruang sesi.
-              </p>
-            </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {reportCards.map((card) => (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => onOpenSessions(card.filter)}
+              className="group flex flex-col items-center justify-center gap-2.5 rounded-[18px] border border-[#E2E8EE] bg-white px-3 py-4 text-center transition-all duration-150 hover:-translate-y-0.5 hover:border-[#B9C7D6] hover:shadow-[0_8px_20px_rgba(15,27,38,0.06)]"
+            >
+              <span
+                style={{ backgroundColor: card.tileBg }}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[13px] text-white shadow-xs"
+              >
+                <ReportTileIcon kind={card.kind} />
+              </span>
+              <span className="text-[12px] font-semibold text-[#566778]">{card.label}</span>
+              <span className="font-uwind-mono text-[22px] font-bold leading-[26px] text-[#0F1B26]">
+                {card.value}
+              </span>
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={onOpenAvailability}
+            className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#B9C7D6] bg-white/75 px-3 py-4 text-center text-[#2A4B6C] transition-colors hover:border-[#2A4B6C] hover:bg-white sm:col-span-1"
+          >
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-[13px] bg-[#EAF1F7] text-[#2A4B6C]">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+              </svg>
+            </span>
+            <span className="text-[12px] font-semibold text-[#1E3A56]">Atur Slot</span>
+          </button>
+        </div>
+      </section>
+
+      <section
+        aria-label="Kalender jadwal sesi mingguan"
+        className="rounded-[20px] border border-[#E2E8EE] bg-white p-4 sm:p-5"
+      >
+        <div className="flex items-center justify-between gap-2 pb-4">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={onOpenSessions}
-              className="text-[12.5px] font-semibold text-[#2F5952] hover:underline"
+              aria-label="Pekan sebelumnya"
+              onClick={() => setWeekOffset((prev) => prev - 1)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-[#566778] transition-colors hover:bg-[#F1F5F8] hover:text-[#0F1B26]"
             >
-              Lihat Semua →
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M15 6L9 12L15 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-label="Pekan berikutnya"
+              onClick={() => setWeekOffset((prev) => prev + 1)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-[#566778] transition-colors hover:bg-[#F1F5F8] hover:text-[#0F1B26]"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
           </div>
 
-          {pendingBookings.length === 0 ? (
-            <div className="mt-4 rounded-[14px] border border-dashed border-[#D2E2DC] bg-[#F8FBFA] px-5 py-9 text-center">
-              <p className="text-[14px] font-bold text-[#111817]">
-                Semua permintaan masuk sudah ditangani
-              </p>
-              <p className="mt-1 text-[12.5px] text-[#566562]">
-                Permintaan booking baru dari pengguna Care akan muncul otomatis di sini.
-              </p>
+          <h2 className="text-[14.5px] font-bold text-[#0F1B26]">{monthHeading}</h2>
+
+          <button
+            type="button"
+            onClick={() => setWeekOffset(0)}
+            disabled={weekOffset === 0}
+            className="inline-flex h-8 items-center rounded-[8px] border border-[#E2E8EE] px-2.5 text-[12px] font-semibold text-[#2A4B6C] transition-colors hover:bg-[#EAF1F7] disabled:opacity-45"
+          >
+            Hari ini
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 border-b border-[#EDF1F5] pb-3 text-center">
+          {weekDays.map((day) => (
+            <div key={day.iso} className="flex flex-col items-center gap-1">
+              <span className="text-[11px] font-medium text-[#566778]">{day.short}</span>
+              <span
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-uwind-mono text-[12.5px] font-bold ${
+                  day.isToday
+                    ? 'bg-[#2A4B6C] text-white'
+                    : 'text-[#0F1B26]'
+                }`}
+              >
+                {day.dayNum}
+              </span>
             </div>
-          ) : (
-            <div className="mt-4 flex flex-col gap-3">
-              {pendingBookings.map((booking) => {
-                const busy = mutatingId === booking.id;
-                const snapshot = booking.shared_load_snapshot;
-                return (
-                  <article
-                    key={booking.id}
-                    className="rounded-[16px] border border-[#E5EEEC] bg-[#FCFDFC] p-4 transition-colors hover:border-[#CFE0D9]"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex h-6 items-center rounded-[8px] bg-[#FBF0D9] px-2.5 text-[11px] font-bold text-[#7A5216]">
-                            Menunggu
-                          </span>
-                          <span className="font-uwind-mono text-[11px] font-semibold text-[#5E6E6B]">
-                            {booking.ref_code}
-                          </span>
-                          <span className="inline-flex h-6 items-center rounded-[8px] bg-[#EFF5F1] px-2.5 text-[11px] font-semibold text-[#234A42]">
-                            {booking.format === 'video' ? 'Video Call' : 'Chat Terstruktur'}
-                          </span>
-                        </div>
-                        <h3 className="mt-2 text-[15px] font-bold text-[#111817]">
-                          {booking.client_name}
-                        </h3>
-                        <p className="mt-0.5 font-uwind-mono text-[12px] font-semibold text-[#2F5952]">
-                          {formatSlotShortDate(booking.session_date)} · {booking.time_start} -{' '}
-                          {booking.time_end} {tzLabel}
-                        </p>
-                      </div>
+          ))}
+        </div>
 
-                      <button
-                        type="button"
-                        onClick={() => onInspectBooking(booking.id)}
-                        className="inline-flex h-8 items-center rounded-[10px] border border-[#DCE8E4] bg-white px-3 text-[12px] font-semibold text-[#111817] hover:bg-[#F4F8F7]"
-                      >
-                        Detail
-                      </button>
-                    </div>
-
-                    {booking.client_note && (
-                      <p className="mt-3 rounded-[12px] bg-[#F4F8F6] px-3.5 py-2.5 text-[13px] leading-[19.5px] text-[#354643]">
-                        "{booking.client_note}"
-                      </p>
-                    )}
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#EDF3F1] pt-3">
-                      {booking.share_weekly_load && snapshot && snapshot.points.length > 0 ? (
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-6 items-end gap-1" aria-label="Skor beban 7 hari">
-                            {snapshot.points.map((pt) => (
-                              <span
-                                key={pt.date}
-                                title={`${pt.day_label}: ${pt.load_level}/5`}
-                                style={{
-                                  height: `${Math.max(25, (pt.load_level / 5) * 100)}%`,
-                                  backgroundColor: getLoadBarColor(pt.load_level),
-                                }}
-                                className="w-2 rounded-[3px]"
-                              />
-                            ))}
-                          </div>
-                          <span className="text-[11.5px] font-semibold text-[#234A42]">
-                            Skor beban 7 hari: {snapshot.average_load}/5 (tanpa teks jurnal)
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-[11.5px] font-medium text-[#5E6E6B]">
-                          Privasi penuh · Skor beban 7 hari tidak dibagikan
-                        </span>
-                      )}
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => {
-                            if (confirmDeclineId === booking.id) {
-                              setConfirmDeclineId(null);
-                              onQuickDecline(booking);
-                            } else {
-                              setConfirmDeclineId(booking.id);
-                            }
-                          }}
-                          className={`inline-flex h-9 items-center justify-center rounded-[10px] px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50 ${
-                            confirmDeclineId === booking.id
-                              ? 'bg-[#8E3522] text-white hover:bg-[#752B1B]'
-                              : 'bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DDD6]'
-                          }`}
-                        >
-                          {confirmDeclineId === booking.id ? 'Yakin Tolak?' : 'Tolak'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => onQuickConfirm(booking)}
-                          className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#2F5952] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#244741] disabled:opacity-50"
-                        >
-                          {busy ? 'Memproses...' : 'Terima & Kirim Link'}
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section className="rounded-[18px] border border-[#E3ECEA] bg-white p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-[16px] font-bold text-[#111817]">
-                Agenda Sesi Terkonfirmasi ({confirmedBookings.length})
-              </h2>
-              <p className="mt-0.5 text-[12.5px] text-[#566562]">
-                Sesi siap jalan lengkap dengan ruang privat dan catatan klinis.
-              </p>
-            </div>
-          </div>
-
-          {confirmedBookings.length === 0 ? (
-            <div className="mt-4 rounded-[14px] border border-dashed border-[#D2E2DC] bg-[#F8FBFA] px-5 py-9 text-center">
-              <p className="text-[14px] font-bold text-[#111817]">Belum ada sesi terkonfirmasi</p>
-              <p className="mt-1 text-[12.5px] text-[#566562]">
-                Sesi yang kamu terima dari antrean akan langsung tampil di jadwal ini.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-4 flex flex-col gap-3">
-              {confirmedBookings.map((booking) => {
-                const badge = formatCareBadgeDate(booking.session_date);
-                const busy = mutatingId === booking.id;
-                return (
-                  <article
-                    key={booking.id}
-                    className="flex flex-col gap-3 rounded-[16px] border border-[#DCEAE4] bg-white p-4"
-                  >
-                    <div className="flex items-start gap-3.5">
-                      <div className="flex h-[68px] w-[84px] shrink-0 flex-col items-center justify-center rounded-[14px] bg-[#E8F3EE] text-center">
-                        <span className="font-uwind-mono text-[9.5px] font-bold text-[#2F5952]">
-                          {badge.dayLabel.slice(0, 3)}
-                        </span>
-                        <span className="mt-0.5 text-[16px] font-bold leading-[20px] text-[#111817]">
-                          {badge.dateShort}
-                        </span>
-                        <span className="mt-0.5 font-uwind-mono text-[10.5px] font-semibold text-[#234A42]">
-                          {booking.time_start} {tzLabel}
-                        </span>
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex h-5 items-center rounded-[7px] bg-[#E4F2EC] px-2 text-[10.5px] font-bold text-[#234A42]">
-                            Terkonfirmasi
-                          </span>
-                          <span className="font-uwind-mono text-[10.5px] font-semibold text-[#5E6E6B]">
-                            {booking.ref_code}
-                          </span>
-                        </div>
-                        <h3 className="mt-1 truncate text-[15px] font-bold text-[#111817]">
-                          {booking.client_name}
-                        </h3>
-                        <p className="mt-0.5 text-[12px] text-[#566562]">
-                          {booking.format === 'video' ? 'Online Video Call (50 mnt)' : 'Chat Terstruktur (50 mnt)'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF3F1] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => onInspectBooking(booking.id)}
-                        className="inline-flex h-9 flex-1 items-center justify-center rounded-[10px] border border-[#DCE8E4] bg-white px-3 text-[12px] font-semibold text-[#111817] hover:bg-[#F5F9F8]"
-                      >
-                        Buka Ruang &amp; Catatan
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onQuickComplete(booking)}
-                        className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[#E8F3EE] px-3.5 text-[12px] font-semibold text-[#234A42] hover:bg-[#D8ECE3] disabled:opacity-50"
-                      >
-                        Tandai Selesai
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mt-4 rounded-[14px] border border-[#E5EEEC] bg-[#F7FAF9] p-3.5 text-[12px] leading-[18px] text-[#4E605C]">
-            <p className="font-bold text-[#234A42]">Prinsip Isolasi Kanal Care</p>
-            <p className="mt-0.5">
-              Catatan klinis yang kamu tulis hanya tersimpan di ruang psikolog. Teks curhat harian klien tidak pernah dibagikan ke sesi Care.
+        {weekBookings.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+            <p className="text-[13.5px] font-semibold text-[#0F1B26]">
+              Belum ada sesi terjadwal pada pekan ini
             </p>
+            <button
+              type="button"
+              onClick={onOpenAvailability}
+              className="inline-flex h-9 items-center rounded-[10px] bg-[#EAF1F7] px-3.5 text-[12.5px] font-semibold text-[#1E3A56] transition-colors hover:bg-[#DCE7F2]"
+            >
+              Atur jadwal praktik
+            </button>
           </div>
-        </section>
-      </div>
+        ) : (
+          <div className="mt-4 flex flex-col gap-2.5">
+            {weekBookings.map((booking) => {
+              const pill = getTimelinePillPalette(booking.status);
+              const dayIdx = weekDays.findIndex((d) => d.iso === booking.session_date);
+              const dayShort = dayIdx >= 0 ? weekDays[dayIdx]?.short : '';
+              const dayNum = dayIdx >= 0 ? weekDays[dayIdx]?.dayNum : '';
+              const avatarSrc = getClientAvatarUrl(booking.client_id || booking.client_name);
+
+              return (
+                <button
+                  key={booking.id}
+                  type="button"
+                  onClick={() => onInspectBooking(booking.id)}
+                  style={{ backgroundColor: pill.bg, color: pill.ink }}
+                  className="group flex w-full items-center justify-between gap-3 rounded-full px-3.5 py-2 text-left shadow-xs transition-transform duration-150 hover:scale-[1.01]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <img
+                      src={avatarSrc}
+                      alt={booking.client_name}
+                      className="h-7 w-7 shrink-0 rounded-full border border-white/60 bg-white object-cover"
+                    />
+                    <span className="truncate text-[13px] font-bold">{booking.client_name}</span>
+                    <span className="hidden items-center gap-1 rounded-full bg-white/18 px-2 py-0.5 text-[11px] font-semibold sm:inline-flex">
+                      <FormatMiniIcon format={booking.format} />
+                      <span>{pill.label}</span>
+                    </span>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2 font-uwind-mono text-[11.5px] font-semibold text-white/95">
+                    <span>
+                      {dayShort} {dayNum}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{booking.time_start}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

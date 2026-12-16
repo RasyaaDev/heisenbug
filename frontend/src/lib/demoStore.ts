@@ -2,6 +2,7 @@ import type {
   AccountRole,
   CapacityStatus,
   CapacitySummary,
+  CareBookingPsychologistDto,
   CreateManualPlanPayload,
   CreateManualTaskPayload,
   DailyPlan,
@@ -11,9 +12,15 @@ import type {
   OnboardingProfile,
   PlanHistoryItem,
   PlanTask,
+  PsychologistDashboardDto,
+  PsychologistDashboardStats,
+  PsychologistProfileDto,
   PublicUser,
   ScheduleWarning,
+  SharedLoadDayPoint,
   TaskFactors,
+  UpdatePsychologistBookingPayload,
+  UpdatePsychologistProfilePayload,
   UpdateTaskPayload,
   UpsertOnboardingPayload,
   WorkBreak,
@@ -22,12 +29,20 @@ import { getTodayIsoDate } from '../utils/dashboardUtils';
 import { shiftIsoDate } from '../utils/kalenderStorage';
 
 const DEMO_ACTIVE_KEY = 'uwind_demo_active_v1';
+const DEMO_ROLE_KEY = 'uwind_demo_role_v1';
 const DEMO_STATE_KEY = 'uwind_demo_state_v1';
+const DEMO_PSY_STATE_KEY = 'uwind_demo_psychologist_state_v1';
 
 interface DemoState {
   user: PublicUser;
   onboarding: OnboardingProfile;
   plans: PlanHistoryItem[];
+}
+
+interface PsychologistDemoState {
+  user: PublicUser;
+  profile: PsychologistProfileDto;
+  bookings: CareBookingPsychologistDto[];
 }
 
 function makeUuidLike(prefix: string): string {
@@ -418,6 +433,256 @@ function writeDemoState(state: DemoState): void {
   }
 }
 
+function buildDemoLoadPoints(todayIso: string, values: number[]): SharedLoadDayPoint[] {
+  const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  return values.map((load, idx) => {
+    const date = shiftIsoDate(todayIso, idx - values.length);
+    const parsed = new Date(`${date}T00:00:00Z`);
+    const dayLabel = dayNames[parsed.getUTCDay()] ?? 'Sen';
+    return {
+      date,
+      day_label: dayLabel,
+      load_level: load,
+    };
+  });
+}
+
+function createInitialPsychologistDemoState(): PsychologistDemoState {
+  const timezone = 'Asia/Jakarta';
+  const todayIso = getTodayIsoDate(timezone);
+  const tomorrowIso = shiftIsoDate(todayIso, 1);
+  const inTwoDaysIso = shiftIsoDate(todayIso, 2);
+  const inThreeDaysIso = shiftIsoDate(todayIso, 3);
+  const twoDaysAgoIso = shiftIsoDate(todayIso, -2);
+  const fourDaysAgoIso = shiftIsoDate(todayIso, -4);
+  const nowIso = new Date().toISOString();
+
+  const user: PublicUser = {
+    id: 'demo-psy-user-0001',
+    nama: 'Dr. Nadia Larasati, M.Psi. (Demo)',
+    usn: 'dr_nadia_demo',
+    email: 'demo-psikolog@uwind.local',
+    timezone,
+    role: 'worker',
+    account_role: 'psychologist',
+    piko_nickname: null,
+    personal_focus: null,
+    avatar_id: 'avatar-01',
+    nudges_enabled: false,
+    email_verified: true,
+    email_verified_at: nowIso,
+    auth_providers: ['password'],
+    last_login_at: nowIso,
+    created_at: nowIso,
+  };
+
+  const profile: PsychologistProfileDto = {
+    id: 'demo-psy-profile-0001',
+    user_id: user.id,
+    display_name: 'Dr. Nadia Larasati, M.Psi.',
+    full_title: 'Dr. Nadia Larasati, M.Psi., Psikolog Klinis',
+    category: 'stres_kerja',
+    sipp_number: 'SIPP 0482-19-2-1',
+    education: 'Magister Psikologi Profesi Klinis · Universitas Indonesia',
+    languages: 'Indonesia & Inggris',
+    formats: ['video', 'chat'],
+    summary:
+      'Bantu urai tekanan deadline kerja, kelelahan emosional, dan susun batas istirahat sehat.',
+    approach:
+      'Pendekatan CBT & Acceptance Therapy untuk mengurai stres kerja dan kelelahan emosional dengan langkah realistis sesuai kapasitas energi harianmu.',
+    suitable_for: [
+      'Merasa lelah terus meski sudah libur akhir pekan.',
+      'Susah berhenti memikirkan kerjaan setelah jam pulang.',
+      'Butuh ruang aman untuk menyusun batas diri tanpa rasa bersalah.',
+    ],
+    avatar_url: '/care/mascots/psikolog-1.png',
+    availability: {
+      days: [1, 2, 3, 4, 5, 6],
+      slots: ['10:00', '13:00', '14:00', '16:00', '19:00'],
+    },
+    is_accepting_bookings: true,
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+
+  const loadPointsA = buildDemoLoadPoints(todayIso, [3, 4, 4, 5, 4, 3, 4]);
+  const loadPointsB = buildDemoLoadPoints(todayIso, [2, 3, 3, 4, 4, 3, 3]);
+
+  const bookings: CareBookingPsychologistDto[] = [
+    {
+      id: 'demo-booking-1',
+      ref_code: '#UW-CARE-401',
+      client_id: 'demo-client-1',
+      client_name: 'Raka Pratama',
+      client_email: 'raka.pratama@mail.local',
+      format: 'video',
+      session_date: tomorrowIso,
+      time_start: '14:00',
+      time_end: '14:50',
+      client_note:
+        'Belakangan susah tidur karena kepikiran deadline sprint dan sering merasa bersalah kalau ambil istirahat sore.',
+      share_weekly_load: true,
+      shared_load_snapshot: {
+        days_recorded: 7,
+        average_load: 3.9,
+        peak_day: loadPointsA[3]?.day_label ?? 'Rab',
+        peak_load: 5,
+        points: loadPointsA,
+      },
+      status: 'pending',
+      meeting_link: null,
+      psychologist_response_note: '',
+      clinical_notes: '',
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-booking-2',
+      ref_code: '#UW-CARE-402',
+      client_id: 'demo-client-2',
+      client_name: 'Salsa Maharani',
+      client_email: 'salsa.m@mail.local',
+      format: 'chat',
+      session_date: inTwoDaysIso,
+      time_start: '19:00',
+      time_end: '19:50',
+      client_note:
+        'Ingin diskusi cara menghadapi tekanan skripsi sambil magang paruh waktu agar tidak burnout lagi.',
+      share_weekly_load: false,
+      shared_load_snapshot: null,
+      status: 'pending',
+      meeting_link: null,
+      psychologist_response_note: '',
+      clinical_notes: '',
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-booking-3',
+      ref_code: '#UW-CARE-398',
+      client_id: 'demo-client-3',
+      client_name: 'Dimas Wijaya',
+      client_email: 'dimas.w@mail.local',
+      format: 'video',
+      session_date: todayIso,
+      time_start: '16:00',
+      time_end: '16:50',
+      client_note:
+        'Lanjutan sesi minggu lalu untuk evaluasi batas jam kerja dan latihan grounding saat cemas malam.',
+      share_weekly_load: true,
+      shared_load_snapshot: {
+        days_recorded: 7,
+        average_load: 3.1,
+        peak_day: loadPointsB[3]?.day_label ?? 'Kam',
+        peak_load: 4,
+        points: loadPointsB,
+      },
+      status: 'confirmed',
+      meeting_link: 'https://meet.uwind.app/care/uwcare398',
+      psychologist_response_note:
+        'Ruang sesi sudah siap. Kamera boleh dimatikan di 10 menit awal kalau masih butuh penyesuaian.',
+      clinical_notes:
+        'Sesi awal menunjukkan pemicu utama cemas berasal dari pesan kerja larut malam. Fokus hari ini: cek implementasi jam tutup notifikasi.',
+      created_at: fourDaysAgoIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-booking-4',
+      ref_code: '#UW-CARE-405',
+      client_id: 'demo-client-4',
+      client_name: 'Alya Putri',
+      client_email: 'alya.putri@mail.local',
+      format: 'chat',
+      session_date: inThreeDaysIso,
+      time_start: '10:00',
+      time_end: '10:50',
+      client_note: 'Butuh teman diskusi untuk menyusun ulang ekspektasi di tempat kerja baru.',
+      share_weekly_load: false,
+      shared_load_snapshot: null,
+      status: 'confirmed',
+      meeting_link: 'https://meet.uwind.app/care/uwcare405',
+      psychologist_response_note: 'Jadwal terkonfirmasi. Sampai jumpa di ruang chat terstruktur.',
+      clinical_notes: '',
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-booking-5',
+      ref_code: '#UW-CARE-389',
+      client_id: 'demo-client-5',
+      client_name: 'Bagas Prakoso',
+      client_email: 'bagas.p@mail.local',
+      format: 'video',
+      session_date: twoDaysAgoIso,
+      time_start: '13:00',
+      time_end: '13:50',
+      client_note: 'Susah fokus karena overthinking evaluasi kinerja kuartal.',
+      share_weekly_load: true,
+      shared_load_snapshot: {
+        days_recorded: 7,
+        average_load: 3.6,
+        peak_day: 'Sel',
+        peak_load: 4,
+        points: loadPointsB,
+      },
+      status: 'completed',
+      meeting_link: 'https://meet.uwind.app/care/uwcare389',
+      psychologist_response_note: 'Terima kasih sudah berbagi hari ini, Bagas.',
+      clinical_notes:
+        'Latihan cognitive reframing berjalan baik. Klien sepakat membagi target harian maksimal 3 tugas inti dan menjadwalkan jeda rehat siang.',
+      created_at: fourDaysAgoIso,
+      updated_at: twoDaysAgoIso,
+    },
+    {
+      id: 'demo-booking-6',
+      ref_code: '#UW-CARE-381',
+      client_id: 'demo-client-6',
+      client_name: 'Nisa Ramadhani',
+      client_email: 'nisa.r@mail.local',
+      format: 'chat',
+      session_date: fourDaysAgoIso,
+      time_start: '16:00',
+      time_end: '16:50',
+      client_note: 'Ingin menjadwalkan ulang ke pekan depan karena ada kegiatan kampus mendadak.',
+      share_weekly_load: false,
+      shared_load_snapshot: null,
+      status: 'cancelled',
+      meeting_link: null,
+      psychologist_response_note: '',
+      clinical_notes: '',
+      created_at: fourDaysAgoIso,
+      updated_at: fourDaysAgoIso,
+    },
+  ];
+
+  return { user, profile, bookings };
+}
+
+function readPsychologistDemoState(): PsychologistDemoState {
+  try {
+    const raw = window.localStorage.getItem(DEMO_PSY_STATE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PsychologistDemoState;
+      if (parsed && parsed.user && parsed.profile && Array.isArray(parsed.bookings)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fallback to freshly seeded psychologist demo state.
+  }
+  const fresh = createInitialPsychologistDemoState();
+  writePsychologistDemoState(fresh);
+  return fresh;
+}
+
+function writePsychologistDemoState(state: PsychologistDemoState): void {
+  try {
+    window.localStorage.setItem(DEMO_PSY_STATE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors in demo mode.
+  }
+}
+
 export function isDemoModeActive(): boolean {
   try {
     return window.localStorage.getItem(DEMO_ACTIVE_KEY) === '1';
@@ -427,16 +692,31 @@ export function isDemoModeActive(): boolean {
 }
 
 export function getDemoRole(): AccountRole {
-  return 'user';
+  try {
+    const role = window.localStorage.getItem(DEMO_ROLE_KEY);
+    return role === 'psychologist' ? 'psychologist' : 'user';
+  } catch {
+    return 'user';
+  }
 }
 
 export function enableDemoSession(
-  _accountRole: AccountRole = 'user',
+  accountRole: AccountRole = 'user',
 ): { user: PublicUser; onboarding: OnboardingProfile | null } {
+  const normalizedRole: AccountRole = accountRole === 'psychologist' ? 'psychologist' : 'user';
   try {
     window.localStorage.setItem(DEMO_ACTIVE_KEY, '1');
+    window.localStorage.setItem(DEMO_ROLE_KEY, normalizedRole);
   } catch {
-    return { user: readDemoState().user, onboarding: readDemoState().onboarding };
+    if (normalizedRole === 'psychologist') {
+      return { user: readPsychologistDemoState().user, onboarding: null };
+    }
+    const state = readDemoState();
+    return { user: state.user, onboarding: state.onboarding };
+  }
+  if (normalizedRole === 'psychologist') {
+    const psyState = readPsychologistDemoState();
+    return { user: psyState.user, onboarding: null };
   }
   const state = readDemoState();
   return { user: state.user, onboarding: state.onboarding };
@@ -445,6 +725,7 @@ export function enableDemoSession(
 export function disableDemoSession(): void {
   try {
     window.localStorage.removeItem(DEMO_ACTIVE_KEY);
+    window.localStorage.removeItem(DEMO_ROLE_KEY);
   } catch {
     return;
   }
@@ -453,6 +734,12 @@ export function disableDemoSession(): void {
 export function resetDemoSessionData(): DemoState {
   const fresh = createInitialDemoState();
   writeDemoState(fresh);
+  return fresh;
+}
+
+export function resetPsychologistDemoData(): PsychologistDemoState {
+  const fresh = createInitialPsychologistDemoState();
+  writePsychologistDemoState(fresh);
   return fresh;
 }
 
@@ -471,7 +758,120 @@ function toDailyPlan(item: PlanHistoryItem): DailyPlan {
 }
 
 export function demoGetMe(): { user: PublicUser } {
+  if (getDemoRole() === 'psychologist') {
+    return { user: readPsychologistDemoState().user };
+  }
   return { user: readDemoState().user };
+}
+
+export function demoGetPsychologistDashboard(): PsychologistDashboardDto {
+  const state = readPsychologistDemoState();
+  const todayIso = getTodayIsoDate(state.user.timezone || 'Asia/Jakarta');
+  const stats: PsychologistDashboardStats = {
+    pending_count: state.bookings.filter((b) => b.status === 'pending').length,
+    today_count: state.bookings.filter(
+      (b) => b.status === 'confirmed' && b.session_date === todayIso,
+    ).length,
+    upcoming_count: state.bookings.filter(
+      (b) => b.status === 'confirmed' && b.session_date >= todayIso,
+    ).length,
+    completed_count: state.bookings.filter((b) => b.status === 'completed').length,
+  };
+  return {
+    profile: state.profile,
+    stats,
+    bookings: state.bookings,
+  };
+}
+
+export function demoUpdatePsychologistBooking(
+  bookingId: string,
+  payload: UpdatePsychologistBookingPayload,
+): { booking: CareBookingPsychologistDto; message: string } | null {
+  const state = readPsychologistDemoState();
+  const idx = state.bookings.findIndex((b) => b.id === bookingId);
+  if (idx === -1) return null;
+
+  const existing = state.bookings[idx]!;
+  const nextStatus = payload.status ?? existing.status;
+  const slug = existing.ref_code.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+  const defaultLink = `https://meet.uwind.app/care/${slug}`;
+  const nextMeetingLink =
+    payload.meeting_link !== undefined
+      ? payload.meeting_link
+      : nextStatus === 'confirmed'
+        ? existing.meeting_link ?? defaultLink
+        : existing.meeting_link;
+
+  const updated: CareBookingPsychologistDto = {
+    ...existing,
+    status: nextStatus,
+    meeting_link: nextMeetingLink,
+    psychologist_response_note:
+      payload.psychologist_response_note !== undefined
+        ? payload.psychologist_response_note
+        : existing.psychologist_response_note,
+    clinical_notes:
+      payload.clinical_notes !== undefined ? payload.clinical_notes : existing.clinical_notes,
+    updated_at: new Date().toISOString(),
+  };
+
+  const nextBookings = [...state.bookings];
+  nextBookings[idx] = updated;
+  writePsychologistDemoState({ ...state, bookings: nextBookings });
+
+  let message = 'Perubahan sesi tersimpan (Mode Demo).';
+  if (payload.status === 'confirmed') {
+    message = 'Sesi dikonfirmasi dan tautan ruang privat siap digunakan (Mode Demo).';
+  } else if (payload.status === 'declined') {
+    message = 'Permintaan sesi ditolak (Mode Demo).';
+  } else if (payload.status === 'completed') {
+    message = 'Sesi ditandai selesai dan masuk ke arsip klinis (Mode Demo).';
+  }
+
+  return { booking: updated, message };
+}
+
+export function demoUpdatePsychologistProfile(
+  payload: UpdatePsychologistProfilePayload,
+): { profile: PsychologistProfileDto; message: string } {
+  const state = readPsychologistDemoState();
+  const nextProfile: PsychologistProfileDto = {
+    ...state.profile,
+    display_name: payload.display_name ?? state.profile.display_name,
+    full_title: payload.full_title ?? state.profile.full_title,
+    category: payload.category ?? state.profile.category,
+    sipp_number: payload.sipp_number ?? state.profile.sipp_number,
+    education: payload.education ?? state.profile.education,
+    languages: payload.languages ?? state.profile.languages,
+    formats: payload.formats ?? state.profile.formats,
+    summary: payload.summary ?? state.profile.summary,
+    approach: payload.approach ?? state.profile.approach,
+    suitable_for: payload.suitable_for ?? state.profile.suitable_for,
+    avatar_url: payload.avatar_url ?? state.profile.avatar_url,
+    is_accepting_bookings:
+      payload.is_accepting_bookings !== undefined
+        ? payload.is_accepting_bookings
+        : state.profile.is_accepting_bookings,
+    availability: payload.availability ?? state.profile.availability,
+    updated_at: new Date().toISOString(),
+  };
+
+  const nextUser: PublicUser = {
+    ...state.user,
+    nama: nextProfile.display_name,
+  };
+
+  writePsychologistDemoState({
+    ...state,
+    user: nextUser,
+    profile: nextProfile,
+  });
+
+  return {
+    profile: nextProfile,
+    message: 'Profil dan jadwal praktik diperbarui (Mode Demo).',
+  };
 }
 
 export function demoUpdateProfile(payload: {

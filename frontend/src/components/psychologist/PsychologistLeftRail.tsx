@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { PublicUser } from '../../types/api';
 
 export type PsychologistTabId = 'overview' | 'sessions' | 'availability' | 'profile';
 
 interface PsychologistLeftRailProps {
-  user: PublicUser;
-  displayName: string;
-  avatarUrl: string;
   activeTab: PsychologistTabId;
   pendingCount: number;
   accountModalOpen: boolean;
@@ -16,63 +11,72 @@ interface PsychologistLeftRailProps {
 }
 
 const uwindMark = '/brand/uwind-mark.png';
-const PSY_SIDEBAR_KEY = 'uwind_psy_sidebar_expanded_v1';
 
-const PSY_NAV_ITEMS: Array<{ id: PsychologistTabId; label: string }> = [
-  { id: 'overview', label: 'Ringkasan Praktik' },
-  { id: 'sessions', label: 'Permintaan & Sesi' },
-  { id: 'availability', label: 'Jadwal Praktik' },
-  { id: 'profile', label: 'Profil Praktik' },
+export const PSY_NAV_ITEMS: Array<{
+  id: PsychologistTabId;
+  label: string;
+  mobileLabel: string;
+  pageTitle: string;
+}> = [
+  {
+    id: 'overview',
+    label: 'Ringkasan',
+    mobileLabel: 'Ringkasan',
+    pageTitle: 'Ringkasan Praktik',
+  },
+  {
+    id: 'sessions',
+    label: 'Permintaan & Sesi',
+    mobileLabel: 'Sesi',
+    pageTitle: 'Permintaan & Sesi',
+  },
+  {
+    id: 'availability',
+    label: 'Jadwal Praktik',
+    mobileLabel: 'Jadwal',
+    pageTitle: 'Jadwal Praktik',
+  },
+  {
+    id: 'profile',
+    label: 'Profil Praktik',
+    mobileLabel: 'Profil',
+    pageTitle: 'Profil Praktik',
+  },
 ];
 
-function readInitialExpanded(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.localStorage.getItem(PSY_SIDEBAR_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function SidebarToggleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3.5" y="4.5" width="17" height="15" rx="3.5" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M9.5 4.5V19.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function PsychologistNavIcon({ id, active }: { id: PsychologistTabId; active: boolean }) {
-  const stroke = active ? '#1E1608' : '#566562';
+  const stroke = active ? '#2A4B6C' : 'currentColor';
   switch (id) {
     case 'overview':
       return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" stroke={stroke} strokeWidth="1.8" />
-          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" stroke={stroke} strokeWidth="1.8" />
-          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" stroke={stroke} strokeWidth="1.8" />
-          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" stroke={stroke} strokeWidth="1.8" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M4 10.5L12 4L20 10.5V19C20 19.83 19.33 20.5 18.5 20.5H5.5C4.67 20.5 4 19.83 4 19V10.5Z"
+            stroke={stroke}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <path d="M9.5 20.5V14.5H14.5V20.5" stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" />
         </svg>
       );
     case 'sessions':
       return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke={stroke} strokeWidth="1.8" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15" rx="3" stroke={stroke} strokeWidth="1.8" />
           <path d="M8 3.2V6.5M16 3.2V6.5M3.5 9.8H20.5" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" />
           <path d="M9 14.5L11 16.5L15.5 12" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case 'availability':
       return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5" stroke={stroke} strokeWidth="1.8" />
           <path d="M12 7.5V12L15 14" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case 'profile':
       return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="8.5" r="3.5" stroke={stroke} strokeWidth="1.8" />
           <path
             d="M5 19.5C5.6 15.9 8.4 14 12 14C15.6 14 18.4 15.9 19 19.5"
@@ -86,271 +90,105 @@ function PsychologistNavIcon({ id, active }: { id: PsychologistTabId; active: bo
 }
 
 export function PsychologistLeftRail({
-  user,
-  displayName,
-  avatarUrl,
   activeTab,
   pendingCount,
   accountModalOpen,
   onSelectTab,
   onOpenAccountModal,
 }: PsychologistLeftRailProps) {
-  const [expanded, setExpanded] = useState<boolean>(readInitialExpanded);
-
-  const toggleSidebar = useCallback(() => {
-    setExpanded((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(PSY_SIDEBAR_KEY, next ? '1' : '0');
-      } catch {
-        return next;
-      }
-      return next;
-    });
-  }, []);
-
-  useEffect(() => {
-    function handleShortcut(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 's') {
-        event.preventDefault();
-        toggleSidebar();
-      }
-    }
-    window.addEventListener('keydown', handleShortcut);
-    return () => window.removeEventListener('keydown', handleShortcut);
-  }, [toggleSidebar]);
-
   return (
     <aside
-      data-sidebar-expanded={expanded ? 'true' : 'false'}
-      style={{
-        width: expanded ? 'var(--uwind-rail-w-expanded)' : 'var(--uwind-rail-w-collapsed)',
-        paddingTop: 'var(--uwind-rail-py)',
-        paddingBottom: 'var(--uwind-rail-py)',
-        gap: 'var(--uwind-rail-gap)',
-      }}
-      className="sticky top-0 z-40 hidden h-dvh shrink-0 flex-col justify-between pl-[12px] pr-[8px] transition-[width] duration-200 ease-out lg:flex"
+      aria-label="Navigasi utama portal psikolog"
+      className="sticky top-4 z-40 hidden h-[calc(100dvh-32px)] w-[72px] shrink-0 flex-col items-center justify-between rounded-[24px] bg-[#2A4B6C] py-5 text-white shadow-[0_14px_34px_rgba(22,38,56,0.16)] lg:flex"
     >
-      <div className="flex w-full flex-col gap-[var(--uwind-rail-gap)]">
-        <div className="group/logo relative w-full">
+      <div className="flex w-full flex-col items-center gap-6">
+        <div className="group/logo relative flex items-center justify-center">
           <Link
             to="/"
-            aria-label={expanded ? 'Beranda Uwind Care' : 'Beranda Publik Uwind'}
-            style={{ height: 'var(--uwind-rail-logo-size)' }}
-            className="flex w-full items-center overflow-hidden rounded-[14px] transition-opacity hover:opacity-90"
+            aria-label="Beranda Uwind Care"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[14px] bg-white/14 transition-colors hover:bg-white/22"
           >
-            <span
-              style={{
-                height: 'var(--uwind-rail-logo-size)',
-                width: 'calc(var(--uwind-rail-w-collapsed) - 20px)',
-              }}
-              className="inline-flex shrink-0 items-center justify-center"
-            >
-              <span
-                style={{
-                  height: 'var(--uwind-rail-logo-size)',
-                  width: 'var(--uwind-rail-logo-size)',
-                }}
-                className="inline-flex items-center justify-center rounded-[14px] bg-[#3F615C]"
-              >
-                <img
-                  src={uwindMark}
-                  alt="Uwind Care"
-                  className="h-[52%] w-[52%] object-contain"
-                />
-              </span>
-            </span>
-            <div
-              aria-hidden={!expanded}
-              className={`ml-1.5 min-w-0 transition-opacity duration-150 ${
-                expanded ? 'opacity-100' : 'opacity-0'
-              }`}
-            >
-              <p className="truncate whitespace-nowrap text-[15px] font-bold leading-[18px] tracking-[-0.02em] text-[#111817]">
-                Uwind Care
-              </p>
-              <p className="truncate whitespace-nowrap text-[11px] font-semibold text-[#356059]">
-                Portal Psikolog
-              </p>
-            </div>
+            <img src={uwindMark} alt="Uwind Care" className="h-6 w-6 object-contain" />
           </Link>
-
-          {!expanded && (
-            <div
-              role="tooltip"
-              className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/logo:translate-x-0 group-hover/logo:opacity-100"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rotate-45 border-b border-l border-[#2A3B38] bg-[#162220]"
-              />
-              Uwind Care · Beranda
-            </div>
-          )}
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] border border-[#243B53] bg-[#162638] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_8px_20px_rgba(15,27,38,0.18)] transition-all duration-150 group-hover/logo:translate-x-0 group-hover/logo:opacity-100"
+          >
+            Uwind Care · Beranda
+          </div>
         </div>
 
-        <nav
-          aria-label="Navigasi portal psikolog"
-          style={{
-            paddingLeft: 'var(--uwind-rail-nav-px)',
-            paddingRight: 'var(--uwind-rail-nav-px)',
-          }}
-          className="flex w-full flex-col gap-1 rounded-[16px] border border-[#E3ECE9] bg-white py-[var(--uwind-rail-nav-px)] [@media(max-height:760px)]:gap-0.5 [@media(max-height:760px)]:py-1"
-        >
+        <nav aria-label="Menu portal psikolog" className="flex w-full flex-col items-center gap-2.5 px-2.5">
           {PSY_NAV_ITEMS.map((item) => {
             const active = !accountModalOpen && activeTab === item.id;
             const showBadge = item.id === 'sessions' && pendingCount > 0;
             return (
-              <div key={item.id} className="group/nav relative w-full">
+              <div key={item.id} className="group/nav relative flex w-full justify-center">
                 <button
                   type="button"
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectTab(item.id)}
-                  style={{ height: 'var(--uwind-rail-item-h)' }}
-                  className={`relative flex w-full items-center overflow-hidden rounded-[12px] transition-colors ${
+                  className={`relative inline-flex h-12 w-12 items-center justify-center rounded-[14px] transition-all duration-150 ${
                     active
-                      ? 'bg-[#E5B35C] font-semibold text-[#1E1608]'
-                      : 'font-medium text-[#566562] hover:bg-[#F2F7F5] hover:text-[#111817]'
+                      ? 'bg-white text-[#2A4B6C] shadow-[0_6px_16px_rgba(15,27,38,0.16)]'
+                      : 'text-white/75 hover:bg-white/12 hover:text-white'
                   }`}
                 >
-                  <span
-                    style={{ width: 'var(--uwind-rail-item-h)' }}
-                    className="inline-flex h-full shrink-0 items-center justify-center"
-                  >
-                    <PsychologistNavIcon id={item.id} active={active} />
-                  </span>
-                  <span
-                    aria-hidden={!expanded}
-                    className={`min-w-0 flex-1 truncate whitespace-nowrap text-left text-[13.5px] transition-opacity duration-150 ${
-                      expanded ? 'pr-2 opacity-100' : 'pr-0 opacity-0'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-
-                  {showBadge && expanded && (
-                    <span
-                      className={`mr-2.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[8px] px-1.5 font-uwind-mono text-[11px] font-bold ${
-                        active ? 'bg-[#1E1608]/15 text-[#1E1608]' : 'bg-[#FBF0D9] text-[#7A5216]'
-                      }`}
-                    >
-                      {pendingCount}
-                    </span>
-                  )}
-
-                  {showBadge && !expanded && (
-                    <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[6px] bg-[#C47C22] px-1 font-uwind-mono text-[10px] font-bold text-white">
+                  <PsychologistNavIcon id={item.id} active={active} />
+                  {showBadge && (
+                    <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#2A4B6C] bg-[#B83D2B] px-1 font-uwind-mono text-[10px] font-bold text-white">
                       {pendingCount}
                     </span>
                   )}
                 </button>
 
-                {!expanded && (
-                  <div
-                    role="tooltip"
-                    className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rotate-45 border-b border-l border-[#2A3B38] bg-[#162220]"
-                    />
-                    {item.label}
-                  </div>
-                )}
+                <div
+                  role="tooltip"
+                  className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] border border-[#243B53] bg-[#162638] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_8px_20px_rgba(15,27,38,0.18)] transition-all duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
+                >
+                  {item.label}
+                </div>
               </div>
             );
           })}
-
-          <div className="my-1 h-px w-full bg-[#EAF0EE] [@media(max-height:760px)]:my-0.5" />
-
-          <div className="group/toggle relative w-full">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label={expanded ? 'Tutup sidebar' : 'Toggle sidebar'}
-              aria-expanded={expanded}
-              style={{ height: 'var(--uwind-rail-item-h)' }}
-              className="flex w-full items-center overflow-hidden rounded-[12px] font-medium text-[#566562] transition-colors hover:bg-[#EFF5F1] hover:text-[#234A42]"
-            >
-              <span
-                style={{ width: 'var(--uwind-rail-item-h)' }}
-                className="inline-flex h-full shrink-0 items-center justify-center"
-              >
-                <SidebarToggleIcon />
-              </span>
-              <span
-                aria-hidden={!expanded}
-                className={`min-w-0 truncate whitespace-nowrap text-[13.5px] transition-opacity duration-150 ${
-                  expanded ? 'pr-3 opacity-100' : 'pr-0 opacity-0'
-                }`}
-              >
-                Tutup sidebar
-              </span>
-            </button>
-
-            {!expanded && (
-              <div
-                role="tooltip"
-                className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 flex -translate-x-1 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/toggle:translate-x-0 group-hover/toggle:opacity-100"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rotate-45 border-b border-l border-[#2A3B38] bg-[#162220]"
-                />
-                <span>Toggle sidebar</span>
-                <span className="rounded-[6px] bg-white/15 px-1.5 py-0.5 font-uwind-mono text-[10.5px] font-medium text-[#DCE8E4]">
-                  Ctrl+Shift+S
-                </span>
-              </div>
-            )}
-          </div>
         </nav>
       </div>
 
-      <div className="group/profile relative w-full shrink-0">
+      <div className="group/account relative flex w-full justify-center px-2.5">
         <button
           type="button"
           aria-label="Akun dan Pengaturan Psikolog"
           aria-pressed={accountModalOpen}
           onClick={onOpenAccountModal}
-          style={{ height: 'var(--uwind-rail-profile-h)' }}
-          className={`flex w-full items-center overflow-hidden rounded-[14px] border bg-white p-[5px] text-left transition-colors ${
+          className={`inline-flex h-12 w-12 items-center justify-center rounded-[14px] transition-colors ${
             accountModalOpen
-              ? 'border-[#E5B35C] ring-2 ring-[#E5B35C]/45'
-              : 'border-[#DCE8E6] hover:border-[#356059]'
+              ? 'bg-white text-[#2A4B6C]'
+              : 'text-white/75 hover:bg-white/12 hover:text-white'
           }`}
         >
-          <span className="inline-flex h-full aspect-square shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-[#E5F2EC]">
-            <img src={avatarUrl} alt={displayName || user.nama} className="h-full w-full object-contain" />
-          </span>
-          <div
-            aria-hidden={!expanded}
-            className={`ml-2.5 min-w-0 flex-1 pr-2 transition-opacity duration-150 ${
-              expanded ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <p className="truncate whitespace-nowrap text-[13px] font-semibold leading-[17px] text-[#111817]">
-              {displayName || user.nama}
-            </p>
-            <p className="truncate whitespace-nowrap text-[11px] leading-[15px] text-[#356059]">
-              Mitra Psikolog · Akun
-            </p>
-          </div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 15.2A3.2 3.2 0 1 0 12 8.8A3.2 3.2 0 0 0 12 15.2Z"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            />
+            <path
+              d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
 
-        {!expanded && (
-          <div
-            role="tooltip"
-            className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[10px] border border-[#2A3B38] bg-[#162220] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_10px_24px_rgba(15,23,22,0.2)] transition-all duration-150 group-hover/profile:translate-x-0 group-hover/profile:opacity-100"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rotate-45 border-b border-l border-[#2A3B38] bg-[#162220]"
-            />
-            {displayName || user.nama} · Akun
-          </div>
-        )}
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-[8px] border border-[#243B53] bg-[#162638] px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-[0_8px_20px_rgba(15,27,38,0.18)] transition-all duration-150 group-hover/account:translate-x-0 group-hover/account:opacity-100"
+        >
+          Akun &amp; Keluar
+        </div>
       </div>
     </aside>
   );
@@ -368,7 +206,7 @@ export function PsychologistMobileBottomNav({
   return (
     <nav
       aria-label="Navigasi bawah psikolog"
-      className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#E3ECE9] bg-white px-2 py-2 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#E2E8EE] bg-white px-2 py-1.5 lg:hidden"
     >
       {PSY_NAV_ITEMS.map((item) => {
         const active = activeTab === item.id;
@@ -378,13 +216,17 @@ export function PsychologistMobileBottomNav({
             type="button"
             onClick={() => onSelectTab(item.id)}
             aria-label={item.label}
-            className={`relative inline-flex h-10 w-10 items-center justify-center rounded-[14px] ${
-              active ? 'bg-[#E5B35C]' : 'text-[#566562]'
+            aria-current={active ? 'page' : undefined}
+            className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[12px] px-1 text-[11px] transition-colors ${
+              active
+                ? 'bg-[#EAF1F7] font-semibold text-[#2A4B6C]'
+                : 'font-medium text-[#566778] hover:bg-[#F1F5F8]'
             }`}
           >
             <PsychologistNavIcon id={item.id} active={active} />
+            <span className="truncate">{item.mobileLabel}</span>
             {item.id === 'sessions' && pendingCount > 0 && (
-              <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[6px] bg-[#C47C22] px-1 font-uwind-mono text-[9.5px] font-bold text-white">
+              <span className="absolute right-3 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B83D2B] px-1 font-uwind-mono text-[9.5px] font-bold text-white">
                 {pendingCount}
               </span>
             )}

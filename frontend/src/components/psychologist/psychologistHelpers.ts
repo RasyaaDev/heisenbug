@@ -58,28 +58,60 @@ export const CARE_CATEGORY_META: Record<
 
 export function getBookingStatusStyle(status: CareBookingStatus): {
   label: string;
+  shortLabel: string;
   bg: string;
   ink: string;
+  dot: string;
 } {
   switch (status) {
     case 'pending':
-      return { label: 'Menunggu Konfirmasi', bg: '#FBF0D9', ink: '#7A5216' };
+      return {
+        label: 'Menunggu konfirmasi',
+        shortLabel: 'Menunggu',
+        bg: '#FEF5E4',
+        ink: '#7A4E10',
+        dot: '#C47C22',
+      };
     case 'confirmed':
-      return { label: 'Terkonfirmasi', bg: '#E4F2EC', ink: '#234A42' };
+      return {
+        label: 'Terkonfirmasi',
+        shortLabel: 'Terkonfirmasi',
+        bg: '#E8F5EF',
+        ink: '#1D5A44',
+        dot: '#247A5B',
+      };
     case 'completed':
-      return { label: 'Selesai', bg: '#EEF4F2', ink: '#4B5B58' };
+      return {
+        label: 'Selesai',
+        shortLabel: 'Selesai',
+        bg: '#EEF2F6',
+        ink: '#3A4B5C',
+        dot: '#64748B',
+      };
     case 'declined':
-      return { label: 'Ditolak', bg: '#FBECE8', ink: '#8E3522' };
+      return {
+        label: 'Ditolak',
+        shortLabel: 'Ditolak',
+        bg: '#FCECE9',
+        ink: '#8E2E20',
+        dot: '#B83D2B',
+      };
     case 'cancelled':
-      return { label: 'Dibatalkan Klien', bg: '#F3F4F4', ink: '#5E6E6B' };
+      return {
+        label: 'Dibatalkan klien',
+        shortLabel: 'Dibatalkan',
+        bg: '#F1F5F8',
+        ink: '#566778',
+        dot: '#94A3B8',
+      };
   }
 }
 
 export function getLoadBarColor(level: number): string {
-  if (level >= 5) return '#BD4B37';
-  if (level >= 4) return '#D28A38';
-  if (level >= 3) return '#E5B35C';
-  return '#356059';
+  if (level >= 5) return '#B83D2B';
+  if (level >= 4) return '#C77A28';
+  if (level >= 3) return '#D59C3C';
+  return '#2A4B6C';
 }
 
 export function addFiftyMinutes(hhmm: string): string {
@@ -88,4 +120,39 @@ export function addFiftyMinutes(hhmm: string): string {
   const h = Math.floor(total / 60);
   const m = total % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+const HONORIFIC_PREFIXES = new Set(['dr', 'dr.', 'drs', 'drs.', 'prof', 'prof.', 'psikolog']);
+
+export function getPractitionerInitials(name: string): string {
+  const baseName = name.split(',')[0]?.trim() ?? '';
+  const tokens = baseName
+    .split(/\s+/)
+    .map((part) => part.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, ''))
+    .filter((part) => part.length > 0 && !HONORIFIC_PREFIXES.has(part.toLowerCase()));
+
+  const source = tokens.length > 0 ? tokens : baseName.split(/\s+/).filter(Boolean);
+  if (source.length === 0) return 'PS';
+  const first = source[0] ?? 'P';
+  const second = source[1];
+  if (!second) return first.slice(0, 2).toUpperCase();
+  return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase();
+}
+
+const CLIENT_AVATARS = [
+  '/profile/avatars/avatar-01.png',
+  '/profile/avatars/avatar-02.png',
+  '/profile/avatars/avatar-03.png',
+  '/profile/avatars/avatar-04.png',
+  '/profile/avatars/avatar-05.png',
+  '/profile/avatars/avatar-06.png',
+  '/profile/avatars/avatar-07.png',
+] as const;
+
+export function getClientAvatarUrl(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return CLIENT_AVATARS[hash % CLIENT_AVATARS.length] ?? '/profile/avatars/avatar-01.png';
 }

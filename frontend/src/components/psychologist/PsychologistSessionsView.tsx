@@ -7,12 +7,18 @@ import { formatCareFullDate, formatSlotShortDate } from '../../utils/careStorage
 import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
 import { getBookingStatusStyle, getLoadBarColor } from './psychologistHelpers';
 
-type BookingFilter = 'all' | 'pending' | 'confirmed' | 'completed' | 'closed';
+export type BookingFilter = 'all' | 'pending' | 'confirmed' | 'completed' | 'closed';
+
+export interface SessionFilterHint {
+  filter: BookingFilter;
+  nonce: number;
+}
 
 interface PsychologistSessionsViewProps {
   bookings: CareBookingPsychologistDto[];
   timezone: string;
   initialSelectedId: string | null;
+  filterHint?: SessionFilterHint | null;
   mutatingId: string | null;
   onUpdateBooking: (bookingId: string, payload: UpdatePsychologistBookingPayload) => Promise<void>;
 }
@@ -21,11 +27,12 @@ export function PsychologistSessionsView({
   bookings,
   timezone,
   initialSelectedId,
+  filterHint,
   mutatingId,
   onUpdateBooking,
 }: PsychologistSessionsViewProps) {
   const tzLabel = getTimezoneShortLabel(timezone);
-  const [filter, setFilter] = useState<BookingFilter>('all');
+  const [filter, setFilter] = useState<BookingFilter>(filterHint?.filter ?? 'all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedId ?? bookings[0]?.id ?? null,
@@ -36,6 +43,12 @@ export function PsychologistSessionsView({
   const [clinicalNotesDraft, setClinicalNotesDraft] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (filterHint) {
+      setFilter(filterHint.filter);
+    }
+  }, [filterHint]);
 
   useEffect(() => {
     if (!confirmDeclineId) return;
@@ -98,12 +111,12 @@ export function PsychologistSessionsView({
     closed: bookings.filter((b) => b.status === 'declined' || b.status === 'cancelled').length,
   };
 
-  const tabs: Array<{ id: BookingFilter; label: string }> = [
-    { id: 'all', label: `Semua (${counts.all})` },
-    { id: 'pending', label: `Menunggu (${counts.pending})` },
-    { id: 'confirmed', label: `Terkonfirmasi (${counts.confirmed})` },
-    { id: 'completed', label: `Selesai (${counts.completed})` },
-    { id: 'closed', label: `Ditolak/Batal (${counts.closed})` },
+  const tabs: Array<{ id: BookingFilter; label: string; count: number }> = [
+    { id: 'all', label: 'Semua', count: counts.all },
+    { id: 'pending', label: 'Menunggu', count: counts.pending },
+    { id: 'confirmed', label: 'Terkonfirmasi', count: counts.confirmed },
+    { id: 'completed', label: 'Selesai', count: counts.completed },
+    { id: 'closed', label: 'Ditolak/Batal', count: counts.closed },
   ];
 
   async function handleCopyLink(link: string) {
@@ -118,53 +131,60 @@ export function PsychologistSessionsView({
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <section className="flex flex-col justify-between gap-3 rounded-[18px] border border-[#DCEAE4] bg-[#EEF6F2] px-5 py-4 lg:flex-row lg:items-center">
-        <div>
-          <h1 className="text-[22px] font-bold leading-[28px] text-[#111817]">
-            Permintaan &amp; Ruang Sesi
-          </h1>
-          <p className="mt-0.5 text-[13px] text-[#4E605C]">
-            Konfirmasi jadwal klien, kelola tautan sesi, dan tulis catatan klinis privat.
-          </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="tablist"
+          aria-label="Filter status sesi"
+          className="inline-flex flex-wrap items-center gap-1 rounded-[10px] border border-[#E2E8EE] bg-white p-1"
+        >
+          {tabs.map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(tab.id)}
+                className={`inline-flex h-8 min-h-[44px] items-center gap-1.5 rounded-[7px] px-3 text-[12.5px] font-semibold transition-colors sm:min-h-0 ${
+                  active
+                    ? 'bg-[#2A4B6C] text-white'
+                    : 'text-[#566778] hover:bg-[#F1F5F8] hover:text-[#0F1B26]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`font-uwind-mono text-[11px] ${
+                    active ? 'text-[#DCE6F0]' : 'text-[#566778]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative w-full sm:w-[250px]">
           <input
-            type="text"
+            type="search"
             aria-label="Cari klien atau kode booking Care"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari klien atau #UW-CARE..."
-            className="h-10 w-full rounded-[12px] border border-[#CFE0D9] bg-white px-3.5 text-[13px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25 sm:w-[230px]"
+            className="h-10 w-full rounded-[8px] border border-[#CBD5DF] bg-white px-3.5 text-[13px] text-[#0F1B26] placeholder:text-[#566778] focus:border-[#2A4B6C] focus:outline-none"
           />
         </div>
-      </section>
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        {tabs.map((tab) => {
-          const active = filter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`inline-flex h-9 items-center rounded-[12px] border px-3.5 text-[12.5px] font-semibold transition-colors ${
-                active
-                  ? 'border-[#2F5952] bg-[#2F5952] text-white'
-                  : 'border-[#DCE8E4] bg-white text-[#4B5B58] hover:bg-[#F5F9F8]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[350px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-2.5">
+      <div className="grid grid-cols-1 items-stretch overflow-hidden rounded-[20px] border border-[#E2E8EE] bg-white lg:grid-cols-[320px_minmax(0,1fr)] lg:divide-x lg:divide-[#E2E8EE]">
+        <div className="flex flex-col divide-y divide-[#EDF1F5] border-b border-[#E2E8EE] lg:border-b-0">
           {filtered.length === 0 ? (
-            <div className="rounded-[16px] border border-dashed border-[#D2E2DC] bg-[#F8FBFA] px-5 py-10 text-center text-[13px] text-[#566562]">
-              Tidak ada sesi yang cocok dengan filter ini.
+            <div className="px-5 py-12 text-center">
+              <p className="text-[13.5px] font-semibold text-[#0F1B26]">Tidak ada sesi ditemukan</p>
+              <p className="mt-1 text-[12.5px] text-[#566778]">
+                Ubah filter status atau kata kunci pencarian untuk melihat sesi lain.
+              </p>
             </div>
           ) : (
             filtered.map((item) => {
@@ -175,34 +195,37 @@ export function PsychologistSessionsView({
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedId(item.id)}
-                  className={`flex w-full flex-col rounded-[16px] border p-4 text-left transition-all ${
-                    active
-                      ? 'border-[#2F5952] bg-[#F4FAF7] shadow-xs'
-                      : 'border-[#E3ECEA] bg-white hover:border-[#CFE0D9]'
+                  className={`flex w-full flex-col px-4 py-3.5 text-left transition-colors ${
+                    active ? 'bg-[#EAF1F7]/80' : 'bg-white hover:bg-[#F8FAFC]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       style={{ backgroundColor: statusStyle.bg, color: statusStyle.ink }}
-                      className="inline-flex h-5 items-center rounded-[7px] px-2 text-[10.5px] font-bold"
+                      className="inline-flex h-5 items-center gap-1.5 rounded-[6px] px-2 text-[11px] font-semibold"
                     >
-                      {statusStyle.label}
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: statusStyle.dot }}
+                        className="h-1.5 w-1.5 rounded-full"
+                      />
+                      {statusStyle.shortLabel}
                     </span>
-                    <span className="font-uwind-mono text-[10.5px] font-semibold text-[#5E6E6B]">
+                    <span className="font-uwind-mono text-[11px] font-medium text-[#566778]">
                       {item.ref_code}
                     </span>
                   </div>
-                  <p className="mt-2 truncate text-[14.5px] font-bold text-[#111817]">
+
+                  <p
+                    className={`mt-2 truncate text-[14px] font-bold ${
+                      active ? 'text-[#1E3A56]' : 'text-[#0F1B26]'
+                    }`}
+                  >
                     {item.client_name}
                   </p>
-                  <p className="mt-0.5 font-uwind-mono text-[12px] font-semibold text-[#2F5952]">
+                  <p className="mt-0.5 font-uwind-mono text-[12px] font-semibold text-[#2A4B6C]">
                     {formatSlotShortDate(item.session_date)} · {item.time_start} {tzLabel} ·{' '}
                     {item.format === 'video' ? 'Video' : 'Chat'}
-                  </p>
-                  <p className="mt-1.5 text-[11.5px] text-[#5E6E6B]">
-                    {item.share_weekly_load
-                      ? 'Skor beban 7 hari dibagikan (1-5)'
-                      : 'Jurnal & skor privat penuh'}
                   </p>
                 </button>
               );
@@ -211,8 +234,8 @@ export function PsychologistSessionsView({
         </div>
 
         {selectedBooking ? (
-          <section className="flex flex-col gap-5 rounded-[18px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EDF3F1] pb-4">
+          <section className="flex flex-col divide-y divide-[#EDF1F5]">
+            <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-5 sm:px-6">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   {(() => {
@@ -220,67 +243,73 @@ export function PsychologistSessionsView({
                     return (
                       <span
                         style={{ backgroundColor: style.bg, color: style.ink }}
-                        className="inline-flex h-6 items-center rounded-[8px] px-2.5 text-[11px] font-bold"
+                        className="inline-flex h-6 items-center gap-1.5 rounded-[6px] px-2.5 text-[11.5px] font-semibold"
                       >
+                        <span
+                          aria-hidden="true"
+                          style={{ backgroundColor: style.dot }}
+                          className="h-1.5 w-1.5 rounded-full"
+                        />
                         {style.label}
                       </span>
                     );
                   })()}
-                  <span className="font-uwind-mono text-[11.5px] font-semibold text-[#5E6E6B]">
-                    REF {selectedBooking.ref_code}
+                  <span className="font-uwind-mono text-[12px] font-medium text-[#566778]">
+                    {selectedBooking.ref_code}
                   </span>
                 </div>
-                <h2 className="mt-2 text-[20px] font-bold text-[#111817]">
+                <h2 className="mt-2 text-[19px] font-bold text-[#0F1B26]">
                   {selectedBooking.client_name}
                 </h2>
-                <p className="mt-0.5 text-[13px] text-[#566562]">
+                <p className="mt-0.5 text-[13px] text-[#566778]">
                   {selectedBooking.client_email} ·{' '}
-                  <span className="font-semibold text-[#111817]">
+                  <span className="font-semibold text-[#0F1B26]">
                     {formatCareFullDate(selectedBooking.session_date)}
                   </span>{' '}
                   ·{' '}
-                  <span className="font-uwind-mono font-semibold text-[#2F5952]">
+                  <span className="font-uwind-mono font-semibold text-[#2A4B6C]">
                     {selectedBooking.time_start} - {selectedBooking.time_end} {tzLabel}
                   </span>
                 </p>
               </div>
 
-              <span className="inline-flex h-8 items-center rounded-[10px] bg-[#EFF5F1] px-3 text-[12px] font-semibold text-[#234A42]">
+              <span className="inline-flex h-8 items-center rounded-[8px] bg-[#EAF1F7] px-3 text-[12px] font-semibold text-[#1E3A56]">
                 {selectedBooking.format === 'video'
-                  ? 'Online · Video Call (50 mnt)'
-                  : 'Online · Chat Terstruktur (50 mnt)'}
+                  ? 'Video Call · 50 mnt'
+                  : 'Chat Terstruktur · 50 mnt'}
               </span>
             </div>
 
-            <div className="rounded-[14px] border border-[#DCEAE4] bg-[#F5FAF7] p-4">
+            <div className="bg-[#F9FBFD] px-5 py-4 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-uwind-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#234A42]">
-                  BATAS PRIVASI &amp; KONTEKS BEBAN MENTAL 7 HARI
-                </p>
-                <span className="inline-flex h-6 items-center rounded-[8px] bg-white px-2.5 text-[11px] font-semibold text-[#234A42]">
-                  {selectedBooking.share_weekly_load ? 'Izin Skor Aktif' : 'Terisolasi Penuh'}
+                <h3 className="text-[13px] font-bold text-[#0F1B26]">
+                  Konteks beban mental 7 hari
+                </h3>
+                <span className="text-[11.5px] font-medium text-[#566778]">
+                  {selectedBooking.share_weekly_load
+                    ? 'Izin skor aktif · Jurnal curhat tetap privat'
+                    : 'Privasi penuh · Skor & jurnal terisolasi'}
                 </span>
               </div>
-
-              <p className="mt-1.5 text-[12px] leading-[18px] text-[#4B5B58]">
-                Teks jurnal curhat &amp; Brain Dump asli klien tidak pernah ditampilkan di portal psikolog.
-              </p>
 
               {selectedBooking.share_weekly_load &&
               selectedBooking.shared_load_snapshot &&
               selectedBooking.shared_load_snapshot.points.length > 0 ? (
-                <div className="mt-3.5 rounded-[12px] border border-[#DCEAE4] bg-white p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                    <span className="font-semibold text-[#111817]">
+                <div className="mt-3 rounded-[10px] border border-[#E2E8EE] bg-white p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                    <span className="font-semibold text-[#0F1B26]">
                       Rata-rata beban:{' '}
-                      <span className="font-uwind-mono text-[#2F5952]">
+                      <span className="font-uwind-mono text-[#2A4B6C]">
                         {selectedBooking.shared_load_snapshot.average_load} / 5
                       </span>
                     </span>
                     {selectedBooking.shared_load_snapshot.peak_day && (
-                      <span className="font-medium text-[#7A5216]">
+                      <span className="font-medium text-[#7A4E10]">
                         Puncak: {selectedBooking.shared_load_snapshot.peak_day} (
-                        {selectedBooking.shared_load_snapshot.peak_load}/5)
+                        <span className="font-uwind-mono">
+                          {selectedBooking.shared_load_snapshot.peak_load}/5
+                        </span>
+                        )
                       </span>
                     )}
                   </div>
@@ -288,49 +317,47 @@ export function PsychologistSessionsView({
                   <div className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-7">
                     {selectedBooking.shared_load_snapshot.points.map((pt) => (
                       <div key={pt.date} className="flex flex-col items-center gap-1">
-                        <div className="flex h-14 w-full items-end justify-center rounded-[8px] bg-[#F4F8F6] p-1">
+                        <div className="flex h-12 w-full items-end justify-center rounded-[6px] bg-[#F1F5F8] p-1">
                           <div
                             style={{
                               height: `${Math.max(20, (pt.load_level / 5) * 100)}%`,
                               backgroundColor: getLoadBarColor(pt.load_level),
                             }}
-                            className="w-5 rounded-[5px]"
+                            className="w-4 rounded-[3px]"
                           />
                         </div>
-                        <span className="font-uwind-mono text-[10.5px] font-bold text-[#111817]">
+                        <span className="font-uwind-mono text-[10.5px] font-bold text-[#0F1B26]">
                           {pt.load_level}/5
                         </span>
-                        <span className="text-[10.5px] text-[#5E6E6B]">{pt.day_label}</span>
+                        <span className="text-[10.5px] text-[#566778]">{pt.day_label}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               ) : (
-                <p className="mt-2.5 text-[12.5px] font-medium text-[#566562]">
+                <p className="mt-1.5 text-[12.5px] text-[#566778]">
                   Klien memilih untuk tidak membagikan skor beban 7 hari pada sesi ini.
                 </p>
               )}
             </div>
 
-            <div>
-              <p className="font-uwind-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#566562]">
-                CATATAN AWAL KLIEN
-              </p>
-              <div className="mt-2 rounded-[14px] border border-[#E5EEEC] bg-[#FAFDFC] px-4 py-3 text-[13.5px] leading-[21px] text-[#223230]">
+            <div className="px-5 py-4 sm:px-6">
+              <h3 className="text-[12.5px] font-semibold text-[#3A4B5C]">Catatan awal klien</h3>
+              <p className="mt-2 rounded-[8px] bg-[#F6F8FA] px-3.5 py-2.5 text-[13.5px] leading-[21px] text-[#0F1B26]">
                 {selectedBooking.client_note
                   ? selectedBooking.client_note
                   : 'Klien mengosongkan catatan awal dan memilih bercerita langsung saat sesi dimulai.'}
-              </div>
+              </p>
             </div>
 
             {(selectedBooking.status === 'pending' || selectedBooking.status === 'confirmed') && (
-              <div className="grid grid-cols-1 gap-4 border-t border-[#EDF3F1] pt-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-2 sm:px-6">
                 <div>
                   <label
                     htmlFor="psy-meeting-link"
-                    className="block text-[12.5px] font-semibold text-[#111817]"
+                    className="block text-[12.5px] font-semibold text-[#0F1B26]"
                   >
-                    Tautan Ruang Sesi Privat
+                    Tautan ruang sesi privat
                   </label>
                   <div className="mt-1.5 flex gap-2">
                     <input
@@ -339,13 +366,13 @@ export function PsychologistSessionsView({
                       value={meetingLinkDraft}
                       onChange={(e) => setMeetingLinkDraft(e.target.value)}
                       placeholder="https://meet.uwind.app/care/..."
-                      className="h-10 min-w-0 flex-1 rounded-[11px] border border-[#9DB3AE] bg-white px-3 font-uwind-mono text-[12.5px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
+                      className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#CBD5DF] bg-white px-3 font-uwind-mono text-[12.5px] text-[#0F1B26] focus:border-[#2A4B6C] focus:outline-none"
                     />
                     {selectedBooking.meeting_link && (
                       <button
                         type="button"
                         onClick={() => void handleCopyLink(selectedBooking.meeting_link!)}
-                        className="inline-flex h-10 shrink-0 items-center rounded-[11px] border border-[#DCE8E4] bg-[#F7FAF9] px-3 text-[12px] font-semibold text-[#234A42] hover:bg-[#E8F3EE]"
+                        className="inline-flex h-10 shrink-0 items-center rounded-[8px] border border-[#CBD5DF] bg-white px-3 text-[12.5px] font-semibold text-[#3A4B5C] transition-colors hover:bg-[#F1F5F8]"
                       >
                         {copiedLink ? 'Tersalin' : 'Salin'}
                       </button>
@@ -356,9 +383,9 @@ export function PsychologistSessionsView({
                 <div>
                   <label
                     htmlFor="psy-response-note"
-                    className="block text-[12.5px] font-semibold text-[#111817]"
+                    className="block text-[12.5px] font-semibold text-[#0F1B26]"
                   >
-                    Pesan untuk Klien (Terlihat di Sesi Saya)
+                    Pesan untuk klien
                   </label>
                   <input
                     id="psy-response-note"
@@ -366,24 +393,24 @@ export function PsychologistSessionsView({
                     maxLength={500}
                     value={responseNoteDraft}
                     onChange={(e) => setResponseNoteDraft(e.target.value)}
-                    placeholder="Contoh: Kamera boleh dimatikan di awal sesi kalau belum nyaman."
-                    className="mt-1.5 h-10 w-full rounded-[11px] border border-[#9DB3AE] bg-white px-3 text-[13px] text-[#111817] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
+                    placeholder="Contoh: Kamera boleh dimatikan di awal sesi."
+                    className="mt-1.5 h-10 w-full rounded-[8px] border border-[#CBD5DF] bg-white px-3 text-[13px] text-[#0F1B26] focus:border-[#2A4B6C] focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
             {(selectedBooking.status === 'confirmed' || selectedBooking.status === 'completed') && (
-              <div className="border-t border-[#EDF3F1] pt-4">
+              <div className="px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="psy-clinical-notes"
-                    className="text-[13px] font-bold text-[#111817]"
+                    className="text-[13px] font-bold text-[#0F1B26]"
                   >
-                    Catatan Klinis Privat
+                    Catatan klinis privat
                   </label>
-                  <span className="inline-flex h-6 items-center rounded-[8px] bg-[#EEF4F2] px-2.5 text-[11px] font-semibold text-[#4B5B58]">
-                    Hanya terlihat oleh Psikolog
+                  <span className="text-[11.5px] font-medium text-[#566778]">
+                    Hanya terlihat oleh psikolog
                   </span>
                 </div>
                 <textarea
@@ -393,112 +420,118 @@ export function PsychologistSessionsView({
                   value={clinicalNotesDraft}
                   onChange={(e) => setClinicalNotesDraft(e.target.value)}
                   placeholder="Tulis ringkasan observasi, teknik yang disepakati, dan rencana tindak lanjut sesi..."
-                  className="mt-2 w-full resize-none rounded-[12px] border border-[#9DB3AE] bg-white p-3.5 text-[13.5px] leading-[21px] text-[#111817] placeholder:text-[#5C6E6A] focus:border-[#2F5952] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/25"
+                  className="mt-2 w-full resize-none rounded-[8px] border border-[#CBD5DF] bg-white p-3 text-[13.5px] leading-[21px] text-[#0F1B26] placeholder:text-[#566778] focus:border-[#2A4B6C] focus:outline-none"
                 />
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#EDF3F1] pt-4">
-              {selectedBooking.status === 'pending' && (
-                <>
-                  <button
-                    type="button"
-                    disabled={mutatingId === selectedBooking.id}
-                    onClick={() => {
-                      if (confirmDeclineId === selectedBooking.id) {
-                        setConfirmDeclineId(null);
+            {(selectedBooking.status === 'pending' ||
+              selectedBooking.status === 'confirmed' ||
+              selectedBooking.status === 'completed') && (
+              <div className="flex flex-wrap items-center justify-end gap-2.5 bg-[#F9FBFD] px-5 py-4 sm:px-6">
+                {selectedBooking.status === 'pending' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={mutatingId === selectedBooking.id}
+                      onClick={() => {
+                        if (confirmDeclineId === selectedBooking.id) {
+                          setConfirmDeclineId(null);
+                          void onUpdateBooking(selectedBooking.id, {
+                            status: 'declined',
+                            psychologist_response_note:
+                              responseNoteDraft.trim() ||
+                              'Mohon maaf, slot ini bentrok dengan jadwal praktik lain. Silakan pilih slot alternatif.',
+                          });
+                        } else {
+                          setConfirmDeclineId(selectedBooking.id);
+                        }
+                      }}
+                      className={`inline-flex h-10 items-center justify-center rounded-[8px] px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
+                        confirmDeclineId === selectedBooking.id
+                          ? 'bg-[#8E2E20] text-white hover:bg-[#75251A]'
+                          : 'bg-[#FCECE9] text-[#8E2E20] hover:bg-[#F7DDD8]'
+                      }`}
+                    >
+                      {confirmDeclineId === selectedBooking.id
+                        ? 'Yakin Tolak Sesi?'
+                        : 'Tolak Permintaan'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={mutatingId === selectedBooking.id}
+                      onClick={() => {
+                        const normalized = normalizeMeetingUrl(meetingLinkDraft);
+                        if (normalized) setMeetingLinkDraft(normalized);
                         void onUpdateBooking(selectedBooking.id, {
-                          status: 'declined',
-                          psychologist_response_note:
-                            responseNoteDraft.trim() ||
-                            'Mohon maaf, slot ini bentrok dengan jadwal praktik lain. Silakan pilih slot alternatif.',
+                          status: 'confirmed',
+                          meeting_link: normalized,
+                          psychologist_response_note: responseNoteDraft.trim(),
                         });
-                      } else {
-                        setConfirmDeclineId(selectedBooking.id);
-                      }
-                    }}
-                    className={`inline-flex h-10 items-center justify-center rounded-[12px] px-4 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
-                      confirmDeclineId === selectedBooking.id
-                        ? 'bg-[#8E3522] text-white hover:bg-[#752B1B]'
-                        : 'bg-[#FBECE8] text-[#8E3522] hover:bg-[#F5DDD6]'
-                    }`}
-                  >
-                    {confirmDeclineId === selectedBooking.id ? 'Yakin Tolak Sesi?' : 'Tolak Permintaan'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={mutatingId === selectedBooking.id}
-                    onClick={() => {
-                      const normalized = normalizeMeetingUrl(meetingLinkDraft);
-                      if (normalized) setMeetingLinkDraft(normalized);
-                      void onUpdateBooking(selectedBooking.id, {
-                        status: 'confirmed',
-                        meeting_link: normalized,
-                        psychologist_response_note: responseNoteDraft.trim(),
-                      });
-                    }}
-                    className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13px] font-semibold text-white hover:bg-[#244741] disabled:opacity-50"
-                  >
-                    {mutatingId === selectedBooking.id
-                      ? 'Menyimpan...'
-                      : 'Konfirmasi & Kirim Tautan'}
-                  </button>
-                </>
-              )}
+                      }}
+                      className="inline-flex h-10 items-center justify-center rounded-[8px] bg-[#2A4B6C] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1F3954] disabled:opacity-50"
+                    >
+                      {mutatingId === selectedBooking.id
+                        ? 'Menyimpan...'
+                        : 'Konfirmasi & Kirim Tautan'}
+                    </button>
+                  </>
+                )}
 
-              {selectedBooking.status === 'confirmed' && (
-                <>
-                  <button
-                    type="button"
-                    disabled={mutatingId === selectedBooking.id}
-                    onClick={() => {
-                      const normalized = normalizeMeetingUrl(meetingLinkDraft);
-                      if (normalized) setMeetingLinkDraft(normalized);
-                      void onUpdateBooking(selectedBooking.id, {
-                        meeting_link: normalized,
-                        psychologist_response_note: responseNoteDraft.trim(),
-                        clinical_notes: clinicalNotesDraft.trim(),
-                      });
-                    }}
-                    className="inline-flex h-10 items-center justify-center rounded-[12px] border border-[#CFE0D9] bg-white px-4 text-[13px] font-semibold text-[#111817] hover:bg-[#F5F9F8] disabled:opacity-50"
-                  >
-                    Simpan Catatan
-                  </button>
+                {selectedBooking.status === 'confirmed' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={mutatingId === selectedBooking.id}
+                      onClick={() => {
+                        const normalized = normalizeMeetingUrl(meetingLinkDraft);
+                        if (normalized) setMeetingLinkDraft(normalized);
+                        void onUpdateBooking(selectedBooking.id, {
+                          meeting_link: normalized,
+                          psychologist_response_note: responseNoteDraft.trim(),
+                          clinical_notes: clinicalNotesDraft.trim(),
+                        });
+                      }}
+                      className="inline-flex h-10 items-center justify-center rounded-[8px] border border-[#CBD5DF] bg-white px-4 text-[13px] font-semibold text-[#0F1B26] transition-colors hover:bg-[#F1F5F8] disabled:opacity-50"
+                    >
+                      Simpan Catatan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={mutatingId === selectedBooking.id}
+                      onClick={() =>
+                        void onUpdateBooking(selectedBooking.id, {
+                          status: 'completed',
+                          psychologist_response_note: responseNoteDraft.trim(),
+                          clinical_notes: clinicalNotesDraft.trim(),
+                        })
+                      }
+                      className="inline-flex h-10 items-center justify-center rounded-[8px] bg-[#2A4B6C] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1F3954] disabled:opacity-50"
+                    >
+                      Tandai Sesi Selesai
+                    </button>
+                  </>
+                )}
+
+                {selectedBooking.status === 'completed' && (
                   <button
                     type="button"
                     disabled={mutatingId === selectedBooking.id}
                     onClick={() =>
                       void onUpdateBooking(selectedBooking.id, {
-                        status: 'completed',
-                        psychologist_response_note: responseNoteDraft.trim(),
                         clinical_notes: clinicalNotesDraft.trim(),
                       })
                     }
-                    className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13px] font-semibold text-white hover:bg-[#244741] disabled:opacity-50"
+                    className="inline-flex h-10 items-center justify-center rounded-[8px] bg-[#2A4B6C] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1F3954] disabled:opacity-50"
                   >
-                    Tandai Sesi Selesai
+                    Perbarui Catatan Klinis
                   </button>
-                </>
-              )}
-
-              {selectedBooking.status === 'completed' && (
-                <button
-                  type="button"
-                  disabled={mutatingId === selectedBooking.id}
-                  onClick={() =>
-                    void onUpdateBooking(selectedBooking.id, {
-                      clinical_notes: clinicalNotesDraft.trim(),
-                    })
-                  }
-                  className="inline-flex h-10 items-center justify-center rounded-[12px] bg-[#2F5952] px-5 text-[13px] font-semibold text-white hover:bg-[#244741] disabled:opacity-50"
-                >
-                  Perbarui Catatan Klinis
-                </button>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </section>
         ) : (
-          <div className="rounded-[18px] border border-dashed border-[#D2E2DC] bg-[#F8FBFA] px-6 py-16 text-center text-[13.5px] text-[#566562]">
+          <div className="flex items-center justify-center px-6 py-16 text-center text-[13.5px] text-[#566778]">
             Pilih salah satu permintaan atau jadwal sesi di sebelah kiri untuk melihat detailnya.
           </div>
         )}
