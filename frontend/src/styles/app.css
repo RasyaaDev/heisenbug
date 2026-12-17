@@ -1097,35 +1097,50 @@
   }
 }
 
-/* Portal Psikolog (/psikolog) — Slate-Biru Klinis scoped tokens */
 .psy-portal {
-  --psy-canvas: #f6f8fa;
+  --psy-canvas: #ffffff;
   --psy-surface: #ffffff;
-  --psy-surface-subtle: #f1f5f8;
-  --psy-border: #e2e8ee;
-  --psy-border-strong: #cbd5df;
-  --psy-ink: #0f1b26;
-  --psy-ink-body: #3a4b5c;
-  --psy-ink-muted: #566778;
-  --psy-primary: #2a4b6c;
-  --psy-primary-hover: #1f3954;
-  --psy-primary-soft: #eaf1f7;
-  --psy-primary-ink: #1e3a56;
-  caret-color: #2a4b6c;
+  --psy-surface-subtle: #f7faf9;
+  --psy-surface-mint: #eff5f1;
+  --psy-border: #e3ecea;
+  --psy-border-strong: #cfe0da;
+  --psy-ink: #111817;
+  --psy-ink-body: #4b5b58;
+  --psy-ink-muted: #566562;
+  --psy-primary: #2f5952;
+  --psy-primary-hover: #234a42;
+  --psy-primary-soft: #e8f3ee;
+  --psy-primary-ink: #1d4a40;
+  --psy-accent: #e5b35c;
+  --psy-accent-ink: #1e1608;
+  caret-color: #356059;
 }
 
 .psy-portal ::selection {
-  background: rgba(42, 75, 108, 0.18);
-  color: #0f1b26;
+  background: rgba(53, 96, 89, 0.18);
+  color: #111817;
 }
 
 .psy-portal :focus-visible {
-  outline: 2px solid #2a4b6c;
+  outline: 2px solid #356059;
   outline-offset: 2px;
 }
 
 .psy-portal input::placeholder,
 .psy-portal textarea::placeholder {
-  color: #566778;
+  color: #5c6e6a;
   opacity: 1;
+}
+
+.psy-portal button:not(:disabled),
+.psy-portal a[href],
+.psy-portal select:not(:disabled),
+.psy-portal [role='switch']:not(:disabled),
+.psy-portal [role='tab']:not(:disabled) {
+  cursor: pointer;
+}
+
+.psy-portal button:disabled,
+.psy-portal select:disabled {
+  cursor: not-allowed;
 }

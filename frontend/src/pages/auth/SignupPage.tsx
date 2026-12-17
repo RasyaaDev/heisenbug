@@ -313,7 +313,7 @@ export function SignupPage() {
           onClick={handleEnterDemo}
           className={`mt-3 inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border px-4 text-[14px] font-semibold transition-colors ${
             accountRole === 'psychologist'
-              ? 'border-[#CBD5DF] bg-[#EAF1F7] text-[#1E3A56] hover:bg-[#DCE7F2]'
+              ? 'border-[#E7CE97] bg-[#FBF2E0] text-[#6B4812] hover:bg-[#F5E6C5]'
               : 'border-[#CBE0D8] bg-[#EFF5F1] text-[#234A42] hover:bg-[#E1EFE8]'
           }`}
         >

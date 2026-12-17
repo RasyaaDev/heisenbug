@@ -22,6 +22,32 @@ export const PRACTICE_SLOT_PRESETS = [
   '20:30',
 ] as const;
 
+export const SLOT_PERIOD_GROUPS: Array<{
+  id: 'pagi' | 'siang' | 'sore_malam';
+  label: string;
+  hint: string;
+  slots: string[];
+}> = [
+  {
+    id: 'pagi',
+    label: 'Sesi Pagi',
+    hint: '09:00 - 11:50',
+    slots: ['09:00', '10:00', '11:00'],
+  },
+  {
+    id: 'siang',
+    label: 'Sesi Siang',
+    hint: '13:00 - 15:50',
+    slots: ['13:00', '14:00', '15:00'],
+  },
+  {
+    id: 'sore_malam',
+    label: 'Sesi Sore & Malam',
+    hint: '16:00 - 21:20',
+    slots: ['16:00', '19:00', '20:30'],
+  },
+];
+
 export const CARE_CATEGORY_META: Record<
   CareCategoryId,
   { label: string; tag: string; bg: string; ink: string; avatarBg: string }
@@ -60,58 +86,78 @@ export function getBookingStatusStyle(status: CareBookingStatus): {
   label: string;
   shortLabel: string;
   bg: string;
+  border: string;
   ink: string;
   dot: string;
+  tileBg: string;
 } {
   switch (status) {
     case 'pending':
       return {
         label: 'Menunggu konfirmasi',
         shortLabel: 'Menunggu',
-        bg: '#FEF5E4',
-        ink: '#7A4E10',
-        dot: '#C47C22',
+        bg: '#FBF2DE',
+        border: '#E9D3A3',
+        ink: '#7A5216',
+        dot: '#C28A2E',
+        tileBg: '#FBF2DE',
       };
     case 'confirmed':
       return {
         label: 'Terkonfirmasi',
         shortLabel: 'Terkonfirmasi',
-        bg: '#E8F5EF',
-        ink: '#1D5A44',
-        dot: '#247A5B',
+        bg: '#E4F2EC',
+        border: '#C6DFD5',
+        ink: '#234A42',
+        dot: '#2F5952',
+        tileBg: '#E8F3EE',
       };
     case 'completed':
       return {
         label: 'Selesai',
         shortLabel: 'Selesai',
-        bg: '#EEF2F6',
-        ink: '#3A4B5C',
-        dot: '#64748B',
+        bg: '#EEF4F2',
+        border: '#DCE7E4',
+        ink: '#4B5B58',
+        dot: '#6A7B77',
+        tileBg: '#F2F6F5',
       };
     case 'declined':
       return {
         label: 'Ditolak',
         shortLabel: 'Ditolak',
-        bg: '#FCECE9',
-        ink: '#8E2E20',
-        dot: '#B83D2B',
+        bg: '#FBECE8',
+        border: '#F0D4CE',
+        ink: '#8E3522',
+        dot: '#B8422E',
+        tileBg: '#FBECE8',
       };
     case 'cancelled':
       return {
         label: 'Dibatalkan klien',
         shortLabel: 'Dibatalkan',
-        bg: '#F1F5F8',
-        ink: '#566778',
-        dot: '#94A3B8',
+        bg: '#F3F6F5',
+        border: '#E3ECE9',
+        ink: '#566562',
+        dot: '#8A9B97',
+        tileBg: '#F3F6F5',
       };
   }
 }
 
 export function getLoadBarColor(level: number): string {
-  if (level >= 5) return '#B83D2B';
-  if (level >= 4) return '#C77A28';
-  if (level >= 3) return '#D59C3C';
-  return '#2A4B6C';
+  if (level >= 5) return '#B54534';
+  if (level >= 4) return '#C87429';
+  if (level >= 3) return '#D9A13B';
+  return '#5C9688';
+}
+
+export function getLoadLevelLabel(level: number): string {
+  if (level >= 5) return 'Sangat Berat';
+  if (level >= 4) return 'Berat';
+  if (level >= 3) return 'Sedang';
+  if (level >= 2) return 'Ringan';
+  return 'Santai';
 }
 
 export function addFiftyMinutes(hhmm: string): string {

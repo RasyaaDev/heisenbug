@@ -179,7 +179,7 @@ export function LoginPage() {
             type="button"
             disabled={submitting}
             onClick={() => handleEnterDemo('psychologist')}
-            className="inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#CBD5DF] bg-[#EAF1F7] px-3.5 text-[13.5px] font-semibold text-[#1E3A56] transition-colors hover:bg-[#DCE7F2]"
+            className="inline-flex h-[46px] w-full items-center justify-center rounded-[12px] border border-[#E7CE97] bg-[#FBF2E0] px-3.5 text-[13.5px] font-semibold text-[#6B4812] transition-colors hover:bg-[#F5E6C5]"
           >
             Demo Psikolog (Tanpa Login)
           </button>
