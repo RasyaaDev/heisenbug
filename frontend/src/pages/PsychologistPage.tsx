@@ -100,9 +100,7 @@ export function PsychologistPage() {
       setDashboard(res.data);
     } catch (err) {
       setErrorMessage(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Gagal memuat data portal psikolog dari server. Pastikan backend aktif ya.',
+        err instanceof ApiClientError ? err.message : 'Gagal memuat data portal.',
       );
     } finally {
       setLoading(false);
@@ -152,9 +150,7 @@ export function PsychologistPage() {
               <span className="inline-flex h-11 w-11 animate-pulse items-center justify-center rounded-[14px] bg-[#3F615C]">
                 <img src={uwindMark} alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
               </span>
-              <span className="text-[12.5px] font-medium text-[#566562]">
-                Menyiapkan Portal Psikolog...
-              </span>
+              <span className="text-[12.5px] font-medium text-[#566562]">Memuat...</span>
             </div>
           </div>
         </div>
@@ -217,8 +213,7 @@ export function PsychologistPage() {
     await handleUpdateBooking(booking.id, {
       status: 'confirmed',
       psychologist_response_note:
-        booking.psychologist_response_note ||
-        'Jadwal terkonfirmasi. Tautan ruang sesi privat sudah siap digunakan.',
+        booking.psychologist_response_note || 'Jadwal terkonfirmasi.',
     });
   }
 
@@ -233,7 +228,7 @@ export function PsychologistPage() {
     enterDemoMode('psychologist');
     setAccountModalOpen(false);
     void loadDashboard(false);
-    showNotice('Data mode demo psikolog dikembalikan ke kondisi awal.');
+    showNotice('Data demo direset.');
   }
 
   function openSessionsWithFilter(status: SessionFilterHint['filter']) {
@@ -338,19 +333,15 @@ export function PsychologistPage() {
           >
             <div
               style={{ height: 'var(--uwind-topbar-btn-h)' }}
-              className="inline-flex items-center gap-2.5 pl-1"
+              className="inline-flex items-center pl-1"
             >
               <span className="text-[13px] font-medium text-[#566562]">{fullDateLabel}</span>
-              <span aria-hidden="true" className="text-[#CBDAD5]">
-                ·
-              </span>
-              <span className="text-[13px] font-semibold text-[#111817]">{currentTabTitle}</span>
             </div>
 
             <div className="flex items-center gap-2.5">
               {isDemo && (
                 <span className="inline-flex h-9 items-center rounded-full border border-[#E7CE97] bg-[#FBF2E0] px-3 text-[12px] font-bold text-[#6B4812]">
-                  Mode Akun Demo
+                  Mode Demo
                 </span>
               )}
 

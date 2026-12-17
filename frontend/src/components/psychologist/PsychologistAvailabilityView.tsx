@@ -49,28 +49,6 @@ function normalizeStrings(values: string[]): string {
     .join('|');
 }
 
-function getWorkloadBadge(weeklyCapacity: number): {
-  label: string;
-  className: string;
-} {
-  if (weeklyCapacity <= 12) {
-    return {
-      label: 'Ringan',
-      className: 'border-[#CBE0D8] bg-[#E4F2EC] text-[#234A42]',
-    };
-  }
-  if (weeklyCapacity <= 28) {
-    return {
-      label: 'Seimbang',
-      className: 'border-[#CBE1E6] bg-[#E6F2F4] text-[#1B4F61]',
-    };
-  }
-  return {
-    label: 'Padat',
-    className: 'border-[#E7CE97] bg-[#FBF2E0] text-[#7A5216]',
-  };
-}
-
 function FormatIcon({ format }: { format: CareSessionFormat }) {
   if (format === 'video') {
     return (
@@ -109,7 +87,7 @@ function FormatIcon({ format }: { format: CareSessionFormat }) {
 function PeriodIcon({ period }: { period: 'pagi' | 'siang' | 'sore_malam' }) {
   if (period === 'pagi') {
     return (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
           d="M12 4V6.5M5.6 9.6L7.4 11.4M18.4 9.6L16.6 11.4M4 17H20"
           stroke="currentColor"
@@ -127,7 +105,7 @@ function PeriodIcon({ period }: { period: 'pagi' | 'siang' | 'sore_malam' }) {
   }
   if (period === 'siang') {
     return (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
         <path
           d="M12 3.5V5.5M12 18.5V20.5M3.5 12H5.5M18.5 12H20.5M6 6L7.5 7.5M16.5 16.5L18 18M18 6L16.5 7.5M7.5 16.5L6 18"
@@ -139,7 +117,7 @@ function PeriodIcon({ period }: { period: 'pagi' | 'siang' | 'sore_malam' }) {
     );
   }
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M19 14.5A7.5 7.5 0 0 1 9.5 5A7.5 7.5 0 1 0 19 14.5Z"
         stroke="currentColor"
@@ -342,98 +320,57 @@ export function PsychologistAvailabilityView({
   }
 
   const weeklyCapacity = days.length * slots.length;
-  const workloadBadge = getWorkloadBadge(weeklyCapacity);
   const videoActive = formats.includes('video');
   const chatActive = formats.includes('chat');
-  const activeBarHeight = Math.max(24, Math.min(54, 16 + slots.length * 4));
 
   return (
     <div className="flex w-full flex-col gap-5">
-      <section
-        className="relative overflow-hidden rounded-[22px] border border-[#D8E7E1] px-5 py-5 sm:px-7 sm:py-6"
-        style={{
-          background: 'linear-gradient(120deg, #E8F4EE 0%, #EDF6F2 55%, #D5EAE2 100%)',
-        }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-12 h-[180px] w-[250px] rounded-full bg-[#B9DCD2] opacity-45 blur-[55px]"
-        />
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#111817]">Jadwal Praktik</h1>
 
-        <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[20px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111817] sm:text-[24px]">
-                Atur ritme &amp; <span className="text-[#2F5952]">jadwal praktikmu.</span>
-              </h1>
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#CBE0D8] bg-white/85 px-3 font-uwind-mono text-[12px] font-bold text-[#234A42]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#2F5952]" />
-                <span>{weeklyCapacity} sesi/pekan</span>
-              </span>
-            </div>
-            <p className="mt-1.5 max-w-[560px] text-[13.5px] leading-[1.5] text-[#4E605C]">
-              Pilih hari aktif, format sesi, dan jam konseling 50 menit sesuai kapasitas energimu.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3.5 sm:flex-nowrap">
-            <img
-              src="/kalender/mascots/piko-reminder.png"
-              alt="Piko mengatur jadwal praktik"
-              className="hidden h-[72px] w-auto object-contain sm:block"
+        <button
+          type="button"
+          role="switch"
+          aria-checked={acceptingBookings}
+          aria-label="Status penerimaan booking"
+          onClick={() => {
+            clearFeedback();
+            setAcceptingBookings((prev) => !prev);
+          }}
+          className={`inline-flex min-h-[44px] h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 text-[13px] font-semibold transition-colors lg:hidden ${FOCUS_RING_CLASS} ${
+            acceptingBookings
+              ? 'border-[#CBE0D8] bg-[#E8F3EE] text-[#234A42] hover:bg-[#DCECE4]'
+              : 'border-[#DCE8E4] bg-[#F7FAF9] text-[#566562] hover:bg-[#EFF5F1]'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${
+              acceptingBookings ? 'bg-[#2F5952]' : 'bg-[#8A9B97]'
+            }`}
+          />
+          <span>{acceptingBookings ? 'Menerima Booking' : 'Booking Dijeda'}</span>
+          <span
+            aria-hidden="true"
+            className={`relative ml-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+              acceptingBookings ? 'bg-[#2F5952]' : 'bg-[#C4D4CE]'
+            }`}
+          >
+            <span
+              className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform ${
+                acceptingBookings ? 'translate-x-[19px]' : 'translate-x-[3px]'
+              }`}
             />
-            <button
-              type="button"
-              role="switch"
-              aria-checked={acceptingBookings}
-              aria-label="Status penerimaan booking"
-              onClick={() => {
-                clearFeedback();
-                setAcceptingBookings((prev) => !prev);
-              }}
-              className={`inline-flex min-h-[48px] shrink-0 items-center gap-3.5 rounded-[16px] border border-[#D4E4DE] bg-white/90 px-4 py-2.5 text-left shadow-xs transition-colors hover:bg-white ${FOCUS_RING_CLASS}`}
-            >
-              <span className="flex flex-col">
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#566562]">
-                  Status Direktori
-                </span>
-                <span className="mt-0.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#111817]">
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${
-                      acceptingBookings ? 'bg-[#2F5952]' : 'bg-[#8A9B97]'
-                    }`}
-                  />
-                  <span>{acceptingBookings ? 'Menerima Booking' : 'Booking Dijeda'}</span>
-                </span>
-              </span>
-              <span
-                aria-hidden="true"
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                  acceptingBookings ? 'bg-[#2F5952]' : 'bg-[#C4D4CE]'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
-                    acceptingBookings ? 'translate-x-[24px]' : 'translate-x-[4px]'
-                  }`}
-                />
-              </span>
-            </button>
-          </div>
-        </div>
-      </section>
+          </span>
+        </button>
+      </header>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_330px] xl:items-start">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
         <div className="space-y-5">
           <section className="rounded-[20px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 className="text-[15.5px] font-bold text-[#111817]">Hari praktik aktif</h2>
-                <p className="mt-0.5 text-[12.5px] leading-[18.5px] text-[#566562]">
-                  Ketuk hari untuk membuka atau meliburkan jadwal sesi konseling 50 menit.
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-[15.5px] font-bold text-[#111817]">Hari praktik aktif</h2>
+
               <div className="flex flex-wrap items-center gap-1.5">
                 {DAY_RHYTHM_PRESETS.map((preset) => {
                   const presetActive = normalizedDaysKey === normalizeNumbers(preset.days);
@@ -456,7 +393,7 @@ export function PsychologistAvailabilityView({
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+            <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
               {PRACTICE_DAY_OPTIONS.map((day) => {
                 const active = days.includes(day.id);
                 return (
@@ -466,44 +403,14 @@ export function PsychologistAvailabilityView({
                     aria-label={day.full}
                     aria-pressed={active}
                     onClick={() => toggleDay(day.id)}
-                    className={`flex min-h-[104px] flex-col justify-between rounded-[16px] border p-3 text-left transition-all ${FOCUS_RING_CLASS} ${
+                    className={`inline-flex min-h-[48px] h-12 items-center justify-center gap-1.5 rounded-[12px] border px-2 text-[13.5px] font-semibold transition-colors ${FOCUS_RING_CLASS} ${
                       active
-                        ? 'border-[#2F5952] bg-[#2F5952] text-white shadow-xs hover:bg-[#234A42]'
-                        : 'border-[#DDE8E4] bg-[#F8FBFA] text-[#4B5B58] hover:border-[#BFD5CD] hover:bg-white'
+                        ? 'border-[#2F5952] bg-[#2F5952] text-white hover:bg-[#234A42]'
+                        : 'border-[#DDE8E4] bg-[#F8FBFA] text-[#354643] hover:border-[#BFD5CD] hover:bg-white'
                     }`}
                   >
-                    <div className="flex w-full items-center justify-between gap-1">
-                      <span className="text-[15px] font-bold leading-none">{day.short}</span>
-                      <span
-                        aria-hidden="true"
-                        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                          active
-                            ? 'bg-white/20 text-white'
-                            : 'border border-[#C9DBD4] bg-white text-transparent'
-                        }`}
-                      >
-                        {active && <CheckMiniIcon />}
-                      </span>
-                    </div>
-
-                    <div className="mt-2">
-                      <p
-                        className={`text-[11px] font-medium ${
-                          active ? 'text-[#D5EAE2]' : 'text-[#5E6E6B]'
-                        }`}
-                      >
-                        {day.full}
-                      </p>
-                      <span
-                        className={`mt-1.5 inline-flex items-center rounded-full px-2 py-0.5 font-uwind-mono text-[10.5px] font-semibold ${
-                          active
-                            ? 'bg-white/15 text-[#E8F4EE]'
-                            : 'bg-[#EEF4F2] text-[#566562]'
-                        }`}
-                      >
-                        {active ? `${slots.length} slot` : 'Libur'}
-                      </span>
-                    </div>
+                    {active && <CheckMiniIcon />}
+                    <span>{day.short}</span>
                   </button>
                 );
               })}
@@ -521,122 +428,73 @@ export function PsychologistAvailabilityView({
           </section>
 
           <section className="rounded-[20px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-            <div>
-              <h2 className="text-[15.5px] font-bold text-[#111817]">Format sesi tersedia</h2>
-              <p className="mt-0.5 text-[12.5px] leading-[18.5px] text-[#566562]">
-                Minimal satu format harus aktif agar klien dapat memilih cara konseling yang nyaman.
-              </p>
-            </div>
+            <h2 className="text-[15.5px] font-bold text-[#111817]">Format sesi</h2>
 
-            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 aria-pressed={videoActive}
                 onClick={() => toggleFormat('video')}
-                className={`flex min-h-[44px] flex-col justify-between rounded-[16px] border p-4 text-left transition-all ${FOCUS_RING_CLASS} ${
+                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-[16px] border p-4 text-left transition-colors ${FOCUS_RING_CLASS} ${
                   videoActive
-                    ? 'border-[#2F5952] bg-[#EFF7F3]/80 shadow-xs'
+                    ? 'border-[#2F5952] bg-[#EFF7F3]/80'
                     : 'border-[#DDE8E4] bg-[#F8FBFA] hover:border-[#BFD5CD] hover:bg-white'
                 }`}
               >
-                <div>
-                  <div className="flex w-full items-start justify-between gap-3">
-                    <span
-                      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${
-                        videoActive ? 'bg-[#2F5952] text-white' : 'bg-[#E8F0ED] text-[#566562]'
-                      }`}
-                    >
-                      <FormatIcon format="video" />
-                    </span>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
-                        videoActive
-                          ? 'bg-[#E4F2EC] text-[#234A42]'
-                          : 'bg-[#EEF4F2] text-[#566562]'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          videoActive ? 'bg-[#2F5952]' : 'bg-[#8A9B97]'
-                        }`}
-                      />
-                      <span>{videoActive ? 'Aktif' : 'Nonaktif'}</span>
-                    </span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
+                      videoActive ? 'bg-[#2F5952] text-white' : 'bg-[#E8F0ED] text-[#566562]'
+                    }`}
+                  >
+                    <FormatIcon format="video" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-bold text-[#111817]">Video Call</p>
+                    <p className="mt-0.5 text-[12.5px] text-[#4B5B58]">Tatap muka privat, 50 mnt</p>
                   </div>
-
-                  <p className="mt-3.5 text-[14.5px] font-bold text-[#111817]">
-                    Online · Video Call
-                  </p>
-                  <p className="mt-1 text-[12.5px] leading-[18.5px] text-[#4B5B58]">
-                    Sesi tatap muka privat melalui ruang video terenkripsi. Kamera klien bersifat
-                    opsional.
-                  </p>
                 </div>
 
-                <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full border border-[#DCE8E4] bg-white/90 px-2.5 py-0.5 font-uwind-mono text-[11px] font-semibold text-[#354643]">
-                    50 mnt
-                  </span>
-                  <span className="rounded-full border border-[#DCE8E4] bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#354643]">
-                    Kamera opsional
-                  </span>
-                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
+                    videoActive ? 'bg-[#E4F2EC] text-[#234A42]' : 'bg-[#EEF4F2] text-[#566562]'
+                  }`}
+                >
+                  {videoActive ? 'Aktif' : 'Nonaktif'}
+                </span>
               </button>
 
               <button
                 type="button"
                 aria-pressed={chatActive}
                 onClick={() => toggleFormat('chat')}
-                className={`flex min-h-[44px] flex-col justify-between rounded-[16px] border p-4 text-left transition-all ${FOCUS_RING_CLASS} ${
+                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-[16px] border p-4 text-left transition-colors ${FOCUS_RING_CLASS} ${
                   chatActive
-                    ? 'border-[#2F5952] bg-[#EFF7F3]/80 shadow-xs'
+                    ? 'border-[#2F5952] bg-[#EFF7F3]/80'
                     : 'border-[#DDE8E4] bg-[#F8FBFA] hover:border-[#BFD5CD] hover:bg-white'
                 }`}
               >
-                <div>
-                  <div className="flex w-full items-start justify-between gap-3">
-                    <span
-                      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${
-                        chatActive ? 'bg-[#2F5952] text-white' : 'bg-[#E8F0ED] text-[#566562]'
-                      }`}
-                    >
-                      <FormatIcon format="chat" />
-                    </span>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
-                        chatActive
-                          ? 'bg-[#E4F2EC] text-[#234A42]'
-                          : 'bg-[#EEF4F2] text-[#566562]'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          chatActive ? 'bg-[#2F5952]' : 'bg-[#8A9B97]'
-                        }`}
-                      />
-                      <span>{chatActive ? 'Aktif' : 'Nonaktif'}</span>
-                    </span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
+                      chatActive ? 'bg-[#2F5952] text-white' : 'bg-[#E8F0ED] text-[#566562]'
+                    }`}
+                  >
+                    <FormatIcon format="chat" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-bold text-[#111817]">Chat Terstruktur</p>
+                    <p className="mt-0.5 text-[12.5px] text-[#4B5B58]">Berbasis teks, 50 mnt</p>
                   </div>
-
-                  <p className="mt-3.5 text-[14.5px] font-bold text-[#111817]">
-                    Online · Chat Terstruktur
-                  </p>
-                  <p className="mt-1 text-[12.5px] leading-[18.5px] text-[#4B5B58]">
-                    Sesi berbasis teks real-time untuk klien yang lebih tenang bercerita lewat
-                    tulisan.
-                  </p>
                 </div>
 
-                <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full border border-[#DCE8E4] bg-white/90 px-2.5 py-0.5 font-uwind-mono text-[11px] font-semibold text-[#354643]">
-                    50 mnt
-                  </span>
-                  <span className="rounded-full border border-[#DCE8E4] bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-[#354643]">
-                    Teks real-time
-                  </span>
-                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
+                    chatActive ? 'bg-[#E4F2EC] text-[#234A42]' : 'bg-[#EEF4F2] text-[#566562]'
+                  }`}
+                >
+                  {chatActive ? 'Aktif' : 'Nonaktif'}
+                </span>
               </button>
             </div>
 
@@ -652,19 +510,9 @@ export function PsychologistAvailabilityView({
           </section>
 
           <section className="rounded-[20px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-[15.5px] font-bold text-[#111817]">
-                  Slot jam praktik ({tzLabel})
-                </h2>
-                <p className="mt-0.5 text-[12.5px] leading-[18.5px] text-[#566562]">
-                  Setiap sesi berdurasi 50 menit dengan jeda 10 menit antar sesi.
-                </p>
-              </div>
-              <span className="inline-flex h-7 items-center rounded-full border border-[#CBE0D8] bg-[#EFF5F1] px-3 font-uwind-mono text-[12px] font-bold text-[#234A42]">
-                {slots.length} slot aktif
-              </span>
-            </div>
+            <h2 className="text-[15.5px] font-bold text-[#111817]">
+              Slot jam praktik ({tzLabel})
+            </h2>
 
             <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-3">
               {SLOT_PERIOD_GROUPS.map((group) => {
@@ -675,20 +523,17 @@ export function PsychologistAvailabilityView({
                     key={group.id}
                     className="flex flex-col rounded-[16px] border border-[#E3ECEA] bg-[#F8FBFA] p-3.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <span
                           style={{ backgroundColor: theme.iconBg, color: theme.iconInk }}
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
                         >
                           <PeriodIcon period={group.id} />
                         </span>
-                        <div className="min-w-0">
-                          <h3 className="truncate text-[13.5px] font-bold text-[#111817]">
-                            {group.label}
-                          </h3>
-                          <p className="font-uwind-mono text-[11px] text-[#566562]">{group.hint}</p>
-                        </div>
+                        <h3 className="truncate text-[13.5px] font-bold text-[#111817]">
+                          {group.label}
+                        </h3>
                       </div>
 
                       <button
@@ -710,25 +555,21 @@ export function PsychologistAvailabilityView({
                             type="button"
                             aria-pressed={active}
                             onClick={() => toggleSlot(slot)}
-                            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[12px] border px-3 py-2 text-left transition-all ${FOCUS_RING_CLASS} ${
+                            className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[12px] border px-3 py-2 text-left transition-colors ${FOCUS_RING_CLASS} ${
                               active
-                                ? 'border-[#2F5952] bg-[#EFF7F3] text-[#111817] shadow-xs hover:bg-[#E4F2EC]'
+                                ? 'border-[#2F5952] bg-[#EFF7F3] text-[#111817] hover:bg-[#E4F2EC]'
                                 : 'border-[#E1ECE8] bg-white text-[#4B5B58] hover:border-[#BFD5CD] hover:bg-[#F7FAF9]'
                             }`}
                           >
                             <span className="font-uwind-mono text-[12.5px] font-bold">
                               {slot} - {addFiftyMinutes(slot)}
                             </span>
-                            {active ? (
+                            {active && (
                               <span
                                 aria-hidden="true"
                                 className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2F5952] text-white"
                               >
                                 <CheckMiniIcon />
-                              </span>
-                            ) : (
-                              <span className="text-[11px] font-semibold text-[#5E6E6B]">
-                                Tutup
                               </span>
                             )}
                           </button>
@@ -742,18 +583,7 @@ export function PsychologistAvailabilityView({
 
             {customSlots.length > 0 && (
               <div className="mt-3.5 rounded-[16px] border border-[#E3ECEA] bg-[#F8FBFA] p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-[13.5px] font-bold text-[#111817]">Slot Tambahan</h3>
-                    <p className="text-[11.5px] text-[#566562]">
-                      Slot kustom yang tersimpan pada jadwal praktikmu.
-                    </p>
-                  </div>
-                  <span className="font-uwind-mono text-[11.5px] font-semibold text-[#566562]">
-                    {customSlots.filter((slot) => slots.includes(slot)).length}/{customSlots.length}{' '}
-                    aktif
-                  </span>
-                </div>
+                <h3 className="text-[13.5px] font-bold text-[#111817]">Slot Tambahan</h3>
 
                 <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {customSlots.map((slot) => {
@@ -764,24 +594,22 @@ export function PsychologistAvailabilityView({
                         type="button"
                         aria-pressed={active}
                         onClick={() => toggleSlot(slot)}
-                        className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[12px] border px-3 py-2 text-left transition-all ${FOCUS_RING_CLASS} ${
+                        className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[12px] border px-3 py-2 text-left transition-colors ${FOCUS_RING_CLASS} ${
                           active
-                            ? 'border-[#2F5952] bg-[#EFF7F3] text-[#111817] shadow-xs hover:bg-[#E4F2EC]'
+                            ? 'border-[#2F5952] bg-[#EFF7F3] text-[#111817] hover:bg-[#E4F2EC]'
                             : 'border-[#E1ECE8] bg-white text-[#4B5B58] hover:border-[#BFD5CD] hover:bg-[#F7FAF9]'
                         }`}
                       >
                         <span className="font-uwind-mono text-[12.5px] font-bold">
                           {slot} - {addFiftyMinutes(slot)}
                         </span>
-                        {active ? (
+                        {active && (
                           <span
                             aria-hidden="true"
                             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2F5952] text-white"
                           >
                             <CheckMiniIcon />
                           </span>
-                        ) : (
-                          <span className="text-[11px] font-semibold text-[#5E6E6B]">Tutup</span>
                         )}
                       </button>
                     );
@@ -813,16 +641,9 @@ export function PsychologistAvailabilityView({
 
         <aside className="space-y-4 rounded-[20px] border border-[#D8E7E1] bg-gradient-to-b from-[#F5FAF7] to-white p-5 xl:sticky xl:top-20">
           <div>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[12px] font-bold uppercase tracking-[0.05em] text-[#4E605C]">
-                Kapasitas Mingguan
-              </h2>
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${workloadBadge.className}`}
-              >
-                {workloadBadge.label}
-              </span>
-            </div>
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.05em] text-[#4E605C]">
+              Kapasitas Mingguan
+            </h2>
 
             <div className="mt-2 flex items-baseline gap-2">
               <span className="font-uwind-mono text-[38px] font-bold leading-none tracking-[-0.03em] text-[#111817] tabular-nums">
@@ -832,54 +653,7 @@ export function PsychologistAvailabilityView({
             </div>
           </div>
 
-          <div className="rounded-[14px] border border-[#E3ECEA] bg-white p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-bold text-[#111817]">Ritme 7 Hari</span>
-              <span className="font-uwind-mono text-[11px] font-semibold text-[#566562]">
-                {days.length} hari aktif
-              </span>
-            </div>
-
-            <div
-              aria-label={`Visualisasi ritme praktik: ${days.length} hari aktif dengan ${slots.length} slot per hari`}
-              className="mt-3 grid grid-cols-7 gap-1.5"
-            >
-              {PRACTICE_DAY_OPTIONS.map((day) => {
-                const active = days.includes(day.id);
-                return (
-                  <div key={day.id} className="flex flex-col items-center gap-1.5">
-                    <div className="flex h-[56px] w-full items-end justify-center rounded-[10px] bg-[#F5F9F7] px-1.5 pb-1.5">
-                      <span
-                        style={{ height: `${active ? activeBarHeight : 10}px` }}
-                        className={`w-full rounded-full transition-all duration-200 ${
-                          active ? 'bg-[#2F5952]' : 'bg-[#E5EEEC]'
-                        }`}
-                      />
-                    </div>
-                    <span
-                      className={`text-[10.5px] font-semibold ${
-                        active ? 'text-[#111817]' : 'text-[#5E6E6B]'
-                      }`}
-                    >
-                      {day.short}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="divide-y divide-[#EAF0EE] border-y border-[#EAF0EE] text-[13px]">
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <span className="text-[#566562]">Status direktori</span>
-              <span
-                className={`font-semibold ${
-                  acceptingBookings ? 'text-[#234A42]' : 'text-[#566562]'
-                }`}
-              >
-                {acceptingBookings ? 'Tampil di Care' : 'Dijeda'}
-              </span>
-            </div>
             <div className="flex items-center justify-between gap-2 py-2.5">
               <span className="text-[#566562]">Hari aktif</span>
               <span className="font-uwind-mono font-bold text-[#111817]">
@@ -898,10 +672,9 @@ export function PsychologistAvailabilityView({
 
           <div className="space-y-2.5">
             {isDirty && (
-              <div className="flex items-center justify-center">
-                <span className="inline-flex items-center rounded-full border border-[#E7CE97] bg-[#FBF2E0] px-3 py-1 text-[11.5px] font-semibold text-[#7A5216]">
-                  Perubahan belum disimpan
-                </span>
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#7A5216]">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#C28A2E]" />
+                <span>Belum disimpan</span>
               </div>
             )}
 
@@ -925,11 +698,6 @@ export function PsychologistAvailabilityView({
               </button>
             )}
           </div>
-
-          <p className="text-[12px] leading-[18px] text-[#566562]">
-            Perubahan jadwal hanya memengaruhi permintaan booking baru; sesi terkonfirmasi tetap
-            aman.
-          </p>
         </aside>
       </div>
     </div>

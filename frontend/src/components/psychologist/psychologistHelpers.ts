@@ -25,25 +25,21 @@ export const PRACTICE_SLOT_PRESETS = [
 export const SLOT_PERIOD_GROUPS: Array<{
   id: 'pagi' | 'siang' | 'sore_malam';
   label: string;
-  hint: string;
   slots: string[];
 }> = [
   {
     id: 'pagi',
-    label: 'Sesi Pagi',
-    hint: '09:00 - 11:50',
+    label: 'Pagi',
     slots: ['09:00', '10:00', '11:00'],
   },
   {
     id: 'siang',
-    label: 'Sesi Siang',
-    hint: '13:00 - 15:50',
+    label: 'Siang',
     slots: ['13:00', '14:00', '15:00'],
   },
   {
     id: 'sore_malam',
-    label: 'Sesi Sore & Malam',
-    hint: '16:00 - 21:20',
+    label: 'Sore & Malam',
     slots: ['16:00', '19:00', '20:30'],
   },
 ];

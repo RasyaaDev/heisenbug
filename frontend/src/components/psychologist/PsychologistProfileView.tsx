@@ -156,30 +156,6 @@ export function PsychologistProfileView({
     [suitableItems],
   );
 
-  const completenessPct = useMemo(() => {
-    const checks = [
-      displayName.trim().length >= 2,
-      sippNumber.trim().length >= 4,
-      (fullTitle.trim() || displayName.trim()).length >= 2,
-      education.trim().length >= 2,
-      languages.trim().length >= 2,
-      summary.trim().length >= 10,
-      approach.trim().length >= 10,
-      liveSuitablePoints.some((point) => point.length >= 3 && point.length <= 180),
-    ];
-    const completed = checks.filter(Boolean).length;
-    return Math.round((completed / checks.length) * 100);
-  }, [
-    displayName,
-    sippNumber,
-    fullTitle,
-    education,
-    languages,
-    summary,
-    approach,
-    liveSuitablePoints,
-  ]);
-
   const isDirty = useMemo(() => {
     const baselineSuitable = toInitialSuitableItems(profile.suitable_for);
     const suitableChanged =
@@ -329,107 +305,18 @@ export function PsychologistProfileView({
 
   return (
     <form noValidate onSubmit={(e) => void handleSubmit(e)} className="flex w-full flex-col gap-5">
-      <section
-        className="relative overflow-hidden rounded-[22px] border border-[#D8E7E1] px-5 py-5 sm:px-7 sm:py-6"
-        style={{
-          background: 'linear-gradient(120deg, #E8F4EE 0%, #EDF6F2 55%, #D5EAE2 100%)',
-        }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-12 h-[180px] w-[250px] rounded-full bg-[#B9DCD2] opacity-45 blur-[55px]"
-        />
-
-        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="min-w-0">
-            <h1 className="text-[20px] font-bold leading-[1.2] tracking-[-0.02em] text-[#111817] sm:text-[24px]">
-              Profil publikmu di <span className="text-[#2F5952]">Uwind Care.</span>
-            </h1>
-
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#CBE0D8] bg-white/85 px-3 font-uwind-mono text-[11.5px] font-bold text-[#234A42]">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M12 3L19 6V11.5C19 16 16 19.6 12 21C8 19.6 5 16 5 11.5V6L12 3Z"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M9 12L11 14L15 10"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>{sippNumber.trim() || 'SIPP belum diisi'}</span>
-              </span>
-
-              <span
-                className={`inline-flex h-7 items-center rounded-full border px-3 font-uwind-mono text-[11.5px] font-bold ${
-                  completenessPct === 100
-                    ? 'border-[#CBE0D8] bg-[#E4F2EC] text-[#234A42]'
-                    : 'border-[#E7CE97] bg-[#FBF2E0] text-[#7A5216]'
-                }`}
-              >
-                Kelengkapan {completenessPct}%
-              </span>
-            </div>
-
-            <p className="mt-2 max-w-[560px] text-[13.5px] leading-[1.5] text-[#4E605C]">
-              Atur kredensial, spesialisasi, dan pendekatan terapi agar klien menemukan
-              pendampingan yang pas.
-            </p>
-          </div>
-
-          <img
-            src="/care/mascots/piko-care-hero.webp"
-            alt="Piko menemani profil publik Uwind Care"
-            className="hidden h-[72px] w-auto shrink-0 object-contain sm:block"
-          />
-        </div>
-      </section>
+      <header>
+        <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#111817]">Profil Praktik</h1>
+      </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_370px] xl:items-start">
         <div className="space-y-5">
           <section className="rounded-[20px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-            <div>
-              <h2 className="text-[15.5px] font-bold text-[#111817]">
-                Identitas, ilustrasi &amp; spesialisasi
-              </h2>
-              <p className="mt-0.5 text-[12.5px] leading-[18.5px] text-[#566562]">
-                Tampilan utama dan kredensial yang langsung terlihat klien di direktori Care.
-              </p>
-            </div>
+            <h2 className="text-[15.5px] font-bold text-[#111817]">Identitas &amp; Kredensial</h2>
 
-            <div className="mt-4 flex flex-col gap-4 rounded-[16px] border border-[#E3ECEA] bg-[#F8FBFA] p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <div
-                  style={{ backgroundColor: catMeta.avatarBg }}
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] ring-2 ring-white shadow-xs"
-                >
-                  <img
-                    src={avatarUrl}
-                    alt={displayName.trim() || 'Ilustrasi aktif psikolog'}
-                    className="h-[82%] w-[82%] object-contain"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[12px] font-semibold text-[#566562]">Ilustrasi aktif</p>
-                  <p className="mt-0.5 truncate text-[14.5px] font-bold text-[#111817]">
-                    {displayName.trim() || 'Nama Psikolog'}
-                  </p>
-                  <span
-                    style={{ backgroundColor: catMeta.bg, color: catMeta.ink }}
-                    className="mt-1 inline-flex h-5 items-center rounded-full px-2.5 text-[10.5px] font-bold"
-                  >
-                    {catMeta.tag}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="mt-4">
+              <span className="block text-[12.5px] font-semibold text-[#354643]">Ilustrasi</span>
+              <div className="mt-2 flex flex-wrap items-center gap-2.5">
                 {AVATAR_CHOICES.map((url, idx) => {
                   const active = avatarUrl === url;
                   return (
@@ -442,7 +329,7 @@ export function PsychologistProfileView({
                       className={`relative flex h-14 w-14 items-center justify-center rounded-[14px] border p-1.5 transition-all ${FOCUS_RING_CLASS} ${
                         active
                           ? 'border-[#2F5952] bg-[#E8F3EE] ring-2 ring-[#356059]/25'
-                          : 'border-[#DCE8E4] bg-white hover:border-[#9DB3AE] hover:bg-[#EFF5F1]'
+                          : 'border-[#DCE8E4] bg-[#F7FAF9] hover:border-[#9DB3AE] hover:bg-[#EFF5F1]'
                       }`}
                     >
                       <img
@@ -637,14 +524,7 @@ export function PsychologistProfileView({
           </section>
 
           <section className="space-y-4 rounded-[20px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-            <div>
-              <h2 className="text-[15.5px] font-bold text-[#111817]">
-                Narasi &amp; pendekatan terapi
-              </h2>
-              <p className="mt-0.5 text-[12.5px] leading-[18.5px] text-[#566562]">
-                Jelaskan fokus pendampingan dan metode konseling yang kamu gunakan bersama klien.
-              </p>
-            </div>
+            <h2 className="text-[15.5px] font-bold text-[#111817]">Deskripsi &amp; Pendekatan</h2>
 
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -652,13 +532,11 @@ export function PsychologistProfileView({
                   htmlFor="psy-summary"
                   className="block text-[12.5px] font-semibold text-[#354643]"
                 >
-                  Ringkasan singkat (tampil di kartu direktori)
+                  Ringkasan singkat
                 </label>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-uwind-mono text-[11px] font-semibold ${
-                    summary.length >= 360
-                      ? 'bg-[#FBF2E0] text-[#7A5216]'
-                      : 'bg-[#EFF5F1] text-[#234A42]'
+                  className={`font-uwind-mono text-[11px] ${
+                    summary.length >= 360 ? 'font-semibold text-[#7A5216]' : 'text-[#566562]'
                   }`}
                 >
                   {summary.length}/400
@@ -690,10 +568,8 @@ export function PsychologistProfileView({
                   Pendekatan terapi
                 </label>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-uwind-mono text-[11px] font-semibold ${
-                    approach.length >= 1100
-                      ? 'bg-[#FBF2E0] text-[#7A5216]'
-                      : 'bg-[#EFF5F1] text-[#234A42]'
+                  className={`font-uwind-mono text-[11px] ${
+                    approach.length >= 1100 ? 'font-semibold text-[#7A5216]' : 'text-[#566562]'
                   }`}
                 >
                   {approach.length}/1200
@@ -720,17 +596,10 @@ export function PsychologistProfileView({
           </section>
 
           <section className="rounded-[20px] border border-[#E3ECEA] bg-white p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[15.5px] font-bold text-[#111817]">
-                  Cocok untuk klien yang...
-                </h2>
-                <p className="mt-0.5 text-[12.5px] leading-[18.5px] text-[#566562]">
-                  Susun hingga 5 poin situasi klien yang paling sesuai dengan pendampinganmu.
-                </p>
-              </div>
-              <span className="inline-flex h-7 items-center rounded-full border border-[#CBE0D8] bg-[#EFF5F1] px-3 font-uwind-mono text-[11.5px] font-bold text-[#234A42]">
-                {liveSuitablePoints.length}/5 poin
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15.5px] font-bold text-[#111817]">Cocok untuk klien yang...</h2>
+              <span className="font-uwind-mono text-[11.5px] text-[#566562]">
+                {liveSuitablePoints.length}/5
               </span>
             </div>
 
@@ -754,7 +623,9 @@ export function PsychologistProfileView({
                         maxLength={180}
                         placeholder="Contoh: Susah berhenti memikirkan pekerjaan setelah jam pulang."
                         value={item}
-                        aria-invalid={Boolean(fieldErrors.suitableItems && (overLimit || item.trim().length < 3))}
+                        aria-invalid={Boolean(
+                          fieldErrors.suitableItems && (overLimit || item.trim().length < 3),
+                        )}
                         onChange={(e) => handleSuitableChange(idx, e.target.value)}
                         className={`h-11 w-full rounded-[11px] border bg-white px-3.5 text-[13.5px] text-[#111817] placeholder:text-[#5E6E6B] transition-colors focus:border-[#2F5952] focus:outline-none focus:ring-2 focus:ring-[#356059]/25 focus-visible:border-[#2F5952] focus-visible:ring-2 focus-visible:ring-[#356059]/30 ${getBorderClass(
                           overLimit,
@@ -806,7 +677,7 @@ export function PsychologistProfileView({
                     strokeLinecap="round"
                   />
                 </svg>
-                <span>Tambah poin kecocokan</span>
+                <span>Tambah poin</span>
               </button>
             )}
           </section>
@@ -814,24 +685,7 @@ export function PsychologistProfileView({
 
         <aside className="space-y-4 rounded-[20px] border border-[#D8E7E1] bg-[#F7FAF9] p-5 xl:sticky xl:top-20">
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[14.5px] font-bold text-[#111817]">Pratinjau di Care klien</h2>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  profile.is_accepting_bookings
-                    ? 'bg-[#E4F2EC] text-[#234A42]'
-                    : 'bg-[#EFF5F1] text-[#566562]'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    profile.is_accepting_bookings ? 'bg-[#2F5952]' : 'bg-[#8A9B97]'
-                  }`}
-                />
-                <span>{profile.is_accepting_bookings ? 'Tampil di Care' : 'Dijeda'}</span>
-              </span>
-            </div>
+            <h2 className="text-[14.5px] font-bold text-[#111817]">Pratinjau Care</h2>
 
             <div
               role="tablist"
@@ -875,18 +729,72 @@ export function PsychologistProfileView({
               previewMode === 'card' ? 'psy-preview-tab-card' : 'psy-preview-tab-detail'
             }
           >
-          {previewMode === 'card' ? (
-            <article className="flex flex-col justify-between rounded-[18px] border border-[#E3ECEA] bg-white p-4 shadow-xs">
-              <div>
-                <div className="flex items-start gap-3.5">
+            {previewMode === 'card' ? (
+              <article className="flex flex-col justify-between rounded-[18px] border border-[#E3ECEA] bg-white p-4 shadow-xs">
+                <div>
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      style={{ backgroundColor: catMeta.avatarBg }}
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[15px]"
+                    >
+                      <img
+                        src={avatarUrl}
+                        alt={displayName.trim() || 'Ilustrasi psikolog'}
+                        className="h-[82%] w-[82%] object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <span
+                        style={{ backgroundColor: catMeta.bg, color: catMeta.ink }}
+                        className="inline-flex h-5 items-center gap-1.5 rounded-full px-2.5 text-[10.5px] font-bold"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="inline-block h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: categoryDotColor }}
+                        />
+                        <span>{catMeta.tag}</span>
+                      </span>
+                      <p className="mt-1 text-[15px] font-bold leading-[20px] text-[#111817]">
+                        {displayName.trim() || 'Nama Psikolog'}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] leading-[16.5px] text-[#5E6E6B]">
+                        {sippNumber.trim() || 'SIPP Terverifikasi'} · {formatText} · 50 mnt
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="mt-3 text-[13px] leading-[19.5px] text-[#354643]">
+                    {summary.trim() || 'Ringkasan praktik akan tampil di sini.'}
+                  </p>
+                </div>
+
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EDF3F1] pt-3">
+                  <div>
+                    <p className="text-[11px] text-[#5E6E6B]">Slot terdekat</p>
+                    <p className="font-uwind-mono text-[12.5px] font-bold text-[#111817]">
+                      {firstSlot
+                        ? `${formatSlotShortDate(firstSlot.isoDate)} · ${firstSlot.start}`
+                        : 'Jadwal belum tersedia'}
+                    </p>
+                  </div>
+
+                  <span className="inline-flex h-10 items-center justify-center rounded-[11px] bg-[#2F5952] px-3.5 text-[12.5px] font-semibold text-white">
+                    Pilih &amp; Jadwalkan
+                  </span>
+                </div>
+              </article>
+            ) : (
+              <article className="space-y-3.5 rounded-[18px] border border-[#E3ECEA] bg-white p-4 shadow-xs">
+                <div className="flex items-center gap-3.5">
                   <div
                     style={{ backgroundColor: catMeta.avatarBg }}
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[15px]"
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full ring-2 ring-[#EFF5F1]"
                   >
                     <img
                       src={avatarUrl}
                       alt={displayName.trim() || 'Ilustrasi psikolog'}
-                      className="h-[82%] w-[82%] object-contain"
+                      className="h-[84%] w-[84%] object-contain"
                     />
                   </div>
                   <div className="min-w-0">
@@ -901,176 +809,120 @@ export function PsychologistProfileView({
                       />
                       <span>{catMeta.tag}</span>
                     </span>
-                    <p className="mt-1 text-[15px] font-bold leading-[20px] text-[#111817]">
-                      {displayName.trim() || 'Nama Psikolog'}
+                    <p className="mt-1 text-[14.5px] font-bold leading-[19px] text-[#111817]">
+                      {fullTitle.trim() || displayName.trim() || 'Nama & Gelar Lengkap'}
                     </p>
-                    <p className="mt-0.5 text-[11.5px] leading-[16.5px] text-[#5E6E6B]">
-                      {sippNumber.trim() || 'SIPP Terverifikasi'} · {formatText} · 50 mnt
+                    <p className="mt-0.5 font-uwind-mono text-[11px] text-[#5E6E6B]">
+                      {sippNumber.trim() || 'SIPP Terverifikasi'}
                     </p>
                   </div>
                 </div>
 
-                <p className="mt-3 text-[13px] leading-[19.5px] text-[#354643]">
-                  {summary.trim() || 'Ringkasan praktik akan tampil di sini.'}
-                </p>
-              </div>
-
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EDF3F1] pt-3">
-                <div>
-                  <p className="text-[11px] text-[#5E6E6B]">Slot terdekat</p>
-                  <p className="font-uwind-mono text-[12.5px] font-bold text-[#111817]">
-                    {firstSlot
-                      ? `${formatSlotShortDate(firstSlot.isoDate)} · ${firstSlot.start}`
-                      : 'Jadwal belum tersedia'}
-                  </p>
-                </div>
-
-                <span className="inline-flex h-10 items-center justify-center rounded-[11px] bg-[#2F5952] px-3.5 text-[12.5px] font-semibold text-white">
-                  Pilih &amp; Jadwalkan
-                </span>
-              </div>
-            </article>
-          ) : (
-            <article className="space-y-3.5 rounded-[18px] border border-[#E3ECEA] bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-3.5">
-                <div
-                  style={{ backgroundColor: catMeta.avatarBg }}
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full ring-2 ring-[#EFF5F1]"
-                >
-                  <img
-                    src={avatarUrl}
-                    alt={displayName.trim() || 'Ilustrasi psikolog'}
-                    className="h-[84%] w-[84%] object-contain"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <span
-                    style={{ backgroundColor: catMeta.bg, color: catMeta.ink }}
-                    className="inline-flex h-5 items-center gap-1.5 rounded-full px-2.5 text-[10.5px] font-bold"
-                  >
-                    <span
+                <dl className="space-y-2 rounded-[12px] bg-[#F7FAF9] p-3 text-[12px] text-[#354643]">
+                  <div className="flex items-start gap-2">
+                    <dt className="sr-only">Jadwal praktik</dt>
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
                       aria-hidden="true"
-                      className="inline-block h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: categoryDotColor }}
-                    />
-                    <span>{catMeta.tag}</span>
-                  </span>
-                  <p className="mt-1 text-[14.5px] font-bold leading-[19px] text-[#111817]">
-                    {fullTitle.trim() || displayName.trim() || 'Nama & Gelar Lengkap'}
+                      className="mt-0.5 shrink-0 text-[#2F5952]"
+                    >
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.9" />
+                      <path
+                        d="M12 7V12L15 14"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <dd className="font-semibold text-[#111817]">
+                      {practiceDaysSummary} · {formatText} · 50 menit
+                    </dd>
+                  </div>
+
+                  <div className="flex items-start gap-2">
+                    <dt className="sr-only">Pendidikan profesi</dt>
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0 text-[#2F5952]"
+                    >
+                      <path
+                        d="M12 4L3 9L12 14L21 9L12 4Z"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M6.5 11.5V16.3C6.5 17.7 9 19 12 19C15 19 17.5 17.7 17.5 16.3V11.5"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <dd>{education.trim() || 'Pendidikan profesi belum diisi'}</dd>
+                  </div>
+
+                  <div className="flex items-start gap-2">
+                    <dt className="sr-only">Bahasa konseling</dt>
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0 text-[#2F5952]"
+                    >
+                      <path
+                        d="M4 5H20V16H8L4 19V5Z"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <dd>{languages.trim() || 'Indonesia'}</dd>
+                  </div>
+                </dl>
+
+                <div>
+                  <p className="text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#566562]">
+                    Pendekatan Terapi
                   </p>
-                  <p className="mt-0.5 font-uwind-mono text-[11px] text-[#5E6E6B]">
-                    {sippNumber.trim() || 'SIPP Terverifikasi'}
+                  <p className="mt-1 text-[12.5px] leading-[1.6] text-[#354643]">
+                    {approach.trim() || 'Pendekatan terapi akan tampil di sini.'}
                   </p>
                 </div>
-              </div>
 
-              <dl className="space-y-2 rounded-[12px] bg-[#F7FAF9] p-3 text-[12px] text-[#354643]">
-                <div className="flex items-start gap-2">
-                  <dt className="sr-only">Jadwal praktik</dt>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[#2F5952]"
-                  >
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.9" />
-                    <path
-                      d="M12 7V12L15 14"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <dd className="font-semibold text-[#111817]">
-                    {practiceDaysSummary} · {formatText} · 50 menit
-                  </dd>
-                </div>
-
-                <div className="flex items-start gap-2">
-                  <dt className="sr-only">Pendidikan profesi</dt>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[#2F5952]"
-                  >
-                    <path
-                      d="M12 4L3 9L12 14L21 9L12 4Z"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M6.5 11.5V16.3C6.5 17.7 9 19 12 19C15 19 17.5 17.7 17.5 16.3V11.5"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <dd>{education.trim() || 'Pendidikan profesi belum diisi'}</dd>
-                </div>
-
-                <div className="flex items-start gap-2">
-                  <dt className="sr-only">Bahasa konseling</dt>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[#2F5952]"
-                  >
-                    <path
-                      d="M4 5H20V16H8L4 19V5Z"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <dd>{languages.trim() || 'Indonesia'}</dd>
-                </div>
-              </dl>
-
-              <div>
-                <p className="text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#566562]">
-                  Pendekatan Terapi
-                </p>
-                <p className="mt-1 text-[12.5px] leading-[1.6] text-[#354643]">
-                  {approach.trim() || 'Pendekatan terapi akan tampil di sini.'}
-                </p>
-              </div>
-
-              <div className="border-t border-[#EDF3F1] pt-3">
-                <p className="text-[12px] font-bold text-[#111817]">Cocok untuk klien yang...</p>
-                {liveSuitablePoints.length > 0 ? (
-                  <ul className="mt-2 space-y-1.5">
-                    {liveSuitablePoints.slice(0, 5).map((point, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2 text-[12.5px] leading-[18px] text-[#354643]"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E8F3EE] text-[#2F5952]"
+                <div className="border-t border-[#EDF3F1] pt-3">
+                  <p className="text-[12px] font-bold text-[#111817]">Cocok untuk klien yang...</p>
+                  {liveSuitablePoints.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5">
+                      {liveSuitablePoints.slice(0, 5).map((point, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-2 text-[12.5px] leading-[18px] text-[#354643]"
                         >
-                          <CheckMiniIcon size={10} />
-                        </span>
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-1.5 text-[12px] text-[#566562]">
-                    Tambahkan minimal satu poin kecocokan klien di kolom kiri.
-                  </p>
-                )}
-              </div>
-            </article>
-          )}
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E8F3EE] text-[#2F5952]"
+                          >
+                            <CheckMiniIcon size={10} />
+                          </span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1.5 text-[12px] text-[#566562]">Belum ada poin.</p>
+                  )}
+                </div>
+              </article>
+            )}
           </div>
 
           <div className="space-y-3 rounded-[16px] border border-[#DCE8E4] bg-white p-4">
@@ -1083,18 +935,12 @@ export function PsychologistProfileView({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-[#566562]">Status profil</span>
-              {isDirty ? (
-                <span className="inline-flex items-center rounded-full border border-[#E7CE97] bg-[#FBF2E0] px-2.5 py-0.5 text-[11px] font-semibold text-[#7A5216]">
-                  Perubahan belum disimpan
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full bg-[#E4F2EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#234A42]">
-                  Tersimpan
-                </span>
-              )}
-            </div>
+            {isDirty && (
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#7A5216]">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#C28A2E]" />
+                <span>Belum disimpan</span>
+              </div>
+            )}
 
             <div className="flex flex-col gap-2">
               <button

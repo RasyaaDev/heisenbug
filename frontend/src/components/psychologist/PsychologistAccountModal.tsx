@@ -229,9 +229,9 @@ export function PsychologistAccountModal({
                 {practitionerName}
               </h2>
               <p className="truncate text-[12.5px] text-[#566562]">{user.email}</p>
-              <span className="mt-1 inline-flex items-center rounded-full border border-[#DCE8E4] bg-[#EFF5F1] px-2.5 py-0.5 font-uwind-mono text-[11px] font-semibold text-[#234A42]">
+              <p className="mt-0.5 truncate font-uwind-mono text-[11.5px] text-[#566562]">
                 {sippNumber}
-              </span>
+              </p>
             </div>
           </div>
 
@@ -256,16 +256,12 @@ export function PsychologistAccountModal({
         <div className="flex flex-col gap-5 px-5 py-5 sm:px-6">
           {isDemo ? (
             <div className="flex flex-col gap-3 rounded-[14px] border border-[#DCE8E4] bg-[#F7FAF9] p-4">
-              <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-[#2F5952]"
-                />
-                <p className="text-[14px] font-bold text-[#111817]">Mode Demo Psikolog Aktif</p>
+              <div>
+                <p className="text-[14px] font-bold text-[#111817]">Mode Demo</p>
+                <p className="mt-0.5 text-[13px] leading-[20px] text-[#4B5B58]">
+                  Perubahan disimpan lokal di browser.
+                </p>
               </div>
-              <p className="text-[13px] leading-[20px] text-[#4B5B58]">
-                Semua perubahan konfirmasi sesi, catatan klinis, jadwal praktik, dan profil disimpan secara lokal di browser tanpa terhubung ke database.
-              </p>
               {onResetDemo && (
                 <button
                   type="button"
@@ -278,12 +274,7 @@ export function PsychologistAccountModal({
             </div>
           ) : (
             <form onSubmit={(e) => void handleChangePassword(e)} className="flex flex-col gap-3.5">
-              <div>
-                <p className="text-[14px] font-bold text-[#111817]">Ubah Kata Sandi</p>
-                <p className="mt-0.5 text-[12.5px] text-[#566562]">
-                  Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.
-                </p>
-              </div>
+              <p className="text-[14px] font-bold text-[#111817]">Ubah Kata Sandi</p>
 
               <div>
                 <label
@@ -299,7 +290,7 @@ export function PsychologistAccountModal({
                     autoComplete="current-password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Masukkan kata sandi saat ini"
+                    placeholder="Kata sandi saat ini"
                     className="h-11 w-full rounded-[11px] border border-[#9DB3AE] bg-white pl-3.5 pr-12 text-[13.5px] text-[#111817] placeholder:text-[#5E6E6B] transition-colors focus:border-[#2F5952] focus:outline-none focus-visible:border-[#2F5952] focus-visible:ring-2 focus-visible:ring-[#356059]/30"
                   />
                   <button
@@ -376,12 +367,7 @@ export function PsychologistAccountModal({
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAF0EE] bg-[#F7FAF9] px-5 py-4 sm:px-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE8E4] bg-white px-3 py-1 text-[12px] font-semibold text-[#354643]">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#2F5952]" />
-            {isDemo ? 'Psikolog Mitra · Demo' : 'Psikolog Mitra'}
-          </span>
-
+        <footer className="flex items-center justify-end border-t border-[#EAF0EE] bg-[#F7FAF9] px-5 py-4 sm:px-6">
           <button
             type="button"
             onClick={onSignOut}
