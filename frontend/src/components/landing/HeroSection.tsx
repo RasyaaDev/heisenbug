@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { DuotoneMenuIcon, UwindBrandLockup } from './LandingIcons';
@@ -20,83 +20,149 @@ export function HeroHeader() {
   const navigate = useNavigate();
   const { user, onboardingCompleted, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    function handleScroll() {
+      const next = window.scrollY > 56;
+      setScrolled(next);
+      if (next) {
+        setMenuOpen(false);
+      }
+    }
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const primaryCtaTo = user ? (onboardingCompleted ? '/dashboard' : '/onboarding') : '/signup';
 
   return (
-    <header className="relative z-20 bg-white">
-      <div className="mx-auto max-w-[1440px] px-5 pt-4 sm:px-8 lg:px-[60px] lg:pt-5">
-        <div className="relative flex h-14 items-center justify-between">
-          <nav aria-label="Navigasi utama" className="hidden items-center gap-7 lg:flex">
-            {NAV_LINKS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-[13.5px] font-medium text-[#09090B] transition-colors hover:text-[#356059]"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+    <header
+      data-scrolled={scrolled ? 'true' : 'false'}
+      className="pointer-events-none sticky top-0 z-40 w-full"
+    >
+      <div className="mx-auto flex h-[74px] max-w-[1440px] items-center justify-center px-4 sm:px-8 lg:h-[78px] lg:px-[60px]">
+        <div
+          className={`pointer-events-auto relative flex items-center justify-between transition-all duration-300 ease-out ${
+            scrolled
+              ? 'w-full max-w-[460px] rounded-full border border-[#D4E4DE] bg-white/95 py-1.5 pl-2.5 pr-2 shadow-[0_14px_34px_-14px_rgba(17,24,23,0.18)] backdrop-blur-md'
+              : 'h-14 w-full rounded-full border border-transparent bg-white/95 px-0'
+          }`}
+        >
+          {!scrolled && (
+            <nav aria-label="Navigasi utama" className="hidden items-center gap-7 lg:flex">
+              {NAV_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="text-[13.5px] font-medium text-[#09090B] transition-colors hover:text-[#356059]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          )}
 
           <Link
             to="/"
             aria-label="Beranda Uwind"
-            className="lg:absolute lg:left-1/2 lg:-translate-x-1/2"
+            className={scrolled ? 'shrink-0' : 'lg:absolute lg:left-1/2 lg:-translate-x-1/2'}
           >
             <UwindBrandLockup />
           </Link>
 
-          <div className="hidden items-center gap-4 lg:flex">
-            {user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void logout().then(() => navigate('/'))}
-                  className="text-[13.5px] font-medium text-[#4B5B58] transition-colors hover:text-[#111817]"
-                >
-                  Keluar
-                </button>
-                <Link
-                  to={primaryCtaTo}
-                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
-                >
-                  {onboardingCompleted ? 'Buka Dashboard' : 'Atur Ritme'}
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="text-[13.5px] font-medium text-[#09090B] transition-colors hover:text-[#356059]"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  to="/signup"
-                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
-                >
-                  Mulai Sekarang
-                </Link>
-              </>
-            )}
-          </div>
+          {scrolled ? (
+            <div className="flex items-center gap-2">
+              {user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void logout().then(() => navigate('/'))}
+                    className="inline-flex h-9 items-center justify-center rounded-full px-3 text-[12.5px] font-semibold text-[#4B5B58] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
+                  >
+                    Keluar
+                  </button>
+                  <Link
+                    to={primaryCtaTo}
+                    className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-4 text-[12.5px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                  >
+                    {onboardingCompleted ? 'Dashboard' : 'Atur Ritme'}
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="inline-flex h-9 items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-3.5 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F7FAF9]"
+                  >
+                    Masuk
+                  </Link>
+                  <Link
+                    to="/signup"
+                    className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-4 text-[12.5px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                  >
+                    Daftar
+                  </Link>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="hidden items-center gap-4 lg:flex">
+                {user ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void logout().then(() => navigate('/'))}
+                      className="text-[13.5px] font-medium text-[#4B5B58] transition-colors hover:text-[#111817]"
+                    >
+                      Keluar
+                    </button>
+                    <Link
+                      to={primaryCtaTo}
+                      className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                    >
+                      {onboardingCompleted ? 'Buka Dashboard' : 'Atur Ritme'}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      className="text-[13.5px] font-medium text-[#09090B] transition-colors hover:text-[#356059]"
+                    >
+                      Masuk
+                    </Link>
+                    <Link
+                      to="/signup"
+                      className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                    >
+                      Mulai Sekarang
+                    </Link>
+                  </>
+                )}
+              </div>
 
-          <button
-            type="button"
-            aria-label="Buka menu navigasi"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-[13px] border border-[#D8E7E1] bg-white text-[#111817] lg:hidden"
-          >
-            <DuotoneMenuIcon open={menuOpen} />
-          </button>
+              <button
+                type="button"
+                aria-label="Buka menu navigasi"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-[13px] border border-[#D8E7E1] bg-white text-[#111817] lg:hidden"
+              >
+                <DuotoneMenuIcon open={menuOpen} />
+              </button>
+            </>
+          )}
         </div>
+      </div>
 
-        {menuOpen && (
+      {!scrolled && menuOpen && (
+        <div className="pointer-events-auto mx-auto max-w-[1440px] px-4 sm:px-8">
           <nav
             aria-label="Navigasi seluler"
-            className="mt-3 rounded-[18px] border border-[#D8E7E1] bg-white p-4 shadow-md lg:hidden"
+            className="mt-1 rounded-[18px] border border-[#D8E7E1] bg-white p-4 shadow-md lg:hidden"
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (
@@ -139,8 +205,8 @@ export function HeroHeader() {
               </div>
             </div>
           </nav>
-        )}
-      </div>
+        </div>
+      )}
     </header>
   );
 }
