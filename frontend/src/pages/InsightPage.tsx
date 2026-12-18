@@ -7,6 +7,7 @@ import { useAppShell } from '../layouts/AppLayout';
 import { ApiClientError, getPlanHistory } from '../lib/api';
 import type { PlanHistoryItem } from '../types/api';
 import { formatFullIndonesianDate, useTodayIsoDate } from '../utils/dashboardUtils';
+import { exportWeeklyInsightPdf } from '../utils/insightPdf';
 import { buildWeeklyInsight } from '../utils/insightUtils';
 import { loadRehatSessions } from '../utils/rehatStorage';
 import { loadSettingsPrefs } from '../utils/settingsStorage';
@@ -31,6 +32,7 @@ export function InsightPage() {
   const [plans, setPlans] = useState<PlanHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [pinUnlocked, setPinUnlocked] = useState(false);
 
   const privacyPrefs = useMemo(() => loadSettingsPrefs().privacy, [historyRevision]);
@@ -103,38 +105,22 @@ export function InsightPage() {
     }
   }
 
-  function handleExportSummary() {
-    const payload = {
-      exported_at: new Date().toISOString(),
-      week_range: weeklySummary.week.rangeLabel,
-      start_date: weeklySummary.week.startIso,
-      end_date: weeklySummary.week.endIso,
-      logged_days: weeklySummary.loggedDaysCount,
-      average_mental_load: weeklySummary.averageLoad,
-      dominant_mood: weeklySummary.dominantMood?.label ?? null,
-      mood_counts: weeklySummary.moodCounts,
-      rehat_sessions: weeklySummary.totalRehatSessions,
-      days: weeklySummary.days.map((d) => ({
-        date: d.isoDate,
-        mood: d.mood,
-        load_score: d.loadScore,
-        rehat_sessions: d.rehatCount,
-        main_tasks_total: d.plan?.main_tasks.length ?? 0,
-        main_tasks_done: d.plan?.main_tasks.filter((t) => t.status === 'done').length ?? 0,
-      })),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `uwind-insight-${weeklySummary.week.startIso}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    showNotice(`Ringkasan minggu ${weeklySummary.week.rangeLabel} berhasil diunduh.`);
+  async function handleExportSummary() {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await exportWeeklyInsightPdf({
+        summary: weeklySummary,
+        userName: user?.nama ?? null,
+        todayIso,
+        timezone,
+      });
+      showNotice(`Ringkasan PDF minggu ${weeklySummary.week.rangeLabel} berhasil diunduh.`);
+    } catch {
+      showNotice('Gagal membuat PDF ringkasan. Coba lagi sebentar ya.');
+    } finally {
+      setExportingPdf(false);
+    }
   }
 
   return (
@@ -168,7 +154,8 @@ export function InsightPage() {
           onPrevWeek={() => setOffsetWeeks((prev) => prev - 1)}
           onNextWeek={() => setOffsetWeeks((prev) => Math.min(0, prev + 1))}
           onSwitchToHistory={() => switchTab('history')}
-          onExportSummary={handleExportSummary}
+          exportingPdf={exportingPdf}
+          onExportSummary={() => void handleExportSummary()}
         />
       )}
     </div>

@@ -12,6 +12,7 @@ interface InsightWeeklyViewProps {
   todayIso: string;
   canGoNextWeek: boolean;
   loading: boolean;
+  exportingPdf?: boolean;
   onPrevWeek: () => void;
   onNextWeek: () => void;
   onSwitchToHistory: () => void;
@@ -101,6 +102,7 @@ export function InsightWeeklyView({
   todayIso,
   canGoNextWeek,
   loading,
+  exportingPdf = false,
   onPrevWeek,
   onNextWeek,
   onSwitchToHistory,
@@ -314,8 +316,9 @@ export function InsightWeeklyView({
             />
             <button
               type="button"
+              disabled={exportingPdf}
               onClick={onExportSummary}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-[#D4E4DE] bg-white px-3.5 text-[12.5px] font-semibold text-[#111817] shadow-xs transition-colors hover:bg-[#F7FAF9]"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-[#D4E4DE] bg-white px-3.5 text-[12.5px] font-semibold text-[#111817] shadow-xs transition-colors hover:bg-[#F7FAF9] disabled:cursor-wait disabled:opacity-65"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
@@ -326,7 +329,7 @@ export function InsightWeeklyView({
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Unduh Ringkasan</span>
+              <span>{exportingPdf ? 'Menyiapkan PDF...' : 'Unduh Ringkasan PDF'}</span>
             </button>
           </div>
         </div>
