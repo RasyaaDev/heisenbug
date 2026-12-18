@@ -1258,13 +1258,11 @@ export function FocusTimerPage() {
   return (
     <div
       data-timer-theme={theme}
-      className={`relative flex min-h-[var(--uwind-viewport-h)] w-full overflow-x-hidden font-manrope transition-all duration-300 lg:h-[var(--uwind-viewport-h)] lg:overflow-hidden ${
-        exitingToPlan ? 'scale-[0.985] opacity-0' : 'opacity-100'
-      } ${
-        dark
+      className={`relative flex min-h-[var(--uwind-viewport-h)] w-full overflow-x-hidden font-manrope transition-all duration-300 lg:h-[var(--uwind-viewport-h)] lg:overflow-hidden ${exitingToPlan ? 'scale-[0.985] opacity-0' : 'opacity-100'
+        } ${dark
           ? 'bg-[radial-gradient(circle_at_46%_46%,#1D322E_0%,#152421_56%,#111E1B_100%)] text-[#EDF4F2]'
           : 'bg-[radial-gradient(circle_at_48%_46%,#F4FAF7_0%,#FFFFFF_58%)] text-[#111817]'
-      }`}
+        }`}
     >
       <div className="relative flex min-h-[var(--uwind-viewport-h)] min-w-0 flex-1 flex-col justify-between px-4 py-[clamp(12px,calc(var(--uwind-viewport-h)*0.024),24px)] sm:px-7 lg:h-full lg:min-h-0 lg:overflow-y-auto">
         <header
@@ -1274,11 +1272,10 @@ export function FocusTimerPage() {
           <button
             type="button"
             onClick={handleBackToPlan}
-            className={`group inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-              dark
-                ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
-                : 'border-[#E3EEEA] bg-white text-[#2F443F] shadow-[0_2px_10px_rgba(17,24,23,0.04)] hover:bg-[#F5FAF7]'
-            }`}
+            className={`group inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${dark
+              ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
+              : 'border-[#E3EEEA] bg-white text-[#2F443F] shadow-[0_2px_10px_rgba(17,24,23,0.04)] hover:bg-[#F5FAF7]'
+              }`}
           >
             <svg
               width="14"
@@ -1304,15 +1301,14 @@ export function FocusTimerPage() {
               type="button"
               aria-expanded={notesOpen}
               onClick={() => setNotesOpen((prev) => !prev)}
-              className={`inline-flex h-11 items-center gap-2 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                notesOpen
-                  ? dark
-                    ? 'border-[#7AB399] bg-[#1E342F] text-[#EDF4F2]'
-                    : 'border-[#5D9B84] bg-[#EFF7F3] text-[#173A32]'
-                  : dark
-                    ? 'border-[#273E39] bg-[#1B2E2A]/95 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
-                    : 'border-[#E2EDE8] bg-white text-[#2C423D] shadow-[0_2px_10px_rgba(17,24,23,0.04)] hover:bg-[#F5FAF7]'
-              }`}
+              className={`inline-flex h-11 items-center gap-2 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${notesOpen
+                ? dark
+                  ? 'border-[#7AB399] bg-[#1E342F] text-[#EDF4F2]'
+                  : 'border-[#5D9B84] bg-[#EFF7F3] text-[#173A32]'
+                : dark
+                  ? 'border-[#273E39] bg-[#1B2E2A]/95 text-[#C8DDD6] hover:bg-[#223934] hover:text-white'
+                  : 'border-[#E2EDE8] bg-white text-[#2C423D] shadow-[0_2px_10px_rgba(17,24,23,0.04)] hover:bg-[#F5FAF7]'
+                }`}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect
@@ -1333,15 +1329,14 @@ export function FocusTimerPage() {
               </svg>
               <span className="hidden min-[420px]:inline">Catatan</span>
               <span
-                className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-uwind-mono text-[11px] font-bold ${
-                  notesOpen
-                    ? dark
-                      ? 'bg-[#7AB399] text-[#132420]'
-                      : 'bg-[#356059] text-white'
-                    : dark
-                      ? 'bg-[#263F3A] text-[#C8DDD6]'
-                      : 'bg-[#E9F3EE] text-[#2B534B]'
-                }`}
+                className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-uwind-mono text-[11px] font-bold ${notesOpen
+                  ? dark
+                    ? 'bg-[#7AB399] text-[#132420]'
+                    : 'bg-[#356059] text-white'
+                  : dark
+                    ? 'bg-[#263F3A] text-[#C8DDD6]'
+                    : 'bg-[#E9F3EE] text-[#2B534B]'
+                  }`}
               >
                 {notes.length}
               </span>
@@ -1349,11 +1344,10 @@ export function FocusTimerPage() {
 
             <div ref={settingsMenuRef} className="relative flex items-center">
               <div
-                className={`inline-flex h-11 items-center rounded-full border p-1 ${
-                  dark
-                    ? 'border-[#273E39] bg-[#1A2C28]/90'
-                    : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
-                }`}
+                className={`inline-flex h-11 items-center rounded-full border p-1 ${dark
+                  ? 'border-[#273E39] bg-[#1A2C28]/90'
+                  : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
+                  }`}
               >
                 <button
                   type="button"
@@ -1366,20 +1360,18 @@ export function FocusTimerPage() {
                   <span className={dark ? 'text-[#DCEBE6]' : 'text-[#243934]'}>Pomodoro</span>
                   <span
                     aria-hidden="true"
-                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                      pomodoroConfig.enabled
-                        ? dark
-                          ? 'bg-[#7AB399]'
-                          : 'bg-[#356059]'
-                        : dark
-                          ? 'bg-[#29423D]'
-                          : 'bg-[#D0E0DA]'
-                    }`}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${pomodoroConfig.enabled
+                      ? dark
+                        ? 'bg-[#7AB399]'
+                        : 'bg-[#356059]'
+                      : dark
+                        ? 'bg-[#29423D]'
+                        : 'bg-[#D0E0DA]'
+                      }`}
                   >
                     <span
-                      className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
-                        pomodoroConfig.enabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                      }`}
+                      className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${pomodoroConfig.enabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                        }`}
                     />
                   </span>
                 </button>
@@ -1389,15 +1381,14 @@ export function FocusTimerPage() {
                   aria-expanded={settingsOpen}
                   aria-label="Atur pembagian waktu Pomodoro"
                   onClick={() => setSettingsOpen((prev) => !prev)}
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                    settingsOpen
-                      ? dark
-                        ? 'bg-[#27413B] text-white'
-                        : 'bg-[#EAF4EF] text-[#173A32]'
-                      : dark
-                        ? 'text-[#89A8A0] hover:bg-[#233934] hover:text-white'
-                        : 'text-[#5C746E] hover:bg-[#F1F7F4] hover:text-[#111817]'
-                  }`}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${settingsOpen
+                    ? dark
+                      ? 'bg-[#27413B] text-white'
+                      : 'bg-[#EAF4EF] text-[#173A32]'
+                    : dark
+                      ? 'text-[#89A8A0] hover:bg-[#233934] hover:text-white'
+                      : 'text-[#5C746E] hover:bg-[#F1F7F4] hover:text-[#111817]'
+                    }`}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path
@@ -1414,26 +1405,23 @@ export function FocusTimerPage() {
                 <div
                   role="dialog"
                   aria-label="Atur pembagian waktu Pomodoro"
-                  className={`absolute right-0 top-[calc(100%+10px)] z-40 w-[min(320px,calc(100vw-32px))] rounded-[20px] border p-4 ${
-                    dark
-                      ? 'border-[#2A423D] bg-[#1A2D29] text-[#EDF4F2] shadow-[0_18px_40px_rgba(0,0,0,0.45)]'
-                      : 'border-[#DCEAE4] bg-white text-[#111817] shadow-[0_14px_34px_rgba(17,24,23,0.12)]'
-                  }`}
+                  className={`absolute right-0 top-[calc(100%+10px)] z-40 w-[min(320px,calc(100vw-32px))] rounded-[20px] border p-4 ${dark
+                    ? 'border-[#2A423D] bg-[#1A2D29] text-[#EDF4F2] shadow-[0_18px_40px_rgba(0,0,0,0.45)]'
+                    : 'border-[#DCEAE4] bg-white text-[#111817] shadow-[0_14px_34px_rgba(17,24,23,0.12)]'
+                    }`}
                 >
                   <div className="flex items-center justify-between">
                     <p
-                      className={`font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] ${
-                        dark ? 'text-[#87A69E]' : 'text-[#5C736D]'
-                      }`}
+                      className={`font-uwind-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] ${dark ? 'text-[#87A69E]' : 'text-[#5C736D]'
+                        }`}
                     >
                       ATURAN POMODORO
                     </p>
                     <button
                       type="button"
                       onClick={() => setSettingsOpen(false)}
-                      className={`text-[12px] font-semibold ${
-                        dark ? 'text-[#87A69E] hover:text-white' : 'text-[#5C736D] hover:text-black'
-                      }`}
+                      className={`text-[12px] font-semibold ${dark ? 'text-[#87A69E] hover:text-white' : 'text-[#5C736D] hover:text-black'
+                        }`}
                     >
                       Tutup
                     </button>
@@ -1455,11 +1443,10 @@ export function FocusTimerPage() {
                               focusMinutes: Math.max(5, pomodoroConfig.focusMinutes - 5),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           -
                         </button>
@@ -1474,11 +1461,10 @@ export function FocusTimerPage() {
                               focusMinutes: Math.min(60, pomodoroConfig.focusMinutes + 5),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           +
                         </button>
@@ -1496,11 +1482,10 @@ export function FocusTimerPage() {
                               shortBreakMinutes: Math.max(1, pomodoroConfig.shortBreakMinutes - 1),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           -
                         </button>
@@ -1515,11 +1500,10 @@ export function FocusTimerPage() {
                               shortBreakMinutes: Math.min(15, pomodoroConfig.shortBreakMinutes + 1),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           +
                         </button>
@@ -1537,11 +1521,10 @@ export function FocusTimerPage() {
                               longBreakMinutes: Math.max(5, pomodoroConfig.longBreakMinutes - 5),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           -
                         </button>
@@ -1556,11 +1539,10 @@ export function FocusTimerPage() {
                               longBreakMinutes: Math.min(30, pomodoroConfig.longBreakMinutes + 5),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           +
                         </button>
@@ -1581,11 +1563,10 @@ export function FocusTimerPage() {
                               ),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           -
                         </button>
@@ -1603,11 +1584,10 @@ export function FocusTimerPage() {
                               ),
                             })
                           }
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${
-                            dark
-                              ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
-                              : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
-                          }`}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border font-bold ${dark
+                            ? 'border-[#2B433E] bg-[#142320] hover:bg-[#223934]'
+                            : 'border-[#DCEAE4] bg-[#F7FBF9] hover:bg-[#E9F3EE]'
+                            }`}
                         >
                           +
                         </button>
@@ -1616,9 +1596,8 @@ export function FocusTimerPage() {
                   </div>
 
                   <div
-                    className={`mt-3.5 space-y-2.5 border-t pt-3 text-[12px] ${
-                      dark ? 'border-[#263C37]' : 'border-[#E6F0EC]'
-                    }`}
+                    className={`mt-3.5 space-y-2.5 border-t pt-3 text-[12px] ${dark ? 'border-[#263C37]' : 'border-[#E6F0EC]'
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span>Auto-mulai long break</span>
@@ -1631,18 +1610,16 @@ export function FocusTimerPage() {
                             autoStartBreak: !pomodoroConfig.autoStartBreak,
                           })
                         }
-                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                          pomodoroConfig.autoStartBreak
-                            ? 'bg-[#7AB399]'
-                            : dark
-                              ? 'bg-[#29423D]'
-                              : 'bg-[#D0E0DA]'
-                        }`}
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${pomodoroConfig.autoStartBreak
+                          ? 'bg-[#7AB399]'
+                          : dark
+                            ? 'bg-[#29423D]'
+                            : 'bg-[#D0E0DA]'
+                          }`}
                       >
                         <span
-                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
-                            pomodoroConfig.autoStartBreak ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                          }`}
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${pomodoroConfig.autoStartBreak ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                            }`}
                         />
                       </button>
                     </div>
@@ -1658,20 +1635,18 @@ export function FocusTimerPage() {
                             autoStartNextFocus: !pomodoroConfig.autoStartNextFocus,
                           })
                         }
-                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                          pomodoroConfig.autoStartNextFocus
-                            ? 'bg-[#7AB399]'
-                            : dark
-                              ? 'bg-[#29423D]'
-                              : 'bg-[#D0E0DA]'
-                        }`}
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${pomodoroConfig.autoStartNextFocus
+                          ? 'bg-[#7AB399]'
+                          : dark
+                            ? 'bg-[#29423D]'
+                            : 'bg-[#D0E0DA]'
+                          }`}
                       >
                         <span
-                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
-                            pomodoroConfig.autoStartNextFocus
-                              ? 'translate-x-[18px]'
-                              : 'translate-x-[3px]'
-                          }`}
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${pomodoroConfig.autoStartNextFocus
+                            ? 'translate-x-[18px]'
+                            : 'translate-x-[3px]'
+                            }`}
                         />
                       </button>
                     </div>
@@ -1683,22 +1658,20 @@ export function FocusTimerPage() {
             <div
               role="group"
               aria-label="Tema Ruang Fokus"
-              className={`inline-flex h-11 items-center gap-1 rounded-full border p-1 ${
-                dark
-                  ? 'border-[#273E39] bg-[#1A2C28]/90'
-                  : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
-              }`}
+              className={`inline-flex h-11 items-center gap-1 rounded-full border p-1 ${dark
+                ? 'border-[#273E39] bg-[#1A2C28]/90'
+                : 'border-[#E3EEEA] bg-white shadow-[0_2px_10px_rgba(17,24,23,0.04)]'
+                }`}
             >
               <button
                 type="button"
                 aria-label="Mode Gelap"
                 aria-pressed={dark}
                 onClick={() => handleThemeChange('dark')}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                  dark
-                    ? 'bg-[#7AB399] text-[#132420]'
-                    : 'text-[#6A817B] hover:bg-[#F1F7F4] hover:text-[#111817]'
-                }`}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${dark
+                  ? 'bg-[#7AB399] text-[#132420]'
+                  : 'text-[#6A817B] hover:bg-[#F1F7F4] hover:text-[#111817]'
+                  }`}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path
@@ -1716,11 +1689,10 @@ export function FocusTimerPage() {
                 aria-label="Mode Terang"
                 aria-pressed={!dark}
                 onClick={() => handleThemeChange('light')}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                  !dark
-                    ? 'bg-[#356059] text-white'
-                    : 'text-[#7F9C94] hover:bg-[#233934] hover:text-white'
-                }`}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${!dark
+                  ? 'bg-[#356059] text-white'
+                  : 'text-[#7F9C94] hover:bg-[#233934] hover:text-white'
+                  }`}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
@@ -1739,11 +1711,10 @@ export function FocusTimerPage() {
         {toastMsg && (
           <div
             role="status"
-            className={`pointer-events-auto fixed left-1/2 top-5 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border px-4 py-2 text-[12.5px] font-medium shadow-lg ${
-              dark
-                ? 'border-[#315049] bg-[#1E3530] text-[#E6F2EE]'
-                : 'border-[#D5E6DF] bg-white text-[#234A42]'
-            }`}
+            className={`pointer-events-auto fixed left-1/2 top-5 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border px-4 py-2 text-[12.5px] font-medium shadow-lg ${dark
+              ? 'border-[#315049] bg-[#1E3530] text-[#E6F2EE]'
+              : 'border-[#D5E6DF] bg-white text-[#234A42]'
+              }`}
           >
             <span>{toastMsg}</span>
             <button
@@ -1762,9 +1733,8 @@ export function FocusTimerPage() {
             style={{ animationDelay: '90ms' }}
           >
             <h1
-              className={`text-[24px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px] ${
-                dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
-              }`}
+              className={`text-[24px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px] ${dark ? 'text-[#EDF4F2]' : 'text-[#111817]'
+                }`}
             >
               {getPhaseHeading(phase)}
             </h1>
@@ -1778,11 +1748,10 @@ export function FocusTimerPage() {
                 aria-expanded={taskMenuOpen}
                 aria-haspopup="listbox"
                 onClick={() => setTaskMenuOpen((prev) => !prev)}
-                className={`inline-flex min-h-[36px] max-w-[min(360px,calc(100vw-40px))] items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                  dark
-                    ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#B8D0C8] hover:bg-[#223934] hover:text-[#EDF4F2]'
-                    : 'border-[#E4EEEA] bg-[#F3F8F6] text-[#4C625C] hover:bg-[#EAF3EF] hover:text-[#111817]'
-                }`}
+                className={`inline-flex min-h-[36px] max-w-[min(360px,calc(100vw-40px))] items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${dark
+                  ? 'border-[#273E39] bg-[#1B2E2A]/90 text-[#B8D0C8] hover:bg-[#223934] hover:text-[#EDF4F2]'
+                  : 'border-[#E4EEEA] bg-[#F3F8F6] text-[#4C625C] hover:bg-[#EAF3EF] hover:text-[#111817]'
+                  }`}
               >
                 <span className="truncate">
                   {activeTask
@@ -1813,48 +1782,44 @@ export function FocusTimerPage() {
                 <div
                   role="listbox"
                   aria-label="Pilih tugas fokus"
-                  className={`uwind-popover-down absolute top-[calc(100%+10px)] z-40 w-[min(350px,calc(100vw-32px))] rounded-[18px] border p-2 ${
-                  dark
+                  className={`uwind-popover-down absolute top-[calc(100%+10px)] z-40 w-[min(350px,calc(100vw-32px))] rounded-[18px] border p-2 ${dark
                     ? 'border-[#2A423D] bg-[#1A2D29] text-[#EDF4F2] shadow-[0_18px_40px_rgba(0,0,0,0.45)]'
                     : 'border-[#DCEAE4] bg-white text-[#111817] shadow-[0_14px_32px_rgba(17,24,23,0.12)]'
-                }`}
-              >
-                {orderedTasks.length === 0 ? (
-                  <p
-                    className={`px-3 py-4 text-center text-[12.5px] ${
-                      dark ? 'text-[#89A79F]' : 'text-[#5F756F]'
                     }`}
-                  >
-                    Belum ada daftar tugas hari ini. Kamu bisa tetap menjalankan sesi fokus bebas.
-                  </p>
-                ) : (
-                  <div className="flex max-h-[260px] flex-col gap-1 overflow-y-auto">
-                    {orderedTasks.map((task, idx) => {
-                      const isSelected = task.id === activeTaskId;
-                      const isDone = task.status === 'done';
-                      return (
-                        <button
-                          key={task.id}
-                          type="button"
-                          role="option"
-                          disabled={isDone}
-                          aria-selected={isSelected}
-                          aria-disabled={isDone}
-                          onClick={() => handleSelectTask(task.id)}
-                          className={`flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-left transition-colors disabled:cursor-default disabled:opacity-65 ${
-                            isSelected
+                >
+                  {orderedTasks.length === 0 ? (
+                    <p
+                      className={`px-3 py-4 text-center text-[12.5px] ${dark ? 'text-[#89A79F]' : 'text-[#5F756F]'
+                        }`}
+                    >
+                      Belum ada daftar tugas hari ini. Kamu bisa tetap menjalankan sesi fokus bebas.
+                    </p>
+                  ) : (
+                    <div className="flex max-h-[260px] flex-col gap-1 overflow-y-auto">
+                      {orderedTasks.map((task, idx) => {
+                        const isSelected = task.id === activeTaskId;
+                        const isDone = task.status === 'done';
+                        return (
+                          <button
+                            key={task.id}
+                            type="button"
+                            role="option"
+                            disabled={isDone}
+                            aria-selected={isSelected}
+                            aria-disabled={isDone}
+                            onClick={() => handleSelectTask(task.id)}
+                            className={`flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-left transition-colors disabled:cursor-default disabled:opacity-65 ${isSelected
                               ? dark
                                 ? 'bg-[#253F3A] text-white'
                                 : 'bg-[#E9F4EF] text-[#14372F]'
                               : dark
                                 ? 'text-[#C6DDD6] hover:bg-[#203632]'
                                 : 'text-[#243934] hover:bg-[#F5FAF7]'
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-uwind-mono text-[11px] font-bold ${
-                                isDone
+                              }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-uwind-mono text-[11px] font-bold ${isDone
                                   ? dark
                                     ? 'bg-[#2B4A42] text-[#7AB399]'
                                     : 'bg-[#DCEEE6] text-[#2F6456]'
@@ -1865,54 +1830,50 @@ export function FocusTimerPage() {
                                     : dark
                                       ? 'bg-[#233934] text-[#9BB8B0]'
                                       : 'bg-[#EEF5F2] text-[#536B65]'
-                              }`}
-                            >
-                              {isDone ? '✓' : idx + 1}
-                            </span>
-                            <span
-                              className={`truncate text-[13px] font-medium ${
-                                isDone ? 'line-through opacity-75' : ''
-                              }`}
-                            >
-                              {task.title}
-                            </span>
-                          </div>
+                                  }`}
+                              >
+                                {isDone ? '✓' : idx + 1}
+                              </span>
+                              <span
+                                className={`truncate text-[13px] font-medium ${isDone ? 'line-through opacity-75' : ''
+                                  }`}
+                              >
+                                {task.title}
+                              </span>
+                            </div>
 
-                          <span
-                            className={`shrink-0 font-uwind-mono text-[11px] font-semibold ${
-                              dark ? 'text-[#87A59D]' : 'text-[#5E7670]'
-                            }`}
-                          >
-                            {isDone ? 'Selesai' : formatCompactDuration(task.estimated_minutes)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {allTasksDone && (
-                  <div
-                    className={`mt-1.5 border-t pt-1.5 ${
-                      dark ? 'border-[#28403B]' : 'border-[#E6F0EC]'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTaskMenuOpen(false);
-                        handleEndFocusSession('/fokus');
-                      }}
-                      className={`flex w-full items-center justify-between rounded-[12px] px-3 py-2 text-[12.5px] font-semibold transition-colors ${
-                        dark
+                            <span
+                              className={`shrink-0 font-uwind-mono text-[11px] font-semibold ${dark ? 'text-[#87A59D]' : 'text-[#5E7670]'
+                                }`}
+                            >
+                              {isDone ? 'Selesai' : formatCompactDuration(task.estimated_minutes)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {allTasksDone && (
+                    <div
+                      className={`mt-1.5 border-t pt-1.5 ${dark ? 'border-[#28403B]' : 'border-[#E6F0EC]'
+                        }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTaskMenuOpen(false);
+                          handleEndFocusSession('/fokus');
+                        }}
+                        className={`flex w-full items-center justify-between rounded-[12px] px-3 py-2 text-[12.5px] font-semibold transition-colors ${dark
                           ? 'bg-[#243E38] text-[#93D1B6] hover:bg-[#2B4942]'
                           : 'bg-[#E9F4EF] text-[#1F4A40] hover:bg-[#DCECE5]'
-                      }`}
-                    >
-                      <span>Semua tugas selesai · Akhiri Sesi</span>
-                      <span aria-hidden="true">→</span>
-                    </button>
-                  </div>
-                )}
+                          }`}
+                      >
+                        <span>Semua tugas selesai · Akhiri Sesi</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1959,22 +1920,20 @@ export function FocusTimerPage() {
                       <button
                         type="button"
                         onClick={() => handleEndFocusSession('/fokus')}
-                        className={`inline-flex h-11 min-w-[144px] items-center justify-center gap-2 rounded-full px-6 text-[14px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
-                          dark
-                            ? 'bg-[#7AB399] text-[#0E1E1A] hover:bg-[#8BC2A9]'
-                            : 'bg-[#356059] text-white hover:bg-[#2B504A]'
-                        }`}
+                        className={`inline-flex h-11 min-w-[144px] items-center justify-center gap-2 rounded-full px-6 text-[14px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${dark
+                          ? 'bg-[#7AB399] text-[#0E1E1A] hover:bg-[#8BC2A9]'
+                          : 'bg-[#356059] text-white hover:bg-[#2B504A]'
+                          }`}
                       >
                         <span>Akhiri Sesi</span>
                       </button>
                       <button
                         type="button"
                         onClick={startOrToggleTimer}
-                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border px-5 text-[13.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
-                          dark
-                            ? 'border-[#2F4B44] bg-[#1C2F2B] text-[#DCECE6] hover:bg-[#243B36]'
-                            : 'border-[#DCEAE4] bg-white text-[#2F443F] hover:bg-[#F3F8F6]'
-                        }`}
+                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border px-5 text-[13.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${dark
+                          ? 'border-[#2F4B44] bg-[#1C2F2B] text-[#DCECE6] hover:bg-[#243B36]'
+                          : 'border-[#DCEAE4] bg-white text-[#2F443F] hover:bg-[#F3F8F6]'
+                          }`}
                       >
                         <span>Mode Bebas</span>
                         <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
@@ -1987,11 +1946,10 @@ export function FocusTimerPage() {
                       key="controls-idle"
                       type="button"
                       onClick={startOrToggleTimer}
-                      className={`uwind-timer-swap inline-flex h-11 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
-                        dark
-                          ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
-                          : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
-                      }`}
+                      className={`uwind-timer-swap inline-flex h-11 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${dark
+                        ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
+                        : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
+                        }`}
                     >
                       <span>Mulai</span>
                       <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
@@ -2008,11 +1966,10 @@ export function FocusTimerPage() {
                       type="button"
                       aria-label="Reset timer"
                       onClick={handleResetTimer}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                        dark
-                          ? 'border-[#28403B] bg-[#1C2F2B] text-[#B5CEC6] hover:bg-[#243C37] hover:text-white'
-                          : 'border-[#E0ECE7] bg-white text-[#48615B] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#F2F8F5]'
-                      }`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${dark
+                        ? 'border-[#28403B] bg-[#1C2F2B] text-[#B5CEC6] hover:bg-[#243C37] hover:text-white'
+                        : 'border-[#E0ECE7] bg-white text-[#48615B] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#F2F8F5]'
+                        }`}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path
@@ -2028,11 +1985,10 @@ export function FocusTimerPage() {
                     <button
                       type="button"
                       onClick={startOrToggleTimer}
-                      className={`inline-flex h-11 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
-                        dark
-                          ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
-                          : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
-                      }`}
+                      className={`inline-flex h-11 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${dark
+                        ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
+                        : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
+                        }`}
                     >
                       <span>{running ? 'Jeda' : 'Lanjut'}</span>
                       {running ? (
@@ -2065,11 +2021,10 @@ export function FocusTimerPage() {
                             : 'Lewati break dan lanjut fokus'
                       }
                       onClick={() => void handleCompleteActiveTask()}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 disabled:opacity-50 ${
-                        dark
-                          ? 'border-[#28403B] bg-[#1C2F2B] text-[#7AB399] hover:bg-[#243C37] hover:text-[#A4D8BE]'
-                          : 'border-[#E0ECE7] bg-white text-[#2F6456] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#EDF6F2]'
-                      }`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 disabled:opacity-50 ${dark
+                        ? 'border-[#28403B] bg-[#1C2F2B] text-[#7AB399] hover:bg-[#243C37] hover:text-[#A4D8BE]'
+                        : 'border-[#E0ECE7] bg-white text-[#2F6456] shadow-[0_2px_8px_rgba(17,24,23,0.04)] hover:bg-[#EDF6F2]'
+                        }`}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path
@@ -2115,15 +2070,14 @@ export function FocusTimerPage() {
                       key={mins}
                       type="button"
                       onClick={() => handleSetDurationMinutes(mins)}
-                      className={`inline-flex h-9 items-center justify-center rounded-full px-3.5 text-[12px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                        selected
-                          ? dark
-                            ? 'bg-[#223934] text-[#EDF4F2]'
-                            : 'bg-[#E5F1EC] font-semibold text-[#193B33]'
-                          : dark
-                            ? 'text-[#77968E] hover:text-[#CBE0D9]'
-                            : 'text-[#6A827B] hover:text-[#111817]'
-                      }`}
+                      className={`inline-flex h-9 items-center justify-center rounded-full px-3.5 text-[12px] font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${selected
+                        ? dark
+                          ? 'bg-[#223934] text-[#EDF4F2]'
+                          : 'bg-[#E5F1EC] font-semibold text-[#193B33]'
+                        : dark
+                          ? 'text-[#77968E] hover:text-[#CBE0D9]'
+                          : 'text-[#6A827B] hover:text-[#111817]'
+                        }`}
                     >
                       {mins} menit
                     </button>
@@ -2143,31 +2097,29 @@ export function FocusTimerPage() {
                       <span
                         key={`${seg.phase}-${idx}`}
                         title={`${getPhaseHeading(seg.phase)} (${seg.minutes}m)`}
-                        className={`inline-block h-2 rounded-full transition-all duration-200 ${
-                          isCurrent
-                            ? seg.phase === 'focus'
-                              ? dark
-                                ? 'w-5 bg-[#7AB399]'
-                                : 'w-5 bg-[#356059]'
-                              : seg.phase === 'short_break'
-                                ? 'w-5 bg-[#6AC3DC]'
-                                : 'w-5 bg-[#A497F3]'
-                            : isDone
-                              ? dark
-                                ? 'w-2 bg-[#568773]'
-                                : 'w-2 bg-[#7AB399]'
-                              : dark
-                                ? 'w-2 bg-[#273E39]'
-                                : 'w-2 bg-[#D6E6DF]'
-                        }`}
+                        className={`inline-block h-2 rounded-full transition-all duration-200 ${isCurrent
+                          ? seg.phase === 'focus'
+                            ? dark
+                              ? 'w-5 bg-[#7AB399]'
+                              : 'w-5 bg-[#356059]'
+                            : seg.phase === 'short_break'
+                              ? 'w-5 bg-[#6AC3DC]'
+                              : 'w-5 bg-[#A497F3]'
+                          : isDone
+                            ? dark
+                              ? 'w-2 bg-[#568773]'
+                              : 'w-2 bg-[#7AB399]'
+                            : dark
+                              ? 'w-2 bg-[#273E39]'
+                              : 'w-2 bg-[#D6E6DF]'
+                          }`}
                       />
                     );
                   })}
                 </div>
                 <span
-                  className={`font-uwind-mono text-[11px] font-medium tabular-nums ${
-                    dark ? 'text-[#87A59D]' : 'text-[#5C746E]'
-                  }`}
+                  className={`font-uwind-mono text-[11px] font-medium tabular-nums ${dark ? 'text-[#87A59D]' : 'text-[#5C746E]'
+                    }`}
                 >
                   Blok {segmentIndex + 1}/{schedule.length}
                 </span>
@@ -2177,11 +2129,10 @@ export function FocusTimerPage() {
                 <button
                   type="button"
                   onClick={() => handleEndFocusSession('/fokus')}
-                  className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                    dark
-                      ? 'text-[#9ED3BA] hover:bg-[#1E332E] hover:text-[#B9E5D0]'
-                      : 'text-[#356059] hover:bg-[#EAF3EF] hover:text-[#1D3E38]'
-                  }`}
+                  className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${dark
+                    ? 'text-[#9ED3BA] hover:bg-[#1E332E] hover:text-[#B9E5D0]'
+                    : 'text-[#356059] hover:bg-[#EAF3EF] hover:text-[#1D3E38]'
+                    }`}
                 >
                   Akhiri Sesi
                 </button>
@@ -2191,11 +2142,10 @@ export function FocusTimerPage() {
                 <button
                   type="button"
                   onClick={() => handleEndFocusSession('/fokus')}
-                  className={`rounded-full border px-3.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
-                    dark
-                      ? 'border-[#28403B] bg-[#192A27]/80 text-[#A7CEBE] hover:bg-[#223934] hover:text-[#EDF4F2]'
-                      : 'border-[#DCEAE4] bg-white/80 text-[#356059] hover:bg-[#EAF3EF] hover:text-[#172C27]'
-                  }`}
+                  className={`rounded-full border px-3.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${dark
+                    ? 'border-[#28403B] bg-[#192A27]/80 text-[#A7CEBE] hover:bg-[#223934] hover:text-[#EDF4F2]'
+                    : 'border-[#DCEAE4] bg-white/80 text-[#356059] hover:bg-[#EAF3EF] hover:text-[#172C27]'
+                    }`}
                 >
                   Akhiri Sesi Fokus
                 </button>
@@ -2291,14 +2241,12 @@ export function FocusTimerPage() {
                   role="switch"
                   aria-checked={devLiveEdit}
                   onClick={() => setDevLiveEdit((prev) => !prev)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                    devLiveEdit ? 'bg-[#E5B35C]' : 'bg-[#2A3D39]'
-                  }`}
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${devLiveEdit ? 'bg-[#E5B35C]' : 'bg-[#2A3D39]'
+                    }`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 rounded-full bg-[#162220] transition-transform ${
-                      devLiveEdit ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                    }`}
+                    className={`inline-block h-3.5 w-3.5 rounded-full bg-[#162220] transition-transform ${devLiveEdit ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                      }`}
                   />
                 </button>
               </div>
