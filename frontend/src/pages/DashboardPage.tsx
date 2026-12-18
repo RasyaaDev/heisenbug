@@ -38,6 +38,7 @@ import {
   type DraftManualTask,
 } from '../utils/dashboardUtils';
 import { getTimezoneShortLabel } from '../utils/onboardingUtils';
+import { saveTodayIncompleteCount } from '../utils/timerStorage';
 
 type DashboardScreen = 'welcome' | 'home' | 'sorting' | 'fokus';
 
@@ -208,6 +209,18 @@ export function DashboardPage({ initialSection = 'home' }: DashboardPageProps) {
       active = false;
     };
   }, [todayIso, historyRevision]);
+
+  useEffect(() => {
+    if (loadingPlan) return;
+    if (!plan) {
+      saveTodayIncompleteCount(todayIso, 0);
+      return;
+    }
+    const incomplete = [...plan.main_tasks, ...plan.side_tasks].filter(
+      (t) => t.status !== 'done',
+    ).length;
+    saveTodayIncompleteCount(todayIso, incomplete);
+  }, [loadingPlan, plan, todayIso]);
 
   useEffect(() => {
     if (!loadedOnceRef.current) return;

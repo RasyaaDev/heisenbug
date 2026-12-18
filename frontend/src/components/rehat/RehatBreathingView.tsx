@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BotanicalAmbientEngine, type BotanicalCueKind } from '../../utils/ambientAudio';
 
 interface RehatBreathingViewProps {
+  focusReturnControl?: ReactNode;
   onBack: () => void;
   onComplete: () => void;
 }
@@ -61,7 +62,11 @@ function getBreathCueKind(phaseId: (typeof BREATH_PHASES)[number]['id']): Botani
   return 'phase';
 }
 
-export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewProps) {
+export function RehatBreathingView({
+  focusReturnControl,
+  onBack,
+  onComplete,
+}: RehatBreathingViewProps) {
   const [durationMinutes, setDurationMinutes] = useState<number>(3);
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [phaseElapsedMs, setPhaseElapsedMs] = useState(0);
@@ -254,12 +259,15 @@ export function RehatBreathingView({ onBack, onComplete }: RehatBreathingViewPro
 
   return (
     <div className="flex w-full flex-col">
-      <div className="mb-3 flex items-center justify-end gap-1.5 text-[11.5px] font-medium text-[#566562]">
-        <button type="button" onClick={onBack} className="hover:text-[#2F5952] hover:underline">
-          Ruang Rehat / Beranda
-        </button>
-        <span>/</span>
-        <span className="text-[#111817]">Latihan Napas</span>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>{focusReturnControl}</div>
+        <div className="flex items-center justify-end gap-1.5 text-[11.5px] font-medium text-[#566562]">
+          <button type="button" onClick={onBack} className="hover:text-[#2F5952] hover:underline">
+            Ruang Rehat / Beranda
+          </button>
+          <span>/</span>
+          <span className="text-[#111817]">Latihan Napas</span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_224px] lg:items-stretch">

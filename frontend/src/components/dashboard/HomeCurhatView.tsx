@@ -262,7 +262,7 @@ export function HomeCurhatView({
                 maxLength={4000}
                 rows={4}
                 placeholder="Ceritain apa saja yang lagi memenuhi kepalamu hari ini, bebas pakai bahasa santai..."
-                className="min-h-[var(--uwind-curhat-textarea-min-h)] w-full resize-none rounded-[10px] bg-transparent text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]/30 sm:text-[16px] sm:leading-[27px]"
+                className="min-h-[var(--uwind-curhat-textarea-min-h)] w-full resize-none border-0 bg-transparent p-0 text-[15.5px] leading-[26px] text-[#111817] placeholder:text-[#5C6E6A] shadow-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 sm:text-[16px] sm:leading-[27px]"
               />
 
               {errorMessage && (
@@ -315,7 +315,7 @@ export function HomeCurhatView({
                 e.preventDefault();
                 handleAddManualTask();
               }}
-              className="flex flex-wrap items-center gap-2 rounded-[14px] border border-[#C9DED7] bg-white px-3 py-2 sm:flex-nowrap"
+              className="flex flex-wrap items-center gap-2 rounded-[14px] border border-[#C9DED7] bg-white px-3 py-2 transition-colors focus-within:border-[#356059] sm:flex-nowrap"
             >
               <input
                 ref={manualInputRef}
@@ -327,7 +327,7 @@ export function HomeCurhatView({
                     ? '+ Tambah tugas sampingan (opsional)...'
                     : '+ Tambah tugas baru (cth: Review materi presentasi tim)...'
                 }
-                className="min-w-0 flex-1 rounded-[8px] bg-transparent px-1.5 py-1.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#356059]"
+                className="min-w-0 flex-1 border-0 bg-transparent px-1.5 py-1.5 text-[13.5px] text-[#111817] placeholder:text-[#5C6E6A] outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
               />
 
               <select

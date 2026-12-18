@@ -23,16 +23,31 @@ export function HeroHeader() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    function handleScroll() {
-      const next = window.scrollY > 56;
-      setScrolled(next);
-      if (next) {
-        setMenuOpen(false);
-      }
-    }
-    handleScroll();
+    let rafId = 0;
+
+    const syncScroll = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      setScrolled((prev) => {
+        const next = prev ? y > 24 : y > 72;
+        if (next && !prev) {
+          setMenuOpen(false);
+        }
+        return next;
+      });
+    };
+
+    syncScroll();
+    const handleScroll = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(syncScroll);
+    };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const primaryCtaTo = user ? (onboardingCompleted ? '/dashboard' : '/onboarding') : '/signup';
@@ -44,117 +59,133 @@ export function HeroHeader() {
     >
       <div className="mx-auto flex h-[74px] max-w-[1440px] items-center justify-center px-4 sm:px-8 lg:h-[78px] lg:px-[60px]">
         <div
-          className={`pointer-events-auto relative flex items-center justify-between transition-all duration-300 ease-out ${
+          className={`pointer-events-auto relative flex w-full items-center rounded-full border transition-[max-width,height,padding,background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             scrolled
-              ? 'w-full max-w-[460px] rounded-full border border-[#D4E4DE] bg-white/95 py-1.5 pl-2.5 pr-2 shadow-[0_14px_34px_-14px_rgba(17,24,23,0.18)] backdrop-blur-md'
-              : 'h-14 w-full rounded-full border border-transparent bg-white/95 px-0'
+              ? 'h-[52px] max-w-[440px] border-[#D4E4DE] bg-white/95 pl-2.5 pr-2 shadow-[0_14px_34px_-14px_rgba(17,24,23,0.18)] backdrop-blur-md'
+              : 'h-14 max-w-[1320px] border-transparent bg-white/85 px-0 shadow-[0_0_0_0_rgba(17,24,23,0)] backdrop-blur-sm'
           }`}
         >
-          {!scrolled && (
-            <nav aria-label="Navigasi utama" className="hidden items-center gap-7 lg:flex">
-              {NAV_LINKS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="text-[13.5px] font-medium text-[#09090B] transition-colors hover:text-[#356059]"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          )}
+          <nav
+            aria-label="Navigasi utama"
+            aria-hidden={scrolled}
+            className={`hidden items-center gap-7 overflow-hidden whitespace-nowrap transition-[flex-grow,max-width,opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:flex ${
+              scrolled
+                ? 'pointer-events-none max-w-0 flex-none -translate-x-2 opacity-0'
+                : 'max-w-[660px] flex-1 basis-0 translate-x-0 opacity-100'
+            }`}
+          >
+            {NAV_LINKS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                tabIndex={scrolled ? -1 : undefined}
+                className="text-[13.5px] font-medium text-[#09090B] transition-colors hover:text-[#356059]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
 
           <Link
             to="/"
             aria-label="Beranda Uwind"
-            className={scrolled ? 'shrink-0' : 'lg:absolute lg:left-1/2 lg:-translate-x-1/2'}
+            className="shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
           >
             <UwindBrandLockup />
           </Link>
 
-          {scrolled ? (
-            <div className="flex items-center gap-2">
+          <div className="flex flex-1 basis-0 items-center justify-end gap-2">
+            <div className="hidden items-center justify-end gap-2 whitespace-nowrap lg:flex">
               {user ? (
                 <>
                   <button
                     type="button"
                     onClick={() => void logout().then(() => navigate('/'))}
-                    className="inline-flex h-9 items-center justify-center rounded-full px-3 text-[12.5px] font-semibold text-[#4B5B58] transition-colors hover:bg-[#F2F7F5] hover:text-[#111817]"
+                    className={`inline-flex h-9 items-center justify-center rounded-full text-[13px] font-medium transition-[background-color,color,padding] duration-300 ${
+                      scrolled
+                        ? 'px-3 text-[#4B5B58] hover:bg-[#F2F7F5] hover:text-[#111817]'
+                        : 'px-2 text-[#4B5B58] hover:text-[#111817]'
+                    }`}
                   >
                     Keluar
                   </button>
                   <Link
                     to={primaryCtaTo}
-                    className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-4 text-[12.5px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                    className={`inline-flex items-center justify-center rounded-full bg-[#356059] font-semibold text-[#FAF7F2] transition-[height,padding,background-color] duration-300 hover:bg-[#294E48] ${
+                      scrolled ? 'h-9 px-4 text-[12.5px]' : 'h-10 px-5 text-[13px]'
+                    }`}
                   >
-                    {onboardingCompleted ? 'Dashboard' : 'Atur Ritme'}
+                    {scrolled
+                      ? onboardingCompleted
+                        ? 'Dashboard'
+                        : 'Atur Ritme'
+                      : onboardingCompleted
+                        ? 'Buka Dashboard'
+                        : 'Atur Ritme'}
                   </Link>
                 </>
               ) : (
                 <>
                   <Link
                     to="/login"
-                    className="inline-flex h-9 items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-3.5 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F7FAF9]"
+                    className={`inline-flex h-9 items-center justify-center rounded-full border font-semibold transition-[border-color,background-color,padding,color] duration-300 ${
+                      scrolled
+                        ? 'border-[#DCE8E4] bg-white px-3.5 text-[12.5px] text-[#111817] hover:bg-[#F7FAF9]'
+                        : 'border-transparent bg-transparent px-3 text-[13.5px] font-medium text-[#09090B] hover:text-[#356059]'
+                    }`}
                   >
                     Masuk
                   </Link>
                   <Link
                     to="/signup"
-                    className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-4 text-[12.5px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                    className={`inline-flex items-center justify-center rounded-full bg-[#356059] font-semibold text-[#FAF7F2] transition-[height,padding,background-color] duration-300 hover:bg-[#294E48] ${
+                      scrolled ? 'h-9 px-4 text-[12.5px]' : 'h-10 px-5 text-[13px]'
+                    }`}
                   >
-                    Daftar
+                    {scrolled ? 'Daftar' : 'Mulai Sekarang'}
                   </Link>
                 </>
               )}
             </div>
-          ) : (
-            <>
-              <div className="hidden items-center gap-4 lg:flex">
-                {user ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => void logout().then(() => navigate('/'))}
-                      className="text-[13.5px] font-medium text-[#4B5B58] transition-colors hover:text-[#111817]"
-                    >
-                      Keluar
-                    </button>
-                    <Link
-                      to={primaryCtaTo}
-                      className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
-                    >
-                      {onboardingCompleted ? 'Buka Dashboard' : 'Atur Ritme'}
-                    </Link>
-                  </>
+
+            <div className="flex items-center justify-end gap-2 lg:hidden">
+              {scrolled ? (
+                user ? (
+                  <Link
+                    to={primaryCtaTo}
+                    className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-4 text-[12.5px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                  >
+                    {onboardingCompleted ? 'Dashboard' : 'Atur Ritme'}
+                  </Link>
                 ) : (
                   <>
                     <Link
                       to="/login"
-                      className="text-[13.5px] font-medium text-[#09090B] transition-colors hover:text-[#356059]"
+                      className="inline-flex h-9 items-center justify-center rounded-full border border-[#DCE8E4] bg-white px-3 text-[12.5px] font-semibold text-[#111817] transition-colors hover:bg-[#F7FAF9]"
                     >
                       Masuk
                     </Link>
                     <Link
                       to="/signup"
-                      className="inline-flex h-10 items-center justify-center rounded-full bg-[#356059] px-5 text-[13px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
+                      className="inline-flex h-9 items-center justify-center rounded-full bg-[#356059] px-3.5 text-[12.5px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#294E48]"
                     >
-                      Mulai Sekarang
+                      Daftar
                     </Link>
                   </>
-                )}
-              </div>
-
-              <button
-                type="button"
-                aria-label="Buka menu navigasi"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((prev) => !prev)}
-                className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-[13px] border border-[#D8E7E1] bg-white text-[#111817] lg:hidden"
-              >
-                <DuotoneMenuIcon open={menuOpen} />
-              </button>
-            </>
-          )}
+                )
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Buka menu navigasi"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  className="inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-[13px] border border-[#D8E7E1] bg-white text-[#111817]"
+                >
+                  <DuotoneMenuIcon open={menuOpen} />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

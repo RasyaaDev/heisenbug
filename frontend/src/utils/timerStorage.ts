@@ -64,6 +64,13 @@ export interface FocusSessionLog {
   completedAt: string;
 }
 
+export interface ActiveFocusSessionSummary {
+  active: boolean;
+  running: boolean;
+  phase: TimerPhase;
+  remainingSeconds: number;
+}
+
 const DUMP_PREFIX = 'uwind_brain_dump_v1_';
 const THEME_KEY = 'uwind_studio_theme_v1';
 const SOUND_KEY = 'uwind_studio_sound_v1';
@@ -71,6 +78,15 @@ const AUDIO_POS_KEY = 'uwind_audio_pill_pos_v1';
 const POMODORO_CONFIG_KEY = 'uwind_pomodoro_config_v2';
 const TIMER_SESSION_PREFIX = 'uwind_timer_session_v2_';
 const FOCUS_SESSIONS_KEY = 'uwind_focus_sessions_v1';
+const FOCUS_FLOW_PREFIX = 'uwind_focus_flow_v1_';
+const INCOMPLETE_COUNT_PREFIX = 'uwind_plan_incomplete_v1_';
+
+export const FOCUS_SESSION_CHANGE_EVENT = 'uwind:focus-session-changed';
+
+export function dispatchFocusSessionChanged(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(FOCUS_SESSION_CHANGE_EVENT));
+}
 
 export const DEFAULT_POMODORO_CONFIG: PomodoroConfig = {
   enabled: true,
@@ -357,9 +373,90 @@ export function loadTimerSession(isoDate: string): TimerSessionState | null {
 export function saveTimerSession(isoDate: string, state: TimerSessionState): void {
   try {
     window.localStorage.setItem(`${TIMER_SESSION_PREFIX}${isoDate}`, JSON.stringify(state));
+    dispatchFocusSessionChanged();
   } catch {
     return;
   }
+}
+
+export function markFocusFlowStarted(isoDate: string): void {
+  try {
+    window.localStorage.setItem(`${FOCUS_FLOW_PREFIX}${isoDate}`, '1');
+    dispatchFocusSessionChanged();
+  } catch {
+    return;
+  }
+}
+
+export function clearFocusFlowStarted(isoDate: string): void {
+  try {
+    window.localStorage.removeItem(`${FOCUS_FLOW_PREFIX}${isoDate}`);
+    dispatchFocusSessionChanged();
+  } catch {
+    return;
+  }
+}
+
+export function saveTodayIncompleteCount(isoDate: string, incompleteCount: number): void {
+  try {
+    const safeCount = Math.max(0, Math.floor(incompleteCount));
+    window.localStorage.setItem(`${INCOMPLETE_COUNT_PREFIX}${isoDate}`, String(safeCount));
+    if (safeCount <= 0) {
+      window.localStorage.removeItem(`${FOCUS_FLOW_PREFIX}${isoDate}`);
+    }
+    dispatchFocusSessionChanged();
+  } catch {
+    return;
+  }
+}
+
+export function loadTodayIncompleteCount(isoDate: string): number | null {
+  try {
+    const raw = window.localStorage.getItem(`${INCOMPLETE_COUNT_PREFIX}${isoDate}`);
+    if (raw === null) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getActiveFocusSessionSummary(isoDate: string): ActiveFocusSessionSummary {
+  const incomplete = loadTodayIncompleteCount(isoDate);
+  if (incomplete === 0) {
+    return { active: false, running: false, phase: 'focus', remainingSeconds: 0 };
+  }
+
+  let flowMarked = false;
+  try {
+    flowMarked = window.localStorage.getItem(`${FOCUS_FLOW_PREFIX}${isoDate}`) === '1';
+  } catch {
+    flowMarked = false;
+  }
+
+  const saved = loadTimerSession(isoDate);
+  const liveRemainingSeconds =
+    saved?.running && saved.targetEndAt
+      ? Math.max(0, Math.ceil((saved.targetEndAt - Date.now()) / 1000))
+      : (saved?.remainingSeconds ?? 0);
+
+  const hasLiveTimerState = Boolean(
+    saved &&
+      (saved.running ||
+        saved.pendingOverlay ||
+        saved.schedule.length > 0 ||
+        saved.phase !== 'focus' ||
+        saved.remainingSeconds < saved.totalSeconds ||
+        Boolean(saved.activeTaskId)),
+  );
+
+  const active = flowMarked || hasLiveTimerState;
+  return {
+    active,
+    running: Boolean(saved?.running && liveRemainingSeconds > 0),
+    phase: saved?.phase ?? 'focus',
+    remainingSeconds: liveRemainingSeconds,
+  };
 }
 
 export function loadFocusSessions(): FocusSessionLog[] {

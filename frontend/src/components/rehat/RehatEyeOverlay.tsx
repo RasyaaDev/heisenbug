@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BotanicalAmbientEngine, type BotanicalCueKind } from '../../utils/ambientAudio';
 
 interface RehatEyeOverlayProps {
+  focusReturnControl?: ReactNode;
   onClose: () => void;
   onComplete: () => void;
 }
@@ -80,7 +81,11 @@ function getEyeCueKind(stageId: EyeStage['id']): BotanicalCueKind {
   return 'complete';
 }
 
-export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
+export function RehatEyeOverlay({
+  focusReturnControl,
+  onClose,
+  onComplete,
+}: RehatEyeOverlayProps) {
   const [remainingMs, setRemainingMs] = useState(TOTAL_DURATION_MS);
   const [running, setRunning] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -212,12 +217,15 @@ export function RehatEyeOverlay({ onClose, onComplete }: RehatEyeOverlayProps) {
 
   return (
     <div className="flex w-full flex-col">
-      <div className="mb-3 flex items-center justify-end gap-1.5 text-[11.5px] font-medium text-[#566562]">
-        <button type="button" onClick={onClose} className="hover:text-[#2F5952] hover:underline">
-          Ruang Rehat / Beranda
-        </button>
-        <span>/</span>
-        <span className="text-[#111817]">Rehat Mata</span>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>{focusReturnControl}</div>
+        <div className="flex items-center justify-end gap-1.5 text-[11.5px] font-medium text-[#566562]">
+          <button type="button" onClick={onClose} className="hover:text-[#2F5952] hover:underline">
+            Ruang Rehat / Beranda
+          </button>
+          <span>/</span>
+          <span className="text-[#111817]">Rehat Mata</span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_224px] lg:items-stretch">

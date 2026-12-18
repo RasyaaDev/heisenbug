@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import type { OnboardingProfile, PublicUser } from '../../types/api';
 import { getTimezoneShortLabel } from '../../utils/onboardingUtils';
 import type { SettingsTabId } from '../../utils/settingsStorage';
+import type { ActiveFocusSessionSummary } from '../../utils/timerStorage';
+import { ReturnToFocusButton } from './ReturnToFocusButton';
 
 interface AppTopBarProps {
   showDesktopBar: boolean;
@@ -9,6 +11,7 @@ interface AppTopBarProps {
   user: PublicUser;
   isDemo?: boolean;
   onboardingProfile: OnboardingProfile | null;
+  activeFocus?: ActiveFocusSessionSummary | null;
   onOpenSettings: (tab?: SettingsTabId) => void;
 }
 
@@ -20,6 +23,7 @@ export function AppTopBar({
   user,
   isDemo = false,
   onboardingProfile,
+  activeFocus = null,
   onOpenSettings,
 }: AppTopBarProps) {
   const tzLabel = getTimezoneShortLabel(onboardingProfile?.timezone || user.timezone || 'Asia/Jakarta');
@@ -43,6 +47,9 @@ export function AppTopBar({
         </div>
 
         <div className="flex items-center gap-2">
+          {activeFocus?.active && (
+            <ReturnToFocusButton summary={activeFocus} variant="compact" />
+          )}
           {isDemo && (
             <span className="inline-flex h-9 items-center rounded-full bg-[#FBF2E0] px-2.5 text-[11px] font-bold text-[#6B4812]">
               Demo
@@ -84,6 +91,9 @@ export function AppTopBar({
           </div>
 
           <div className="flex items-center gap-3">
+            {activeFocus?.active && (
+              <ReturnToFocusButton summary={activeFocus} variant="topbar" />
+            )}
             {user.account_role === 'superadmin' && (
               <span className="inline-flex h-9 items-center rounded-full border border-[#CBE0D8] bg-[#E8F3EE] px-3 text-[12px] font-bold text-[#234A42]">
                 Superadmin

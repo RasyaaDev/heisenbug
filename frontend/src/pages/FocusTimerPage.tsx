@@ -4,6 +4,7 @@ import { AmbientAudioPill } from '../components/timer/AmbientAudioPill';
 import { BreakPromptOverlay } from '../components/timer/BreakPromptOverlay';
 import { FocusDial } from '../components/timer/FocusDial';
 import { QuickNotesDrawer } from '../components/timer/QuickNotesDrawer';
+import { SessionCompleteOverlay } from '../components/timer/SessionCompleteOverlay';
 import { useAuth } from '../context/AuthContext';
 import { useDisplayConfig } from '../context/DisplayConfigContext';
 import {
@@ -19,17 +20,21 @@ import { normalizeStretchFrequency } from '../utils/onboardingUtils';
 import { recordRehatSession } from '../utils/rehatStorage';
 import {
   buildPomodoroSchedule,
+  clearFocusFlowStarted,
   loadBrainDumpNotes,
+  loadFocusSessions,
   loadPomodoroConfig,
   loadStudioAudioPrefs,
   loadStudioTheme,
   loadTimerSession,
+  markFocusFlowStarted,
   recordFocusSession,
   saveBrainDumpNotes,
   savePomodoroConfig,
   saveStudioAudioPrefs,
   saveStudioTheme,
   saveTimerSession,
+  saveTodayIncompleteCount,
   type BrainDumpNote,
   type BrainDumpTag,
   type PomodoroConfig,
@@ -204,6 +209,8 @@ export function FocusTimerPage() {
   const [showBreakPrompt, setShowBreakPrompt] = useState<boolean>(
     () => searchParams.get('state') === 'break' || restoredState.pendingOverlay,
   );
+  const [showSessionComplete, setShowSessionComplete] = useState<boolean>(false);
+  const [lastCompletedTitle, setLastCompletedTitle] = useState<string | null>(null);
 
   const [completingTask, setCompletingTask] = useState<boolean>(false);
   const [promotingNoteId, setPromotingNoteId] = useState<string | null>(null);
@@ -229,12 +236,35 @@ export function FocusTimerPage() {
   );
   const handledExpiredOnMountRef = useRef<boolean>(false);
   const drinkReminderSegmentRef = useRef<string | null>(null);
+  const runningRef = useRef<boolean>(running);
+  runningRef.current = running;
+  const targetEndAtRef = useRef<number | null>(targetEndAt);
+  targetEndAtRef.current = targetEndAt;
+  const tickIntervalRef = useRef<number | null>(null);
+
+  const haltTickRefs = useCallback(() => {
+    runningRef.current = false;
+    targetEndAtRef.current = null;
+    if (tickIntervalRef.current !== null) {
+      window.clearInterval(tickIntervalRef.current);
+      tickIntervalRef.current = null;
+    }
+  }, []);
 
   const orderedTasks = useMemo(
     () => (plan ? [...plan.main_tasks, ...plan.side_tasks] : []),
     [plan],
   );
   const activeTask = orderedTasks.find((t) => t.id === activeTaskId) ?? null;
+  const completedTaskCount = orderedTasks.filter((t) => t.status === 'done').length;
+  const allTasksDone = orderedTasks.length > 0 && completedTaskCount === orderedTasks.length;
+
+  const totalFocusMinutesToday = useMemo(() => {
+    const sessions = loadFocusSessions();
+    return sessions
+      .filter((s) => s.date === todayIso && s.phase === 'focus')
+      .reduce((sum, s) => sum + s.durationMinutes, 0);
+  }, [todayIso, showSessionComplete, showBreakPrompt]);
 
   useEffect(() => {
     audioEngineRef.current = new BotanicalAmbientEngine();
@@ -250,20 +280,88 @@ export function FocusTimerPage() {
     };
   }, []);
 
-  function handleBackToPlan() {
+  function navigateAfterSession(destination: '/fokus' | '/tutup-hari') {
     if (exitingToPlan) return;
     const reduced =
       document.documentElement.getAttribute('data-reduce-motion') === 'true' ||
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     if (reduced) {
-      navigate('/fokus');
+      navigate(destination);
       return;
     }
     setExitingToPlan(true);
     exitTimerRef.current = window.setTimeout(() => {
       exitTimerRef.current = null;
-      navigate('/fokus');
+      navigate(destination);
     }, 170);
+  }
+
+  function handleBackToPlan() {
+    navigateAfterSession('/fokus');
+  }
+
+  const resetTimerToFreeIdle = useCallback(
+    (options?: { openSummary?: boolean; stopAudio?: boolean }) => {
+      haltTickRefs();
+      const freeMins = clampSessionMinutes(pomodoroConfig.focusMinutes);
+      const freeSec = freeMins * 60;
+      if (options?.stopAudio ?? true) {
+        audioEngineRef.current?.stop();
+        setAudioPlaying(false);
+      }
+      drinkReminderSegmentRef.current = null;
+      setShowDrinkReminder(false);
+      setActiveTaskId(null);
+      setSchedule([]);
+      setSegmentIndex(0);
+      setPhase('focus');
+      setTargetDurationMinutes(freeMins);
+      setTotalSeconds(freeSec);
+      setRemainingSeconds(freeSec);
+      setTargetEndAt(null);
+      setRunning(false);
+      setShowBreakPrompt(false);
+      clearFocusFlowStarted(todayIso);
+      if (options?.openSummary) {
+        setShowSessionComplete(true);
+      }
+    },
+    [haltTickRefs, pomodoroConfig.focusMinutes, todayIso],
+  );
+
+  function handleEndFocusSession(destination: '/fokus' | '/tutup-hari' = '/fokus') {
+    haltTickRefs();
+    const resetSec = targetDurationMinutes * 60;
+    drinkReminderSegmentRef.current = null;
+    audioEngineRef.current?.stop();
+    setAudioPlaying(false);
+    setShowDrinkReminder(false);
+    setShowBreakPrompt(false);
+    setShowSessionComplete(false);
+    setSchedule([]);
+    setSegmentIndex(0);
+    setPhase('focus');
+    setTotalSeconds(resetSec);
+    setRemainingSeconds(resetSec);
+    setTargetEndAt(null);
+    setRunning(false);
+    setActiveTaskId(null);
+    clearFocusFlowStarted(todayIso);
+    saveTimerSession(todayIso, {
+      phase: 'focus',
+      targetDurationMinutes,
+      pomodoroEnabled: pomodoroConfig.enabled,
+      schedule: [],
+      segmentIndex: 0,
+      totalSeconds: resetSec,
+      remainingSeconds: resetSec,
+      running: false,
+      targetEndAt: null,
+      focusMinutesSinceStretch,
+      activeTaskId: null,
+      pendingOverlay: false,
+    });
+    navigateAfterSession(destination);
   }
 
   useEffect(() => {
@@ -322,7 +420,7 @@ export function FocusTimerPage() {
   useEffect(() => {
     if (orderedTasks.length === 0) return;
     const current = orderedTasks.find((t) => t.id === activeTaskId);
-    if (!current) {
+    if (!current || current.status === 'done') {
       const nextTodo = orderedTasks.find((t) => t.status !== 'done') ?? null;
       if (nextTodo) {
         setActiveTaskId(nextTodo.id);
@@ -339,11 +437,22 @@ export function FocusTimerPage() {
           setTotalSeconds(mins * 60);
           setRemainingSeconds(mins * 60);
         }
-      } else {
+      } else if (activeTaskId !== null) {
         setActiveTaskId(null);
       }
     }
   }, [orderedTasks, activeTaskId, phase, schedule.length, running]);
+
+  useEffect(() => {
+    if (!plan) return;
+    const incomplete = orderedTasks.length - completedTaskCount;
+    saveTodayIncompleteCount(todayIso, incomplete);
+    if (allTasksDone) {
+      clearFocusFlowStarted(todayIso);
+    } else if (running || activeTaskId !== null) {
+      markFocusFlowStarted(todayIso);
+    }
+  }, [plan, orderedTasks.length, completedTaskCount, allTasksDone, running, activeTaskId, todayIso]);
 
   useEffect(() => {
     saveTimerSession(todayIso, {
@@ -413,6 +522,10 @@ export function FocusTimerPage() {
         if (completedPhase === 'focus') {
           setFocusMinutesSinceStretch((m) => m + completedMins);
         }
+        if (allTasksDone && completedPhase !== 'focus') {
+          resetTimerToFreeIdle({ openSummary: true, stopAudio: true });
+          return;
+        }
         if (audioPrefs.autoPauseOnBreak) {
           audioEngineRef.current?.stop();
           setAudioPlaying(false);
@@ -428,11 +541,39 @@ export function FocusTimerPage() {
       const nextIdx = currentSegmentIdx + 1;
       const nextSegment = currentSchedule[nextIdx];
 
+      if (allTasksDone && completedPhase !== 'focus') {
+        const resetSec = targetDurationMinutes * 60;
+        setSchedule([]);
+        setSegmentIndex(0);
+        setPhase('focus');
+        setTotalSeconds(resetSec);
+        setRemainingSeconds(resetSec);
+        setRunning(false);
+        setTargetEndAt(null);
+        setShowBreakPrompt(false);
+        setShowSessionComplete(true);
+        return;
+      }
+
       if (completedPhase === 'focus') {
         setFocusMinutesSinceStretch((m) => m + completedMins);
         if (audioPrefs.autoPauseOnBreak) {
           audioEngineRef.current?.stop();
           setAudioPlaying(false);
+        }
+
+        if (allTasksDone) {
+          const resetSec = targetDurationMinutes * 60;
+          setSchedule([]);
+          setSegmentIndex(0);
+          setPhase('focus');
+          setTotalSeconds(resetSec);
+          setRemainingSeconds(resetSec);
+          setRunning(false);
+          setTargetEndAt(null);
+          setShowBreakPrompt(false);
+          setShowSessionComplete(true);
+          return;
         }
 
         if (nextSegment) {
@@ -442,7 +583,11 @@ export function FocusTimerPage() {
           setTotalSeconds(nextSec);
           setRemainingSeconds(nextSec);
 
-          if (nextSegment.phase === 'short_break' || pomodoroConfig.autoStartBreak) {
+          if (
+            nextSegment.phase === 'short_break' ||
+            nextSegment.phase === 'long_break' ||
+            pomodoroConfig.autoStartBreak
+          ) {
             setShowBreakPrompt(false);
             setRunning(true);
             setTargetEndAt(Date.now() + nextSec * 1000);
@@ -458,7 +603,6 @@ export function FocusTimerPage() {
         }
       }
 
-      // Selesai Break / Long Break
       if (nextSegment) {
         const nextSec = nextSegment.minutes * 60;
         setSegmentIndex(nextIdx);
@@ -487,7 +631,6 @@ export function FocusTimerPage() {
         return;
       }
 
-      // Seluruh rangkaian Pomodoro selesai -> kembali ke kondisi awal
       const resetSec = targetDurationMinutes * 60;
       setSchedule([]);
       setSegmentIndex(0);
@@ -497,6 +640,11 @@ export function FocusTimerPage() {
       setRunning(false);
       setTargetEndAt(null);
       setShowBreakPrompt(false);
+
+      if (allTasksDone) {
+        setShowSessionComplete(true);
+        return;
+      }
 
       if (audioPrefs.preset !== 'silent' && audioPrefs.autoPauseOnBreak) {
         void audioEngineRef.current
@@ -508,6 +656,7 @@ export function FocusTimerPage() {
     [
       activeTask?.id,
       activeTask?.title,
+      allTasksDone,
       audioPrefs.ambientVolume,
       audioPrefs.autoPauseOnBreak,
       audioPrefs.bellVolume,
@@ -515,6 +664,7 @@ export function FocusTimerPage() {
       pomodoroConfig.autoStartBreak,
       pomodoroConfig.autoStartNextFocus,
       pomodoroConfig.enabled,
+      resetTimerToFreeIdle,
       targetDurationMinutes,
       todayIso,
     ],
@@ -539,9 +689,14 @@ export function FocusTimerPage() {
   ]);
 
   useEffect(() => {
+    if (tickIntervalRef.current !== null) {
+      window.clearInterval(tickIntervalRef.current);
+      tickIntervalRef.current = null;
+    }
     if (!running || !targetEndAt || showBreakPrompt) return;
 
     const tick = () => {
+      if (!runningRef.current || targetEndAtRef.current !== targetEndAt) return;
       const nextLeft = Math.max(0, Math.ceil((targetEndAt - Date.now()) / 1000));
       setRemainingSeconds(nextLeft);
       if (nextLeft <= 0) {
@@ -550,8 +705,13 @@ export function FocusTimerPage() {
     };
 
     tick();
-    const timer = window.setInterval(tick, 250);
-    return () => window.clearInterval(timer);
+    tickIntervalRef.current = window.setInterval(tick, 250);
+    return () => {
+      if (tickIntervalRef.current !== null) {
+        window.clearInterval(tickIntervalRef.current);
+        tickIntervalRef.current = null;
+      }
+    };
   }, [
     running,
     targetEndAt,
@@ -603,6 +763,7 @@ export function FocusTimerPage() {
 
   const startOrToggleTimer = useCallback(() => {
     if (running) {
+      haltTickRefs();
       const nextLeft = targetEndAt
         ? Math.max(0, Math.ceil((targetEndAt - Date.now()) / 1000))
         : remainingSeconds;
@@ -640,6 +801,7 @@ export function FocusTimerPage() {
     setTargetEndAt(Date.now() + baseSeconds * 1000);
     setRunning(true);
   }, [
+    haltTickRefs,
     isCleanIdle,
     pomodoroConfig,
     remainingSeconds,
@@ -651,7 +813,7 @@ export function FocusTimerPage() {
 
   useEffect(() => {
     function handleGlobalKeyDown(e: KeyboardEvent) {
-      if (showBreakPrompt) return;
+      if (showBreakPrompt || showSessionComplete) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') {
@@ -664,7 +826,7 @@ export function FocusTimerPage() {
     }
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [showBreakPrompt, startOrToggleTimer]);
+  }, [showBreakPrompt, showSessionComplete, startOrToggleTimer]);
 
   function handleThemeChange(next: StudioTheme) {
     setTheme(next);
@@ -770,6 +932,7 @@ export function FocusTimerPage() {
   }
 
   function handleResetTimer() {
+    haltTickRefs();
     const resetSec = targetDurationMinutes * 60;
     drinkReminderSegmentRef.current = null;
     setShowDrinkReminder(false);
@@ -857,6 +1020,10 @@ export function FocusTimerPage() {
 
   function handleSelectTask(taskId: string) {
     const chosen = orderedTasks.find((t) => t.id === taskId);
+    if (!chosen || chosen.status === 'done') {
+      setTaskMenuOpen(false);
+      return;
+    }
     setActiveTaskId(taskId);
     setTaskMenuOpen(false);
     if (isCleanIdle && chosen) {
@@ -870,11 +1037,32 @@ export function FocusTimerPage() {
 
   async function handleCompleteActiveTask() {
     if (phase !== 'focus') {
+      if (allTasksDone) {
+        audioEngineRef.current?.playChime(audioPrefs.bellVolume, 'break_done');
+        resetTimerToFreeIdle({ openSummary: true, stopAudio: true });
+        return;
+      }
       handlePhaseCompleted(phase, totalSeconds, schedule, segmentIndex);
       return;
     }
 
     if (!activeTask) {
+      if (allTasksDone) {
+        const elapsedSeconds = Math.max(0, totalSeconds - remainingSeconds);
+        if (elapsedSeconds >= 30) {
+          const elapsedMins = Math.max(1, Math.round(elapsedSeconds / 60));
+          recordFocusSession(todayIso, {
+            phase: 'focus',
+            durationMinutes: elapsedMins,
+            taskId: null,
+            taskTitle: null,
+          });
+          setFocusMinutesSinceStretch((m) => m + elapsedMins);
+        }
+        audioEngineRef.current?.playChime(audioPrefs.bellVolume, 'focus_done');
+        resetTimerToFreeIdle({ openSummary: true, stopAudio: true });
+        return;
+      }
       handlePhaseCompleted('focus', totalSeconds, schedule, segmentIndex);
       return;
     }
@@ -896,6 +1084,7 @@ export function FocusTimerPage() {
 
       const nextTodo = orderedTasks.find((t) => t.id !== activeTask.id && t.status !== 'done');
       if (nextTodo) {
+        haltTickRefs();
         const nextMins = clampSessionMinutes(nextTodo.estimated_minutes);
         setActiveTaskId(nextTodo.id);
         setSchedule([]);
@@ -906,9 +1095,25 @@ export function FocusTimerPage() {
         setRemainingSeconds(nextMins * 60);
         setTargetEndAt(null);
         setRunning(false);
+        setShowBreakPrompt(false);
         setToastMsg(`"${activeTask.title}" selesai! Siap lanjut ke tugas berikutnya.`);
       } else {
-        handlePhaseCompleted('focus', totalSeconds, schedule, segmentIndex);
+        const elapsedSeconds = Math.max(0, totalSeconds - remainingSeconds);
+        if (elapsedSeconds >= 30) {
+          const elapsedMins = Math.max(1, Math.round(elapsedSeconds / 60));
+          recordFocusSession(todayIso, {
+            phase: 'focus',
+            durationMinutes: elapsedMins,
+            taskId: activeTask.id,
+            taskTitle: activeTask.title,
+          });
+          setFocusMinutesSinceStretch((m) => m + elapsedMins);
+        }
+        saveTodayIncompleteCount(todayIso, 0);
+        audioEngineRef.current?.playChime(audioPrefs.bellVolume, 'focus_done');
+        setLastCompletedTitle(activeTask.title);
+        resetTimerToFreeIdle({ openSummary: true, stopAudio: true });
+        setToastMsg(`Semua tugas selesai! "${activeTask.title}" berhasil ditandai tuntas.`);
       }
     } catch (err) {
       setToastMsg(
@@ -983,6 +1188,10 @@ export function FocusTimerPage() {
   }
 
   function handleContinueNextFocusFromOverlay() {
+    if (allTasksDone) {
+      resetTimerToFreeIdle({ openSummary: false, stopAudio: false });
+      return;
+    }
     setShowBreakPrompt(false);
 
     if (pomodoroConfig.enabled && schedule.length > 0) {
@@ -1577,8 +1786,10 @@ export function FocusTimerPage() {
               >
                 <span className="truncate">
                   {activeTask
-                    ? `${activeTask.title} · Tugas ${displayTaskNumber} / ${mainCount}`
-                    : 'Sesi Fokus Bebas'}
+                    ? `${activeTask.title} · Tugas ${displayTaskNumber} / ${orderedTasks.length}`
+                    : allTasksDone
+                      ? `Semua ${orderedTasks.length} tugas selesai`
+                      : 'Sesi Fokus Bebas'}
                 </span>
                 <svg
                   width="13"
@@ -1620,14 +1831,17 @@ export function FocusTimerPage() {
                   <div className="flex max-h-[260px] flex-col gap-1 overflow-y-auto">
                     {orderedTasks.map((task, idx) => {
                       const isSelected = task.id === activeTaskId;
+                      const isDone = task.status === 'done';
                       return (
                         <button
                           key={task.id}
                           type="button"
                           role="option"
+                          disabled={isDone}
                           aria-selected={isSelected}
+                          aria-disabled={isDone}
                           onClick={() => handleSelectTask(task.id)}
-                          className={`flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-left transition-colors ${
+                          className={`flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-left transition-colors disabled:cursor-default disabled:opacity-65 ${
                             isSelected
                               ? dark
                                 ? 'bg-[#253F3A] text-white'
@@ -1640,7 +1854,7 @@ export function FocusTimerPage() {
                           <div className="flex min-w-0 items-center gap-2.5">
                             <span
                               className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-uwind-mono text-[11px] font-bold ${
-                                task.status === 'done'
+                                isDone
                                   ? dark
                                     ? 'bg-[#2B4A42] text-[#7AB399]'
                                     : 'bg-[#DCEEE6] text-[#2F6456]'
@@ -1653,11 +1867,11 @@ export function FocusTimerPage() {
                                       : 'bg-[#EEF5F2] text-[#536B65]'
                               }`}
                             >
-                              {task.status === 'done' ? '✓' : idx + 1}
+                              {isDone ? '✓' : idx + 1}
                             </span>
                             <span
                               className={`truncate text-[13px] font-medium ${
-                                task.status === 'done' ? 'line-through opacity-60' : ''
+                                isDone ? 'line-through opacity-75' : ''
                               }`}
                             >
                               {task.title}
@@ -1669,11 +1883,34 @@ export function FocusTimerPage() {
                               dark ? 'text-[#87A59D]' : 'text-[#5E7670]'
                             }`}
                           >
-                            {formatCompactDuration(task.estimated_minutes)}
+                            {isDone ? 'Selesai' : formatCompactDuration(task.estimated_minutes)}
                           </span>
                         </button>
                       );
                     })}
+                  </div>
+                )}
+                {allTasksDone && (
+                  <div
+                    className={`mt-1.5 border-t pt-1.5 ${
+                      dark ? 'border-[#28403B]' : 'border-[#E6F0EC]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskMenuOpen(false);
+                        handleEndFocusSession('/fokus');
+                      }}
+                      className={`flex w-full items-center justify-between rounded-[12px] px-3 py-2 text-[12.5px] font-semibold transition-colors ${
+                        dark
+                          ? 'bg-[#243E38] text-[#93D1B6] hover:bg-[#2B4942]'
+                          : 'bg-[#E9F4EF] text-[#1F4A40] hover:bg-[#DCECE5]'
+                      }`}
+                    >
+                      <span>Semua tugas selesai · Akhiri Sesi</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
                   </div>
                 )}
                 </div>
@@ -1714,21 +1951,54 @@ export function FocusTimerPage() {
 
               <div className="flex items-center justify-center">
                 {isCleanIdle ? (
-                  <button
-                    key="controls-idle"
-                    type="button"
-                    onClick={startOrToggleTimer}
-                    className={`uwind-timer-swap inline-flex h-11 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
-                      dark
-                        ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
-                        : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
-                    }`}
-                  >
-                    <span>Mulai</span>
-                    <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
-                      <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
-                    </svg>
-                  </button>
+                  allTasksDone ? (
+                    <div
+                      key="controls-all-done"
+                      className="uwind-timer-swap flex flex-wrap items-center justify-center gap-2.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleEndFocusSession('/fokus')}
+                        className={`inline-flex h-11 min-w-[144px] items-center justify-center gap-2 rounded-full px-6 text-[14px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
+                          dark
+                            ? 'bg-[#7AB399] text-[#0E1E1A] hover:bg-[#8BC2A9]'
+                            : 'bg-[#356059] text-white hover:bg-[#2B504A]'
+                        }`}
+                      >
+                        <span>Akhiri Sesi</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={startOrToggleTimer}
+                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border px-5 text-[13.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
+                          dark
+                            ? 'border-[#2F4B44] bg-[#1C2F2B] text-[#DCECE6] hover:bg-[#243B36]'
+                            : 'border-[#DCEAE4] bg-white text-[#2F443F] hover:bg-[#F3F8F6]'
+                        }`}
+                      >
+                        <span>Mode Bebas</span>
+                        <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                          <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      key="controls-idle"
+                      type="button"
+                      onClick={startOrToggleTimer}
+                      className={`uwind-timer-swap inline-flex h-11 min-w-[144px] items-center justify-center gap-2.5 rounded-full border px-8 text-[14.5px] font-semibold transition-all duration-200 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 sm:h-[48px] ${
+                        dark
+                          ? 'border-[#2F4B44] bg-[#213834] text-[#EDF4F2] hover:bg-[#294540]'
+                          : 'border-[#DBEAE3] bg-[#EAF3EF] text-[#172C27] hover:bg-[#DCEBE4]'
+                      }`}
+                    >
+                      <span>Mulai</span>
+                      <svg width="11" height="12" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                        <path d="M2 1.5L10.8 7L2 12.5V1.5Z" fill="currentColor" />
+                      </svg>
+                    </button>
+                  )
                 ) : (
                   <div
                     key="controls-active"
@@ -1780,8 +2050,19 @@ export function FocusTimerPage() {
                     <button
                       type="button"
                       disabled={completingTask}
+                      title={
+                        phase === 'focus'
+                          ? 'Selesaikan tugas aktif'
+                          : allTasksDone
+                            ? 'Akhiri sesi fokus'
+                            : 'Lewati break dan lanjut fokus'
+                      }
                       aria-label={
-                        phase === 'focus' ? 'Selesaikan tugas aktif' : 'Lewati break dan lanjut fokus'
+                        phase === 'focus'
+                          ? 'Selesaikan tugas aktif'
+                          : allTasksDone
+                            ? 'Akhiri sesi fokus'
+                            : 'Lewati break dan lanjut fokus'
                       }
                       onClick={() => void handleCompleteActiveTask()}
                       className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 disabled:opacity-50 ${
@@ -1890,9 +2171,35 @@ export function FocusTimerPage() {
                 >
                   Blok {segmentIndex + 1}/{schedule.length}
                 </span>
+                <span aria-hidden="true" className={dark ? 'text-[#39554E]' : 'text-[#C6DBD3]'}>
+                  ·
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleEndFocusSession('/fokus')}
+                  className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
+                    dark
+                      ? 'text-[#9ED3BA] hover:bg-[#1E332E] hover:text-[#B9E5D0]'
+                      : 'text-[#356059] hover:bg-[#EAF3EF] hover:text-[#1D3E38]'
+                  }`}
+                >
+                  Akhiri Sesi
+                </button>
               </div>
             ) : (
-              <div aria-hidden="true" className="mt-3 h-9" />
+              <div className="mt-3 flex h-9 items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => handleEndFocusSession('/fokus')}
+                  className={`rounded-full border px-3.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7AB399]/70 ${
+                    dark
+                      ? 'border-[#28403B] bg-[#192A27]/80 text-[#A7CEBE] hover:bg-[#223934] hover:text-[#EDF4F2]'
+                      : 'border-[#DCEAE4] bg-white/80 text-[#356059] hover:bg-[#EAF3EF] hover:text-[#172C27]'
+                  }`}
+                >
+                  Akhiri Sesi Fokus
+                </button>
+              </div>
             )}
           </div>
         </main>
@@ -1918,7 +2225,8 @@ export function FocusTimerPage() {
           breakMinutes={overlayBreakMinutes}
           sessionMinutes={activeMinutes}
           taskIndex={displayTaskNumber}
-          totalTasks={mainCount}
+          totalTasks={orderedTasks.length > 0 ? orderedTasks.length : mainCount}
+          allTasksDone={allTasksDone}
           stretchDue={stretchDue}
           focusMinutesSinceStretch={focusMinutesSinceStretch}
           stretchIntervalMinutes={stretchIntervalMinutes}
@@ -1926,6 +2234,23 @@ export function FocusTimerPage() {
           onRecordRehat={handleRecordRehatFromOverlay}
           onStartBreakTimer={handleStartBreakFromOverlay}
           onContinueNextSession={handleContinueNextFocusFromOverlay}
+          onFinishSession={() => handleEndFocusSession('/fokus')}
+        />
+      )}
+
+      {showSessionComplete && (
+        <SessionCompleteOverlay
+          dark={dark}
+          completedCount={completedTaskCount}
+          totalCount={orderedTasks.length}
+          lastCompletedTitle={lastCompletedTitle}
+          totalFocusMinutesToday={totalFocusMinutesToday}
+          onFinishToPlan={() => handleEndFocusSession('/fokus')}
+          onGoTutupHari={() => handleEndFocusSession('/tutup-hari')}
+          onStayFreeMode={() => {
+            setShowSessionComplete(false);
+            setActiveTaskId(null);
+          }}
         />
       )}
 

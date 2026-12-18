@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react';
+
 export type RehatScreenMode = 'home' | 'stretch' | 'breath' | 'eye' | 'water';
 
 interface RehatHomeViewProps {
   hydrationCount: number;
   stretchIntervalMinutes: number;
+  focusReturnControl?: ReactNode;
   onSelectMode: (mode: Exclude<RehatScreenMode, 'home'>) => void;
   onQuickAddWater: () => void;
 }
@@ -15,6 +18,7 @@ const pikoMinum = '/rehat/mascots/piko-minum.webp';
 export function RehatHomeView({
   hydrationCount,
   stretchIntervalMinutes,
+  focusReturnControl,
   onSelectMode,
   onQuickAddWater,
 }: RehatHomeViewProps) {
@@ -30,7 +34,10 @@ export function RehatHomeView({
           </p>
         </div>
 
-        <p className="text-[11.5px] font-medium text-[#566562]">Ruang Rehat / Beranda</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {focusReturnControl}
+          <p className="text-[11.5px] font-medium text-[#566562]">Ruang Rehat / Beranda</p>
+        </div>
       </div>
 
       <div className="mt-4 grid flex-1 grid-cols-1 gap-5 lg:grid-cols-2 lg:grid-rows-2">

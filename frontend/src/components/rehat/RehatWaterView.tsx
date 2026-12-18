@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { WaterGlassLog } from '../../utils/rehatStorage';
 
 interface RehatWaterViewProps {
+  focusReturnControl?: ReactNode;
   logs: WaterGlassLog[];
   tzLabel: string;
   stretchIntervalMinutes: number;
@@ -73,6 +74,7 @@ function resolveWaterMood(filledCount: number, justSipped: boolean): WaterMoodSt
 }
 
 export function RehatWaterView({
+  focusReturnControl,
   logs,
   tzLabel,
   stretchIntervalMinutes,
@@ -112,12 +114,15 @@ export function RehatWaterView({
 
   return (
     <div className="flex w-full flex-col">
-      <div className="mb-2 flex items-center justify-end gap-1.5 text-[11.5px] font-medium text-[#566562]">
-        <button type="button" onClick={onBack} className="hover:text-[#2F5952] hover:underline">
-          Ruang Rehat / Beranda
-        </button>
-        <span>/</span>
-        <span className="text-[#111817]">Minum Air</span>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div>{focusReturnControl}</div>
+        <div className="flex items-center justify-end gap-1.5 text-[11.5px] font-medium text-[#566562]">
+          <button type="button" onClick={onBack} className="hover:text-[#2F5952] hover:underline">
+            Ruang Rehat / Beranda
+          </button>
+          <span>/</span>
+          <span className="text-[#111817]">Minum Air</span>
+        </div>
       </div>
 
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">

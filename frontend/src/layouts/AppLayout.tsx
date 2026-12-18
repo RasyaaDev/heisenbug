@@ -11,13 +11,20 @@ import {
   AppLeftRail,
   AppMobileBottomNav,
   AppTopBar,
+  useActiveFocusSession,
   type AppNavId,
 } from '../components/nav';
 import { SettingsModal } from '../components/settings';
 import { useAuth } from '../context/AuthContext';
+import { getPlanByDate } from '../lib/api';
 import { resetDemoSessionData } from '../lib/demoStore';
 import { formatFullIndonesianDate, useTodayIsoDate } from '../utils/dashboardUtils';
 import { type SettingsTabId } from '../utils/settingsStorage';
+import {
+  clearFocusFlowStarted,
+  loadTodayIncompleteCount,
+  saveTodayIncompleteCount,
+} from '../utils/timerStorage';
 
 export interface AppShellConfig {
   activeNav: AppNavId | null;
@@ -86,6 +93,29 @@ export function AppLayout() {
   );
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>('schedule');
   const [historyRevision, setHistoryRevision] = useState(0);
+  const activeFocus = useActiveFocusSession(todayIso);
+
+  useEffect(() => {
+    if (!user || user.account_role === 'psychologist') return;
+    if (loadTodayIncompleteCount(todayIso) !== null) return;
+    let active = true;
+    void getPlanByDate(todayIso)
+      .then((res) => {
+        if (!active) return;
+        const p = res.data.plan;
+        const incomplete = [...p.main_tasks, ...p.side_tasks].filter(
+          (t) => t.status !== 'done',
+        ).length;
+        saveTodayIncompleteCount(todayIso, incomplete);
+      })
+      .catch(() => {
+        if (!active) return;
+        saveTodayIncompleteCount(todayIso, 0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, todayIso]);
 
   useEffect(() => {
     if (location.pathname.startsWith('/settings')) {
@@ -221,12 +251,14 @@ export function AppLayout() {
   }
 
   async function handleSignOut() {
+    clearFocusFlowStarted(todayIso);
     setSettingsOpen(false);
     await logout();
     navigate('/login', { replace: true });
   }
 
   async function handleAccountDeleted() {
+    clearFocusFlowStarted(todayIso);
     setSettingsOpen(false);
     await logout();
     navigate('/login', { replace: true });
@@ -234,6 +266,7 @@ export function AppLayout() {
 
   function handleResetDemo() {
     resetDemoSessionData();
+    clearFocusFlowStarted(todayIso);
     enterDemoMode();
     setHistoryRevision((prev) => prev + 1);
     showNotice('Data akun demo dikembalikan ke kondisi awal.');
@@ -268,6 +301,7 @@ export function AppLayout() {
               user={user}
               isDemo={isDemo}
               onboardingProfile={onboardingProfile}
+              activeFocus={config.activeNav === 'fokus' ? null : activeFocus}
               onOpenSettings={openSettings}
             />
 

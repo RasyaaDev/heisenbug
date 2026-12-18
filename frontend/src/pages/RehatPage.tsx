@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ReturnToFocusButton, useActiveFocusSession } from '../components/nav';
 import { RehatBreathingView } from '../components/rehat/RehatBreathingView';
 import { RehatEyeOverlay } from '../components/rehat/RehatEyeOverlay';
 import { RehatHomeView, type RehatScreenMode } from '../components/rehat/RehatHomeView';
@@ -39,6 +40,10 @@ export function RehatPage() {
     parseInitialMode(searchParams.get('mode')),
   );
   const [waterLogs, setWaterLogs] = useState<WaterGlassLog[]>(() => loadWaterLogs(todayIso));
+  const activeFocus = useActiveFocusSession(todayIso);
+  const focusReturnControl = activeFocus.active ? (
+    <ReturnToFocusButton summary={activeFocus} variant="inline" />
+  ) : null;
 
   useEffect(() => {
     setMode(parseInitialMode(searchParams.get('mode')));
@@ -111,6 +116,7 @@ export function RehatPage() {
   if (mode === 'eye') {
     return (
       <RehatEyeOverlay
+        focusReturnControl={focusReturnControl}
         onClose={() => changeMode('home')}
         onComplete={() => {
           recordRehatSession(todayIso, 'eye');
@@ -124,6 +130,7 @@ export function RehatPage() {
   if (mode === 'stretch') {
     return (
       <RehatStretchView
+        focusReturnControl={focusReturnControl}
         onBack={() => changeMode('home')}
         onComplete={() => {
           recordRehatSession(todayIso, 'stretch');
@@ -137,6 +144,7 @@ export function RehatPage() {
   if (mode === 'breath') {
     return (
       <RehatBreathingView
+        focusReturnControl={focusReturnControl}
         onBack={() => changeMode('home')}
         onComplete={() => {
           recordRehatSession(todayIso, 'breath');
@@ -150,6 +158,7 @@ export function RehatPage() {
   if (mode === 'water') {
     return (
       <RehatWaterView
+        focusReturnControl={focusReturnControl}
         logs={waterLogs}
         tzLabel={tzLabel}
         stretchIntervalMinutes={stretchInterval}
@@ -165,6 +174,7 @@ export function RehatPage() {
 
   return (
     <RehatHomeView
+      focusReturnControl={focusReturnControl}
       hydrationCount={waterLogs.length}
       stretchIntervalMinutes={stretchInterval}
       onSelectMode={(next) => changeMode(next)}

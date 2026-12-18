@@ -5,11 +5,18 @@ import {
   describeTaskSessions,
   formatCompactDuration,
   getMentalLoadBadgeStyle,
+  useTodayIsoDate,
 } from '../../utils/dashboardUtils';
 import { PikoClarificationPanel } from './PikoClarificationPanel';
 import { TaskDeleteConfirmModal } from './TaskDeleteConfirmModal';
 import { TaskEditModal } from './TaskEditModal';
-import { loadStudioTheme, type StudioTheme } from '../../utils/timerStorage';
+import {
+  clearFocusFlowStarted,
+  loadStudioTheme,
+  markFocusFlowStarted,
+  saveTodayIncompleteCount,
+  type StudioTheme,
+} from '../../utils/timerStorage';
 
 interface FokusPlanViewProps {
   plan: DailyPlan;
@@ -31,6 +38,7 @@ const pikoChecklist = '/dashboard/mascots/piko-checklist.webp';
 
 export function FokusPlanView({
   plan,
+  timezone,
   mutatingTaskId,
   addingSideTask,
   errorMessage,
@@ -56,6 +64,7 @@ export function FokusPlanView({
   const reorderMenuRef = useRef<HTMLDivElement | null>(null);
   const portalTimerRef = useRef<number | null>(null);
   const cancellingInlineRef = useRef(false);
+  const todayIso = useTodayIsoDate(timezone);
 
   useEffect(() => {
     return () => {
@@ -83,7 +92,15 @@ export function FokusPlanView({
   const mainMinutes = plan.main_tasks.reduce((sum, t) => sum + t.estimated_minutes, 0);
   const nextIncompleteTask = orderedQueue.find((t) => t.status !== 'done') ?? null;
   const completedCount = orderedQueue.filter((t) => t.status === 'done').length;
+  const incompleteCount = orderedQueue.length - completedCount;
   const allTasksDone = orderedQueue.length > 0 && nextIncompleteTask === null;
+
+  useEffect(() => {
+    saveTodayIncompleteCount(todayIso, incompleteCount);
+    if (allTasksDone) {
+      clearFocusFlowStarted(todayIso);
+    }
+  }, [todayIso, incompleteCount, allTasksDone]);
   const nextIncompleteNumber = nextIncompleteTask
     ? orderedQueue.findIndex((t) => t.id === nextIncompleteTask.id) + 1
     : 0;
@@ -117,6 +134,7 @@ export function FokusPlanView({
 
   function handleStartDayQueue() {
     if (enteringFocus || !nextIncompleteTask) return;
+    markFocusFlowStarted(todayIso);
     const reduced =
       document.documentElement.getAttribute('data-reduce-motion') === 'true' ||
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;

@@ -7,6 +7,7 @@ interface BreakPromptOverlayProps {
   sessionMinutes: number;
   taskIndex: number;
   totalTasks: number;
+  allTasksDone?: boolean;
   stretchDue: boolean;
   focusMinutesSinceStretch: number;
   stretchIntervalMinutes: number;
@@ -14,6 +15,7 @@ interface BreakPromptOverlayProps {
   onRecordRehat: (type: 'stretch' | 'eye') => void;
   onStartBreakTimer: () => void;
   onContinueNextSession: () => void;
+  onFinishSession: () => void;
 }
 
 type ActiveBreakActivity = null | 'stretch' | 'eye';
@@ -39,6 +41,7 @@ export function BreakPromptOverlay({
   sessionMinutes,
   taskIndex,
   totalTasks,
+  allTasksDone = false,
   stretchDue,
   focusMinutesSinceStretch,
   stretchIntervalMinutes,
@@ -46,6 +49,7 @@ export function BreakPromptOverlay({
   onRecordRehat,
   onStartBreakTimer,
   onContinueNextSession,
+  onFinishSession,
 }: BreakPromptOverlayProps) {
   const [activity, setActivity] = useState<ActiveBreakActivity>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -169,90 +173,119 @@ export function BreakPromptOverlay({
             </h2>
 
             <p className="mt-2 max-w-[500px] text-[13.5px] leading-[20px] text-[#A8C4BC]">
-              {pomodoroEnabled
-                ? isLongBreak
-                  ? `Rangkaian fokus sudah selesai. Istirahatkan kepala ${breakMinutes} menit sebelum lanjut lagi.`
-                  : `Tugas ${taskIndex} / ${Math.max(1, totalTasks)} aman menunggu. Jeda ${breakMinutes} menit menjaga fokus tetap stabil.`
-                : `Tugas ${taskIndex} / ${Math.max(1, totalTasks)} aman menunggu. Beri jeda sejenak untuk bahu dan matamu.`}
+              {allTasksDone
+                ? 'Semua tugas hari ini sudah selesai. Kamu bisa akhiri sesi atau ambil jeda singkat dulu.'
+                : pomodoroEnabled
+                  ? isLongBreak
+                    ? `Rangkaian fokus sudah selesai. Istirahatkan kepala ${breakMinutes} menit sebelum lanjut lagi.`
+                    : `Tugas ${taskIndex} / ${Math.max(1, totalTasks)} aman menunggu. Jeda ${breakMinutes} menit menjaga fokus tetap stabil.`
+                  : `Tugas ${taskIndex} / ${Math.max(1, totalTasks)} aman menunggu. Beri jeda sejenak untuk bahu dan matamu.`}
             </p>
 
-            {pomodoroEnabled && (
+            {(pomodoroEnabled || allTasksDone) && (
               <div className="mt-5 flex w-full flex-col items-center gap-2.5 sm:flex-row sm:justify-center">
-                <button
-                  type="button"
-                  onClick={onStartBreakTimer}
-                  className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-[12px] px-6 text-[13.5px] font-bold transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:w-auto ${
-                    isLongBreak
-                      ? 'bg-[#A497F3] text-[#181430]'
-                      : 'bg-[#6AC3DC] text-[#0F242B]'
-                  }`}
-                >
-                  <span>
-                    Mulai {breakTitle} ({breakMinutes} Menit)
-                  </span>
-                </button>
+                {allTasksDone && (
+                  <button
+                    type="button"
+                    onClick={onFinishSession}
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-[#84B597] px-6 text-[13.5px] font-bold text-[#142622] transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:w-auto"
+                  >
+                    Akhiri Sesi Fokus
+                  </button>
+                )}
+
+                {pomodoroEnabled && (
+                  <button
+                    type="button"
+                    onClick={onStartBreakTimer}
+                    className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-[12px] px-6 text-[13.5px] font-bold transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:w-auto ${
+                      isLongBreak
+                        ? 'bg-[#A497F3] text-[#181430]'
+                        : 'bg-[#6AC3DC] text-[#0F242B]'
+                    }`}
+                  >
+                    <span>
+                      Mulai {breakTitle} ({breakMinutes} Menit)
+                    </span>
+                  </button>
+                )}
               </div>
             )}
 
-            <div className="mt-5 grid w-full grid-cols-1 gap-3.5 text-left sm:grid-cols-2">
-              <div
-                className={`flex flex-col justify-between rounded-[16px] border p-4.5 ${
-                  stretchDue
-                    ? 'border-[#84B597]/60 bg-[#233E38]'
-                    : 'border-[#2F4B45] bg-[#243B37]'
-                }`}
+            {!(pomodoroEnabled && isLongBreak) && (
+              <div className="mt-5 grid w-full grid-cols-1 gap-3.5 text-left sm:grid-cols-2">
+                <div
+                  className={`flex flex-col justify-between rounded-[16px] border p-4.5 ${
+                    stretchDue
+                      ? 'border-[#84B597]/60 bg-[#233E38]'
+                      : 'border-[#2F4B45] bg-[#243B37]'
+                  }`}
+                >
+                  <div>
+                    <span className="inline-flex h-[22px] items-center rounded-full bg-[#152A32] px-3 font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8DCBE0]">
+                      {stretchDue ? 'DISARANKAN · 03:00' : 'PEMULIHAN · 03:00'}
+                    </span>
+                    <h3 className="mt-2.5 text-[16px] font-bold text-[#EDF4F2]">Stretch Terpandu</h3>
+                    <p className="mt-1 text-[12.5px] leading-[19px] text-[#A8C4BC]">
+                      Lemasin leher, bahu, dan punggung atas tanpa berdiri jauh dari meja.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={startStretch}
+                    className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[11px] bg-[#84B597] px-4 text-[13px] font-bold text-[#142622] transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  >
+                    Mulai Stretch 3 Menit
+                  </button>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-[16px] border border-[#2F4B45] bg-[#243B37] p-4.5">
+                  <div>
+                    <span className="inline-flex h-[22px] items-center rounded-full bg-[#152A32] px-3 font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8DCBE0]">
+                      MATA · 00:20
+                    </span>
+                    <h3 className="mt-2.5 text-[16px] font-bold text-[#EDF4F2]">
+                      Rehat Mata 20-20-20
+                    </h3>
+                    <p className="mt-1 text-[12.5px] leading-[19px] text-[#A8C4BC]">
+                      Layar diredupkan 20 detik sambil memandang titik jauh 6 meter.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={startEyeRest}
+                    className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[11px] border border-[#2E4A44] bg-[#192C28] px-4 text-[13px] font-semibold text-[#EDF4F2] transition-colors hover:bg-[#142420] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  >
+                    Rehat Mata 20 Detik
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              {!allTasksDone && (
+                <button
+                  type="button"
+                  onClick={onFinishSession}
+                  className="inline-flex h-10 items-center justify-center rounded-full border border-[#32514A] bg-[#192C28] px-4 text-[12.5px] font-semibold text-[#D6EAE3] transition-colors hover:bg-[#223B35] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                >
+                  Akhiri Sesi
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onContinueNextSession}
+                className="inline-flex h-10 items-center justify-center rounded-full px-4 text-[13px] font-medium text-[#9BB9B0] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
-                <div>
-                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#152A32] px-3 font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8DCBE0]">
-                    {stretchDue ? 'DISARANKAN · 03:00' : 'PEMULIHAN · 03:00'}
-                  </span>
-                  <h3 className="mt-2.5 text-[16px] font-bold text-[#EDF4F2]">Stretch Terpandu</h3>
-                  <p className="mt-1 text-[12.5px] leading-[19px] text-[#A8C4BC]">
-                    Lemasin leher, bahu, dan punggung atas tanpa berdiri jauh dari meja.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={startStretch}
-                  className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[11px] bg-[#84B597] px-4 text-[13px] font-bold text-[#142622] transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                >
-                  Mulai Stretch 3 Menit
-                </button>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-[16px] border border-[#2F4B45] bg-[#243B37] p-4.5">
-                <div>
-                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#152A32] px-3 font-uwind-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#8DCBE0]">
-                    MATA · 00:20
-                  </span>
-                  <h3 className="mt-2.5 text-[16px] font-bold text-[#EDF4F2]">
-                    Rehat Mata 20-20-20
-                  </h3>
-                  <p className="mt-1 text-[12.5px] leading-[19px] text-[#A8C4BC]">
-                    Layar diredupkan 20 detik sambil memandang titik jauh 6 meter.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={startEyeRest}
-                  className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-[11px] border border-[#2E4A44] bg-[#192C28] px-4 text-[13px] font-semibold text-[#EDF4F2] transition-colors hover:bg-[#142420] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                >
-                  Rehat Mata 20 Detik
-                </button>
-              </div>
+                {allTasksDone
+                  ? 'Lanjut Mode Bebas'
+                  : pomodoroEnabled
+                    ? 'Lewati break & lanjut fokus'
+                    : 'Lewati dulu & lanjut sesi berikutnya'}
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={onContinueNextSession}
-              className="mt-5 inline-flex h-11 items-center justify-center rounded-full px-5 text-[13px] font-medium text-[#9BB9B0] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-            >
-              {pomodoroEnabled
-                ? 'Lewati break & lanjut fokus'
-                : 'Lewati dulu & lanjut sesi berikutnya'}
-            </button>
           </>
         ) : (
           <div className="mt-5 flex w-full max-w-[460px] flex-col items-center">
@@ -270,26 +303,45 @@ export function BreakPromptOverlay({
                   : 'Arahkan pandangan jauh sekitar 6 meter dari layar dan kedipkan mata perlahan.'}
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              {pomodoroEnabled && (
+              {allTasksDone ? (
                 <button
                   type="button"
-                  onClick={onStartBreakTimer}
-                  className={`inline-flex h-11 items-center justify-center rounded-[12px] px-5 text-[13.5px] font-bold hover:opacity-95 ${
-                    isLongBreak
-                      ? 'bg-[#A497F3] text-[#181430]'
-                      : 'bg-[#6AC3DC] text-[#0F242B]'
-                  }`}
+                  onClick={onFinishSession}
+                  className="inline-flex h-11 items-center justify-center rounded-[12px] bg-[#84B597] px-5 text-[13.5px] font-bold text-[#142622] hover:opacity-95"
                 >
-                  Lanjut {breakTitle} ({breakMinutes}m)
+                  Akhiri Sesi Fokus
                 </button>
+              ) : (
+                <>
+                  {pomodoroEnabled && (
+                    <button
+                      type="button"
+                      onClick={onStartBreakTimer}
+                      className={`inline-flex h-11 items-center justify-center rounded-[12px] px-5 text-[13.5px] font-bold hover:opacity-95 ${
+                        isLongBreak
+                          ? 'bg-[#A497F3] text-[#181430]'
+                          : 'bg-[#6AC3DC] text-[#0F242B]'
+                      }`}
+                    >
+                      Lanjut {breakTitle} ({breakMinutes}m)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onContinueNextSession}
+                    className="inline-flex h-11 items-center justify-center rounded-[12px] bg-[#84B597] px-5 text-[13.5px] font-bold text-[#142622] hover:opacity-95"
+                  >
+                    {activityCompleted ? 'Mulai Fokus Berikutnya' : 'Selesai & Fokus'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onFinishSession}
+                    className="inline-flex h-11 items-center justify-center rounded-[12px] border border-[#32514A] bg-[#192C28] px-4 text-[13px] font-semibold text-[#D6EAE3] hover:bg-[#223B35]"
+                  >
+                    Akhiri Sesi
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                onClick={onContinueNextSession}
-                className="inline-flex h-11 items-center justify-center rounded-[12px] bg-[#84B597] px-5 text-[13.5px] font-bold text-[#142622] hover:opacity-95"
-              >
-                {activityCompleted ? 'Mulai Fokus Berikutnya' : 'Selesai & Fokus'}
-              </button>
               <button
                 type="button"
                 onClick={resetActivity}

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BotanicalAmbientEngine } from '../../utils/ambientAudio';
 
 interface RehatStretchViewProps {
+  focusReturnControl?: ReactNode;
   onBack: () => void;
   onComplete: () => void;
 }
@@ -444,7 +445,7 @@ function MotionGuideOverlay({ motion }: { motion: StretchMotionKey }) {
   );
 }
 
-export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) {
+export function RehatStretchView({ focusReturnControl, onBack, onComplete }: RehatStretchViewProps) {
   const initialDurationMs = STRETCH_STEPS[0]!.durationSec * 1000;
   const [stepIndex, setStepIndex] = useState(0);
   const [stepRemainingMs, setStepRemainingMs] = useState<number>(initialDurationMs);
@@ -662,12 +663,15 @@ export function RehatStretchView({ onBack, onComplete }: RehatStretchViewProps) 
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#566562]">
-          <button type="button" onClick={onBack} className="hover:text-[#2F5952] hover:underline">
-            Ruang Rehat / Beranda
-          </button>
-          <span>/</span>
-          <span className="text-[#111817]">Stretch</span>
+        <div className="flex flex-wrap items-center gap-3">
+          {focusReturnControl}
+          <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#566562]">
+            <button type="button" onClick={onBack} className="hover:text-[#2F5952] hover:underline">
+              Ruang Rehat / Beranda
+            </button>
+            <span>/</span>
+            <span className="text-[#111817]">Stretch</span>
+          </div>
         </div>
       </div>
 
